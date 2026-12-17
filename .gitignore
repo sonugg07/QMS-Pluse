@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+
+# Environment
+.env
+.env*.local
+
+# Testing & logs
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+.data/
+
+# Foundry (Phase 4+)
+contracts/out/
+contracts/cache/
+contracts/broadcast/

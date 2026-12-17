@@ -1,0 +1,803 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { getSupabaseAdmin } from "./supabase";
+
+export type PersistenceBackend = "supabase" | "local-file";
+
+export interface PaymentRequestRecord {
+  id: string;
+  creator_address: string;
+  recipient_address: string;
+  amount_wei: string;
+  received_wei: string;
+  description: string;
+  status: "pending" | "partial" | "paid" | "cancelled";
+  tx_hash: string | null;
+  created_at: string;
+  settled_at: string | null;
+}
+
+export interface GroupParticipantRecord {
+  id: string;
+  bill_id: string;
+  participant_address: string;
+  share_wei: string;
+  paid_wei: string;
+  status: "pending" | "paid";
+  tx_hash: string | null;
+  paid_at: string | null;
+}
+
+export interface GroupBillRecord {
+  id: string;
+  onchain_bill_id: string | null;
+  contract_address: string | null;
+  creator_address: string;
+  recipient_address: string;
+  title: string;
+  description: string;
+  split_mode: "equal" | "custom";
+  total_amount_wei: string;
+  status: "open" | "partial" | "settled" | "cancelled";
+  creation_tx_hash: string | null;
+  created_at: string;
+  participants: GroupParticipantRecord[];
+}
+
+export interface VerifiedTransactionRecord {
+  tx_hash: string;
+  chain_id: number;
+  from_address: string;
+  to_address: string | null;
+  amount_wei: string;
+  status: "pending" | "confirmed" | "failed";
+  block_number: number | null;
+  confirmations: number;
+  category: "send" | "receive" | "payment_request" | "group_split";
+  reference_id: string | null;
+  note: string | null;
+  verified_at: string;
+}
+
+interface AuthNonceRow {
+  nonce: string;
+  wallet_address: string;
+  expires_at: string;
+  used_at: string | null;
+}
+
+interface PaymentReferenceRow {
+  id: string;
+  reference_type: "payment_request" | "group_split" | "direct_transfer";
+  reference_id: string;
+  tx_hash: string;
+  from_address: string;
+  to_address: string;
+  amount_wei: string;
+  block_number: number;
+  verified_at: string;
+}
+
+interface LocalStoreData {
+  user_profiles: Array<{
+    wallet_address: string;
+    display_name: string | null;
+    created_at: string;
+    last_seen_at: string;
+  }>;
+  auth_nonces: AuthNonceRow[];
+  payment_requests: PaymentRequestRecord[];
+  group_bills: Array<Omit<GroupBillRecord, "participants">>;
+  group_participants: GroupParticipantRecord[];
+  payment_references: PaymentReferenceRow[];
+  verified_transactions: VerifiedTransactionRecord[];
+}
+
+const DEFAULT_STORE_PATH = path.join(process.cwd(), ".data", "qms-pulse.json");
+
+function getLocalStorePath(): string {
+  return process.env.QMS_LOCAL_STORE_PATH?.trim() || DEFAULT_STORE_PATH;
+}
+
+function readLocalStore(): LocalStoreData {
+  const filePath = getLocalStorePath();
+  if (!fs.existsSync(filePath)) {
+    return {
+      user_profiles: [],
+      auth_nonces: [],
+      payment_requests: [],
+      group_bills: [],
+      group_participants: [],
+      payment_references: [],
+      verified_transactions: [],
+    };
+  }
+  const raw = fs.readFileSync(filePath, "utf8");
+  return JSON.parse(raw) as LocalStoreData;
+}
+
+function writeLocalStore(data: LocalStoreData): void {
+  const filePath = getLocalStorePath();
+  const dir = path.dirname(filePath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
+}
+
+export function getActivePersistenceBackend(): PersistenceBackend {
+  return getSupabaseAdmin() ? "supabase" : "local-file";
+}
+
+export class DuplicatePaymentError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DuplicatePaymentError";
+  }
+}
+
+export async function createAuthNonce(
+  walletAddress: string,
+  nonce: string,
+  expiresAtIso: string
+): Promise<void> {
+  const addr = walletAddress.toLowerCase();
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { error } = await supabase.from("auth_nonces").insert({
+      nonce,
+      wallet_address: addr,
+      expires_at: expiresAtIso,
+    });
+    if (error) throw new Error(`Failed to persist auth nonce: ${error.message}`);
+    return;
+  }
+
+  const store = readLocalStore();
+  store.auth_nonces.push({
+    nonce,
+    wallet_address: addr,
+    expires_at: expiresAtIso,
+    used_at: null,
+  });
+  writeLocalStore(store);
+}
+
+export async function consumeAuthNonce(
+  walletAddress: string,
+  nonce: string
+): Promise<boolean> {
+  const addr = walletAddress.toLowerCase();
+  const nowIso = new Date().toISOString();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("auth_nonces")
+      .update({ used_at: nowIso })
+      .eq("nonce", nonce)
+      .eq("wallet_address", addr)
+      .is("used_at", null)
+      .gt("expires_at", nowIso)
+      .select("nonce")
+      .maybeSingle();
+
+    if (error) throw new Error(`Nonce check failed: ${error.message}`);
+    return Boolean(data);
+  }
+
+  const store = readLocalStore();
+  const row = store.auth_nonces.find(
+    (item) => item.nonce === nonce && item.wallet_address === addr
+  );
+  if (!row || row.used_at !== null || Date.parse(row.expires_at) <= Date.now()) {
+    return false;
+  }
+  row.used_at = nowIso;
+  writeLocalStore(store);
+  return true;
+}
+
+export async function upsertUserProfile(walletAddress: string): Promise<void> {
+  const addr = walletAddress.toLowerCase();
+  const nowIso = new Date().toISOString();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const { error } = await supabase
+      .from("user_profiles")
+      .upsert(
+        { wallet_address: addr, last_seen_at: nowIso },
+        { onConflict: "wallet_address" }
+      );
+    if (error) throw new Error(`Failed to upsert user profile: ${error.message}`);
+    return;
+  }
+
+  const store = readLocalStore();
+  const existing = store.user_profiles.find((p) => p.wallet_address === addr);
+  if (existing) {
+    existing.last_seen_at = nowIso;
+  } else {
+    store.user_profiles.push({
+      wallet_address: addr,
+      display_name: null,
+      created_at: nowIso,
+      last_seen_at: nowIso,
+    });
+  }
+  writeLocalStore(store);
+}
+
+export async function createPaymentRequest(input: {
+  creatorAddress: string;
+  recipientAddress: string;
+  amountWei: string;
+  description: string;
+}): Promise<PaymentRequestRecord> {
+  const supabase = getSupabaseAdmin();
+  const payload = {
+    creator_address: input.creatorAddress.toLowerCase(),
+    recipient_address: input.recipientAddress.toLowerCase(),
+    amount_wei: input.amountWei,
+    received_wei: "0",
+    description: input.description.trim(),
+    status: "pending" as const,
+    tx_hash: null,
+  };
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("payment_requests")
+      .insert(payload)
+      .select("*")
+      .single();
+    if (error) {
+      throw new Error(`Failed to create payment request: ${error.message}`);
+    }
+    return data as PaymentRequestRecord;
+  }
+
+  const store = readLocalStore();
+  const record: PaymentRequestRecord = {
+    id: crypto.randomUUID(),
+    ...payload,
+    created_at: new Date().toISOString(),
+    settled_at: null,
+  };
+  store.payment_requests.unshift(record);
+  writeLocalStore(store);
+  return record;
+}
+
+export async function getPaymentRequestById(
+  id: string
+): Promise<PaymentRequestRecord | null> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("payment_requests")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as PaymentRequestRecord | null) ?? null;
+  }
+
+  const store = readLocalStore();
+  return store.payment_requests.find((r) => r.id === id) ?? null;
+}
+
+export async function listPaymentRequestsForAddress(
+  address: string
+): Promise<PaymentRequestRecord[]> {
+  const addr = address.toLowerCase();
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("payment_requests")
+      .select("*")
+      .or(`creator_address.eq.${addr},recipient_address.eq.${addr}`)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return (data as PaymentRequestRecord[]) ?? [];
+  }
+
+  const store = readLocalStore();
+  return store.payment_requests
+    .filter((r) => r.creator_address === addr || r.recipient_address === addr)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function recordPaymentRequestSettlement(input: {
+  id: string;
+  txHash: string;
+  fromAddress: string;
+  toAddress: string;
+  amountWei: string;
+  blockNumber: number;
+}): Promise<PaymentRequestRecord> {
+  const txHashLower = input.txHash.toLowerCase();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const { data: existingRef } = await supabase
+      .from("payment_references")
+      .select("id")
+      .eq("tx_hash", txHashLower)
+      .maybeSingle();
+    if (existingRef) {
+      throw new DuplicatePaymentError(
+        "This transaction hash has already been processed."
+      );
+    }
+
+    const existingReq = await getPaymentRequestById(input.id);
+    if (!existingReq) {
+      throw new Error("Payment request not found.");
+    }
+    if (existingReq.status === "paid") {
+      throw new DuplicatePaymentError("Payment request is already fully paid.");
+    }
+
+    const nextReceived =
+      BigInt(existingReq.received_wei) + BigInt(input.amountWei);
+    const target = BigInt(existingReq.amount_wei);
+    const nextStatus = nextReceived >= target ? "paid" : "partial";
+    const nowIso = new Date().toISOString();
+
+    const { error: refErr } = await supabase.from("payment_references").insert({
+      reference_type: "payment_request",
+      reference_id: input.id,
+      tx_hash: txHashLower,
+      from_address: input.fromAddress.toLowerCase(),
+      to_address: input.toAddress.toLowerCase(),
+      amount_wei: input.amountWei,
+      block_number: input.blockNumber,
+    });
+    if (refErr) {
+      throw new DuplicatePaymentError(
+        "Duplicate transaction hash rejected by database constraint."
+      );
+    }
+
+    const { data: updated, error: updErr } = await supabase
+      .from("payment_requests")
+      .update({
+        received_wei: nextReceived.toString(),
+        status: nextStatus,
+        tx_hash: txHashLower,
+        settled_at: nextStatus === "paid" ? nowIso : null,
+      })
+      .eq("id", input.id)
+      .select("*")
+      .single();
+
+    if (updErr) throw new Error(updErr.message);
+    return updated as PaymentRequestRecord;
+  }
+
+  const store = readLocalStore();
+  if (store.payment_references.some((r) => r.tx_hash === txHashLower)) {
+    throw new DuplicatePaymentError(
+      "This transaction hash has already been processed."
+    );
+  }
+  const req = store.payment_requests.find((r) => r.id === input.id);
+  if (!req) throw new Error("Payment request not found.");
+  if (req.status === "paid") {
+    throw new DuplicatePaymentError("Payment request is already fully paid.");
+  }
+
+  const nextReceived = BigInt(req.received_wei) + BigInt(input.amountWei);
+  const nextStatus = nextReceived >= BigInt(req.amount_wei) ? "paid" : "partial";
+  const nowIso = new Date().toISOString();
+
+  store.payment_references.push({
+    id: crypto.randomUUID(),
+    reference_type: "payment_request",
+    reference_id: input.id,
+    tx_hash: txHashLower,
+    from_address: input.fromAddress.toLowerCase(),
+    to_address: input.toAddress.toLowerCase(),
+    amount_wei: input.amountWei,
+    block_number: input.blockNumber,
+    verified_at: nowIso,
+  });
+
+  req.received_wei = nextReceived.toString();
+  req.status = nextStatus;
+  req.tx_hash = txHashLower;
+  req.settled_at = nextStatus === "paid" ? nowIso : null;
+  writeLocalStore(store);
+  return req;
+}
+
+export async function createGroupBill(input: {
+  onchainBillId: string | null;
+  contractAddress: string | null;
+  creatorAddress: string;
+  recipientAddress: string;
+  title: string;
+  description: string;
+  splitMode: "equal" | "custom";
+  totalAmountWei: string;
+  creationTxHash: string | null;
+  participants: Array<{ address: string; shareWei: string }>;
+}): Promise<GroupBillRecord> {
+  const supabase = getSupabaseAdmin();
+  const billPayload = {
+    onchain_bill_id: input.onchainBillId,
+    contract_address: input.contractAddress?.toLowerCase() ?? null,
+    creator_address: input.creatorAddress.toLowerCase(),
+    recipient_address: input.recipientAddress.toLowerCase(),
+    title: input.title.trim(),
+    description: input.description.trim(),
+    split_mode: input.splitMode,
+    total_amount_wei: input.totalAmountWei,
+    status: "open" as const,
+    creation_tx_hash: input.creationTxHash?.toLowerCase() ?? null,
+  };
+
+  if (supabase) {
+    const { data: bill, error: billErr } = await supabase
+      .from("group_bills")
+      .insert(billPayload)
+      .select("*")
+      .single();
+    if (billErr) throw new Error(billErr.message);
+
+    const participantRows = input.participants.map((p) => ({
+      bill_id: (bill as { id: string }).id,
+      participant_address: p.address.toLowerCase(),
+      share_wei: p.shareWei,
+      paid_wei: "0",
+      status: "pending" as const,
+      tx_hash: null,
+      paid_at: null,
+    }));
+
+    const { data: parts, error: partsErr } = await supabase
+      .from("group_participants")
+      .insert(participantRows)
+      .select("*");
+    if (partsErr) throw new Error(partsErr.message);
+
+    return {
+      ...(bill as Omit<GroupBillRecord, "participants">),
+      participants: (parts as GroupParticipantRecord[]) ?? [],
+    };
+  }
+
+  const store = readLocalStore();
+  const billId = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  const billRow: Omit<GroupBillRecord, "participants"> = {
+    id: billId,
+    ...billPayload,
+    created_at: createdAt,
+  };
+  const partRows: GroupParticipantRecord[] = input.participants.map((p) => ({
+    id: crypto.randomUUID(),
+    bill_id: billId,
+    participant_address: p.address.toLowerCase(),
+    share_wei: p.shareWei,
+    paid_wei: "0",
+    status: "pending",
+    tx_hash: null,
+    paid_at: null,
+  }));
+
+  store.group_bills.unshift(billRow);
+  store.group_participants.push(...partRows);
+  writeLocalStore(store);
+
+  return {
+    ...billRow,
+    participants: partRows,
+  };
+}
+
+export async function getGroupBillById(
+  id: string
+): Promise<GroupBillRecord | null> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data: bill, error } = await supabase
+      .from("group_bills")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!bill) return null;
+
+    const { data: parts, error: pErr } = await supabase
+      .from("group_participants")
+      .select("*")
+      .eq("bill_id", id);
+    if (pErr) throw new Error(pErr.message);
+
+    return {
+      ...(bill as Omit<GroupBillRecord, "participants">),
+      participants: (parts as GroupParticipantRecord[]) ?? [],
+    };
+  }
+
+  const store = readLocalStore();
+  const bill = store.group_bills.find((b) => b.id === id);
+  if (!bill) return null;
+  const participants = store.group_participants.filter((p) => p.bill_id === id);
+  return { ...bill, participants };
+}
+
+export async function listGroupBillsForAddress(
+  address: string
+): Promise<GroupBillRecord[]> {
+  const addr = address.toLowerCase();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const { data: participantMatches } = await supabase
+      .from("group_participants")
+      .select("bill_id")
+      .eq("participant_address", addr);
+
+    const billIds = new Set<string>(
+      (participantMatches ?? []).map((m) => (m as { bill_id: string }).bill_id)
+    );
+
+    const { data: directBills, error } = await supabase
+      .from("group_bills")
+      .select("*")
+      .or(`creator_address.eq.${addr},recipient_address.eq.${addr}`)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+
+    const allBillIds = Array.from(
+      new Set([
+        ...((directBills ?? []).map((b) => (b as { id: string }).id)),
+        ...Array.from(billIds),
+      ])
+    );
+
+    if (allBillIds.length === 0) return [];
+
+    const { data: bills } = await supabase
+      .from("group_bills")
+      .select("*")
+      .in("id", allBillIds)
+      .order("created_at", { ascending: false });
+
+    const { data: parts } = await supabase
+      .from("group_participants")
+      .select("*")
+      .in("bill_id", allBillIds);
+
+    const byBill = new Map<string, GroupParticipantRecord[]>();
+    for (const p of (parts as GroupParticipantRecord[]) ?? []) {
+      const list = byBill.get(p.bill_id) ?? [];
+      list.push(p);
+      byBill.set(p.bill_id, list);
+    }
+
+    return ((bills as Array<Omit<GroupBillRecord, "participants">>) ?? []).map(
+      (b) => ({
+        ...b,
+        participants: byBill.get(b.id) ?? [],
+      })
+    );
+  }
+
+  const store = readLocalStore();
+  const matchingBillIds = new Set(
+    store.group_participants
+      .filter((p) => p.participant_address === addr)
+      .map((p) => p.bill_id)
+  );
+  return store.group_bills
+    .filter(
+      (b) =>
+        b.creator_address === addr ||
+        b.recipient_address === addr ||
+        matchingBillIds.has(b.id)
+    )
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((b) => ({
+      ...b,
+      participants: store.group_participants.filter((p) => p.bill_id === b.id),
+    }));
+}
+
+export async function recordGroupSplitPayment(input: {
+  billId: string;
+  participantAddress: string;
+  txHash: string;
+  fromAddress: string;
+  toAddress: string;
+  amountWei: string;
+  blockNumber: number;
+}): Promise<GroupBillRecord> {
+  const txHashLower = input.txHash.toLowerCase();
+  const participantLower = input.participantAddress.toLowerCase();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const { data: existingRef } = await supabase
+      .from("payment_references")
+      .select("id")
+      .eq("tx_hash", txHashLower)
+      .maybeSingle();
+    if (existingRef) {
+      throw new DuplicatePaymentError(
+        "This transaction hash has already been recorded."
+      );
+    }
+
+    const bill = await getGroupBillById(input.billId);
+    if (!bill) throw new Error("Group bill not found.");
+
+    const participant = bill.participants.find(
+      (p) => p.participant_address === participantLower
+    );
+    if (!participant) {
+      throw new Error("Wallet is not registered as a participant in this bill.");
+    }
+    if (participant.status === "paid") {
+      throw new DuplicatePaymentError(
+        "This participant has already settled their share."
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    const { error: refErr } = await supabase.from("payment_references").insert({
+      reference_type: "group_split",
+      reference_id: input.billId,
+      tx_hash: txHashLower,
+      from_address: input.fromAddress.toLowerCase(),
+      to_address: input.toAddress.toLowerCase(),
+      amount_wei: input.amountWei,
+      block_number: input.blockNumber,
+    });
+    if (refErr) {
+      throw new DuplicatePaymentError(
+        "Duplicate transaction hash rejected by database."
+      );
+    }
+
+    const nextPaidWei = BigInt(participant.paid_wei) + BigInt(input.amountWei);
+    const shareTarget = BigInt(participant.share_wei);
+    const participantStatus = nextPaidWei >= shareTarget ? "paid" : "pending";
+
+    const { error: partErr } = await supabase
+      .from("group_participants")
+      .update({
+        paid_wei: nextPaidWei.toString(),
+        status: participantStatus,
+        tx_hash: txHashLower,
+        paid_at: participantStatus === "paid" ? nowIso : null,
+      })
+      .eq("id", participant.id);
+    if (partErr) throw new Error(partErr.message);
+
+    const updatedBill = await getGroupBillById(input.billId);
+    if (!updatedBill) throw new Error("Failed to reload group bill.");
+
+    const allPaid = updatedBill.participants.every((p) => p.status === "paid");
+    const anyPaid = updatedBill.participants.some((p) => BigInt(p.paid_wei) > 0n);
+    const nextBillStatus = allPaid ? "settled" : anyPaid ? "partial" : "open";
+
+    await supabase
+      .from("group_bills")
+      .update({ status: nextBillStatus })
+      .eq("id", input.billId);
+
+    return (await getGroupBillById(input.billId))!;
+  }
+
+  const store = readLocalStore();
+  if (store.payment_references.some((r) => r.tx_hash === txHashLower)) {
+    throw new DuplicatePaymentError(
+      "This transaction hash has already been recorded."
+    );
+  }
+
+  const bill = store.group_bills.find((b) => b.id === input.billId);
+  if (!bill) throw new Error("Group bill not found.");
+  const parts = store.group_participants.filter((p) => p.bill_id === input.billId);
+  const participant = parts.find((p) => p.participant_address === participantLower);
+  if (!participant) {
+    throw new Error("Wallet is not registered as a participant in this bill.");
+  }
+  if (participant.status === "paid") {
+    throw new DuplicatePaymentError(
+      "This participant has already settled their share."
+    );
+  }
+
+  const nowIso = new Date().toISOString();
+  store.payment_references.push({
+    id: crypto.randomUUID(),
+    reference_type: "group_split",
+    reference_id: input.billId,
+    tx_hash: txHashLower,
+    from_address: input.fromAddress.toLowerCase(),
+    to_address: input.toAddress.toLowerCase(),
+    amount_wei: input.amountWei,
+    block_number: input.blockNumber,
+    verified_at: nowIso,
+  });
+
+  const nextPaidWei = BigInt(participant.paid_wei) + BigInt(input.amountWei);
+  participant.paid_wei = nextPaidWei.toString();
+  participant.status =
+    nextPaidWei >= BigInt(participant.share_wei) ? "paid" : "pending";
+  participant.tx_hash = txHashLower;
+  participant.paid_at = participant.status === "paid" ? nowIso : null;
+
+  const allPaid = parts.every((p) => p.status === "paid");
+  const anyPaid = parts.some((p) => BigInt(p.paid_wei) > 0n);
+  bill.status = allPaid ? "settled" : anyPaid ? "partial" : "open";
+
+  writeLocalStore(store);
+  return { ...bill, participants: parts };
+}
+
+export async function recordVerifiedTransaction(
+  tx: Omit<VerifiedTransactionRecord, "verified_at">
+): Promise<VerifiedTransactionRecord> {
+  const row: VerifiedTransactionRecord = {
+    ...tx,
+    tx_hash: tx.tx_hash.toLowerCase(),
+    from_address: tx.from_address.toLowerCase(),
+    to_address: tx.to_address?.toLowerCase() ?? null,
+    verified_at: new Date().toISOString(),
+  };
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("verified_transactions")
+      .upsert(row, { onConflict: "tx_hash" })
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    return data as VerifiedTransactionRecord;
+  }
+
+  const store = readLocalStore();
+  const existingIdx = store.verified_transactions.findIndex(
+    (item) => item.tx_hash === row.tx_hash
+  );
+  if (existingIdx >= 0) {
+    store.verified_transactions[existingIdx] = row;
+  } else {
+    store.verified_transactions.unshift(row);
+  }
+  writeLocalStore(store);
+  return row;
+}
+
+export async function listVerifiedTransactionsForAddress(
+  address: string
+): Promise<VerifiedTransactionRecord[]> {
+  const addr = address.toLowerCase();
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("verified_transactions")
+      .select("*")
+      .or(`from_address.eq.${addr},to_address.eq.${addr}`)
+      .order("verified_at", { ascending: false })
+      .limit(100);
+    if (error) throw new Error(error.message);
+    return (data as VerifiedTransactionRecord[]) ?? [];
+  }
+
+  const store = readLocalStore();
+  return store.verified_transactions
+    .filter((tx) => tx.from_address === addr || tx.to_address === addr)
+    .sort((a, b) => b.verified_at.localeCompare(a.verified_at));
+}

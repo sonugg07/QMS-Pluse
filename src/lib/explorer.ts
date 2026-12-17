@@ -1,0 +1,260 @@
+import { QMS_TESTNET } from "@/config/network";
+
+export interface ExplorerStats {
+  averageBlockTimeMs: number | null;
+  finalizedBlockNumber: number | null;
+  totalBlocks: number | null;
+  totalTransactions: number | null;
+  transactionsToday: number | null;
+  totalAddresses: number | null;
+  gasUsedToday: string | null;
+  networkUtilizationPct: number | null;
+  gasPricesGwei: {
+    slow: number | null;
+    average: number | null;
+    fast: number | null;
+  } | null;
+}
+
+export interface ExplorerBlockItem {
+  height: number;
+  hash: string;
+  timestamp: string;
+  transactionsCount: number;
+  difficulty: string | null;
+  nonce: string | null;
+  finality: string;
+  minerAddress: string;
+  gasUsed: string;
+  gasLimit: string;
+  gasUsedPct: number | null;
+  baseFeePerGas: string | null;
+  burntFeesWei: string | null;
+  transactionFeesWei: string | null;
+  priorityFeeWei: string | null;
+  totalRewardWei: string | null;
+  rewardBreakdown: {
+    miner: string;
+    finalization: string;
+    finalizationProof: string;
+    burnt: string;
+  } | null;
+}
+
+export interface ExplorerTxItem {
+  hash: string;
+  blockNumber: number | null;
+  timestamp: string | null;
+  from: string;
+  to: string | null;
+  valueWei: string;
+  feeWei: string | null;
+  status: string | null;
+  method: string | null;
+  confirmations: number | null;
+  finality: string | null;
+}
+
+export interface DailyTxPoint {
+  date: string;
+  transactionsCount: number;
+}
+
+interface CacheEntry<T> {
+  data: T;
+  expiresAt: number;
+}
+
+const responseCache = new Map<string, CacheEntry<unknown>>();
+
+async function fetchExplorerJson<T>(
+  path: string,
+  ttlMs = 8_000
+): Promise<T> {
+  const url = `${QMS_TESTNET.explorerApiUrl}${path}`;
+  const now = Date.now();
+  const cached = responseCache.get(url);
+  if (cached && cached.expiresAt > now) {
+    return cached.data as T;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9_000);
+
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      next: { revalidate: Math.max(1, Math.floor(ttlMs / 1000)) },
+    });
+
+    if (res.status === 429) {
+      throw new Error("QMS Scan API rate limit reached (HTTP 429).");
+    }
+    if (!res.ok) {
+      throw new Error(`QMS Scan API returned HTTP ${res.status}.`);
+    }
+
+    const json = (await res.json()) as T;
+    responseCache.set(url, { data: json, expiresAt: now + ttlMs });
+    return json;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function toNumberOrNull(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+export async function fetchExplorerStats(): Promise<ExplorerStats> {
+  const raw = await fetchExplorerJson<Record<string, unknown>>("/stats", 10_000);
+  const gasPrices = raw.gas_prices as Record<string, unknown> | undefined;
+
+  return {
+    averageBlockTimeMs: toNumberOrNull(raw.average_block_time),
+    finalizedBlockNumber: toNumberOrNull(raw.finalized_block_number),
+    totalBlocks: toNumberOrNull(raw.total_blocks),
+    totalTransactions: toNumberOrNull(raw.total_transactions),
+    transactionsToday: toNumberOrNull(raw.transactions_today),
+    totalAddresses: toNumberOrNull(raw.total_addresses),
+    gasUsedToday: typeof raw.gas_used_today === "string" ? raw.gas_used_today : null,
+    networkUtilizationPct: toNumberOrNull(raw.network_utilization_percentage),
+    gasPricesGwei: gasPrices
+      ? {
+          slow: toNumberOrNull(gasPrices.slow),
+          average: toNumberOrNull(gasPrices.average),
+          fast: toNumberOrNull(gasPrices.fast),
+        }
+      : null,
+  };
+}
+
+function mapExplorerBlock(item: Record<string, unknown>): ExplorerBlockItem {
+  const minerObj = item.miner as Record<string, unknown> | undefined;
+  const rewards = Array.isArray(item.rewards)
+    ? (item.rewards as Array<Record<string, unknown>>)
+    : [];
+  const breakdown = item.reward_breakdown as Record<string, unknown> | undefined;
+
+  const totalRewardWei = rewards.reduce<bigint>((acc, r) => {
+    const val = typeof r.reward === "string" ? r.reward : "0";
+    try {
+      return acc + BigInt(val);
+    } catch {
+      return acc;
+    }
+  }, 0n);
+
+  return {
+    height: Number(item.height ?? 0),
+    hash: String(item.hash ?? ""),
+    timestamp: String(item.timestamp ?? ""),
+    transactionsCount: Number(item.transactions_count ?? 0),
+    difficulty:
+      typeof item.difficulty === "string" && item.difficulty !== ""
+        ? item.difficulty
+        : null,
+    nonce: typeof item.nonce === "string" ? item.nonce : null,
+    finality: typeof item.finality === "string" ? item.finality : "unknown",
+    minerAddress: typeof minerObj?.hash === "string" ? minerObj.hash : "",
+    gasUsed: String(item.gas_used ?? "0"),
+    gasLimit: String(item.gas_limit ?? "0"),
+    gasUsedPct: toNumberOrNull(item.gas_used_percentage),
+    baseFeePerGas:
+      typeof item.base_fee_per_gas === "string" ? item.base_fee_per_gas : null,
+    burntFeesWei:
+      typeof item.burnt_fees === "string" ? item.burnt_fees : null,
+    transactionFeesWei:
+      typeof item.transaction_fees === "string" ? item.transaction_fees : null,
+    priorityFeeWei:
+      typeof item.priority_fee === "string" ? item.priority_fee : null,
+    totalRewardWei: rewards.length > 0 ? totalRewardWei.toString() : null,
+    rewardBreakdown: breakdown
+      ? {
+          miner: String(breakdown.miner ?? "0"),
+          finalization: String(breakdown.finalization ?? "0"),
+          finalizationProof: String(breakdown.finalization_proof ?? "0"),
+          burnt: String(breakdown.burnt ?? "0"),
+        }
+      : null,
+  };
+}
+
+export async function fetchExplorerBlocks(
+  limit = 20
+): Promise<ExplorerBlockItem[]> {
+  const raw = await fetchExplorerJson<{ items?: Array<Record<string, unknown>> }>(
+    "/blocks?type=block",
+    8_000
+  );
+  const items = Array.isArray(raw.items) ? raw.items : [];
+  return items.slice(0, limit).map(mapExplorerBlock);
+}
+
+export async function fetchDailyTxChart(): Promise<DailyTxPoint[]> {
+  const raw = await fetchExplorerJson<{
+    chart_data?: Array<{ date?: string; transactions_count?: number }>;
+  }>("/stats/charts/transactions", 60_000);
+
+  const items = Array.isArray(raw.chart_data) ? raw.chart_data : [];
+  return items
+    .filter(
+      (pt): pt is { date: string; transactions_count: number } =>
+        typeof pt.date === "string" && typeof pt.transactions_count === "number"
+    )
+    .map((pt) => ({
+      date: pt.date,
+      transactionsCount: pt.transactions_count,
+    }))
+    .slice(0, 30)
+    .reverse();
+}
+
+function mapExplorerTx(item: Record<string, unknown>): ExplorerTxItem {
+  const fromObj = item.from as Record<string, unknown> | undefined;
+  const toObj = item.to as Record<string, unknown> | undefined;
+  const feeObj = item.fee as Record<string, unknown> | undefined;
+
+  return {
+    hash: String(item.hash ?? ""),
+    blockNumber: toNumberOrNull(item.block_number),
+    timestamp: typeof item.timestamp === "string" ? item.timestamp : null,
+    from: typeof fromObj?.hash === "string" ? fromObj.hash : "",
+    to: typeof toObj?.hash === "string" ? toObj.hash : null,
+    valueWei: typeof item.value === "string" ? item.value : "0",
+    feeWei: typeof feeObj?.value === "string" ? feeObj.value : null,
+    status: typeof item.status === "string" ? item.status : null,
+    method: typeof item.method === "string" ? item.method : null,
+    confirmations: toNumberOrNull(item.confirmations),
+    finality: typeof item.finality === "string" ? item.finality : null,
+  };
+}
+
+export async function fetchRecentNetworkTransactions(
+  limit = 20
+): Promise<ExplorerTxItem[]> {
+  const raw = await fetchExplorerJson<{ items?: Array<Record<string, unknown>> }>(
+    "/transactions?filter=validated",
+    8_000
+  );
+  const items = Array.isArray(raw.items) ? raw.items : [];
+  return items.slice(0, limit).map(mapExplorerTx);
+}
+
+export async function fetchAddressTransactions(
+  address: string,
+  limit = 25
+): Promise<ExplorerTxItem[]> {
+  const raw = await fetchExplorerJson<{ items?: Array<Record<string, unknown>> }>(
+    `/addresses/${address}/transactions`,
+    8_000
+  );
+  const items = Array.isArray(raw.items) ? raw.items : [];
+  return items.slice(0, limit).map(mapExplorerTx);
+}
