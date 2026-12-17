@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  NONCE_COOKIE_NAME,
   SESSION_COOKIE_NAME,
   signSessionToken,
+  verifyNonceToken,
   verifyWalletSignature,
 } from "@/lib/auth";
 import { consumeAuthNonce, upsertUserProfile } from "@/lib/persistence";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { normalizeAddress } from "@/lib/validation";
 
 const verifySchema = z.object({
@@ -59,9 +62,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Consume nonce after cryptographic check (single-use replay protection)
-    const nonceConsumed = await consumeAuthNonce(address, nonce);
-    if (!nonceConsumed) {
+    const storeConsumed = await consumeAuthNonce(address, nonce);
+    const cookieNonceValid =
+      !isSupabaseConfigured() &&
+      verifyNonceToken(
+        request.cookies.get(NONCE_COOKIE_NAME)?.value,
+        address,
+        nonce
+      );
+
+    if (!storeConsumed && !cookieNonceValid) {
       return NextResponse.json(
         { error: "Nonce is invalid, expired, or already used." },
         { status: 401 }
@@ -72,6 +82,13 @@ export async function POST(request: NextRequest) {
 
     const token = signSessionToken(address);
     const response = NextResponse.json({ address });
+    response.cookies.set(NONCE_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0,
+    });
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",

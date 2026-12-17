@@ -41,7 +41,7 @@ export function PaymentLinksTab({ selectedRequestId }: PaymentLinksTabProps) {
   const { address, chainId, isConnected } = useAccount();
   const publicClient = usePublicClient({ chainId: QMS_TESTNET.chainId });
   const { sendTransactionAsync } = useSendTransaction();
-  const { authenticatedAddress, signInWithWallet } = useQmsPulse();
+  const { authenticatedAddress, authError, signInWithWallet } = useQmsPulse();
   const { pushToast } = useToast();
 
   const [amountQms, setAmountQms] = useState("");
@@ -290,13 +290,13 @@ export function PaymentLinksTab({ selectedRequestId }: PaymentLinksTabProps) {
             </Button>
           </form>
 
-          {errorMsg ? (
+          {errorMsg || authError ? (
             <div
               role="alert"
               className="mt-3 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-red-300"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{errorMsg}</span>
+              <span>{errorMsg ?? authError}</span>
             </div>
           ) : null}
         </CardContent>

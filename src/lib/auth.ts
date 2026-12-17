@@ -4,7 +4,9 @@ import { getAddress, verifyMessage } from "viem";
 import { QMS_TESTNET } from "@/config/network";
 
 export const SESSION_COOKIE_NAME = "qms_pulse_session";
+export const NONCE_COOKIE_NAME = "qms_pulse_nonce";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const NONCE_TTL_SECONDS = 60 * 5; // 5 minutes
 
 function getSessionSecret(): string {
   const configured = process.env.QMS_SESSION_SECRET?.trim();
@@ -38,6 +40,69 @@ export function generateNonce(): string {
 interface SessionPayload {
   address: string;
   exp: number;
+}
+
+interface NonceTokenPayload {
+  address: string;
+  nonce: string;
+  exp: number;
+}
+
+export function signNonceToken(address: string, nonce: string): string {
+  const payload: NonceTokenPayload = {
+    address: address.toLowerCase(),
+    nonce,
+    exp: Math.floor(Date.now() / 1000) + NONCE_TTL_SECONDS,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(`nonce:${encoded}`)
+    .digest("base64url");
+  return `${encoded}.${sig}`;
+}
+
+export function verifyNonceToken(
+  token: string | undefined,
+  address: string,
+  nonce: string
+): boolean {
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [encoded, sig] = parts;
+  if (!encoded || !sig) return false;
+
+  const expectedSig = crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(`nonce:${encoded}`)
+    .digest("base64url");
+
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (
+    sigBuf.length !== expectedBuf.length ||
+    !crypto.timingSafeEqual(sigBuf, expectedBuf)
+  ) {
+    return false;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(encoded, "base64url").toString("utf8")
+    ) as NonceTokenPayload;
+    if (
+      parsed.address !== address.toLowerCase() ||
+      parsed.nonce !== nonce ||
+      !parsed.exp ||
+      parsed.exp < Math.floor(Date.now() / 1000)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function signSessionToken(address: string): string {

@@ -61,7 +61,7 @@ export function GroupSplitTab({ selectedSplitId }: GroupSplitTabProps) {
   const publicClient = usePublicClient({ chainId: QMS_TESTNET.chainId });
   const { writeContractAsync } = useWriteContract();
   const { sendTransactionAsync } = useSendTransaction();
-  const { authenticatedAddress, signInWithWallet } = useQmsPulse();
+  const { authenticatedAddress, authError, signInWithWallet } = useQmsPulse();
   const { pushToast } = useToast();
 
   const contractAddress = getGroupSplitContractAddress();
@@ -153,6 +153,11 @@ export function GroupSplitTab({ selectedSplitId }: GroupSplitTabProps) {
 
     if (!isConnected || !address) {
       setErrorMsg("Connect your wallet first.");
+      return;
+    }
+
+    if (!title.trim()) {
+      setErrorMsg("Enter a Bill Title first.");
       return;
     }
 
@@ -387,7 +392,7 @@ export function GroupSplitTab({ selectedSplitId }: GroupSplitTabProps) {
 
         <CardContent>
           <form onSubmit={handleCreateBill} className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label
                   htmlFor="split-title"
@@ -407,22 +412,6 @@ export function GroupSplitTab({ selectedSplitId }: GroupSplitTabProps) {
 
               <div className="space-y-1.5">
                 <label
-                  htmlFor="split-recipient"
-                  className="text-xs font-medium text-foreground"
-                >
-                  Recipient Wallet
-                </label>
-                <Input
-                  id="split-recipient"
-                  value={recipientAddress}
-                  onChange={(e) => setRecipientAddress(e.target.value)}
-                  placeholder="0x..."
-                  className="font-mono text-xs"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label
                   htmlFor="split-total"
                   className="text-xs font-medium text-foreground"
                 >
@@ -433,36 +422,68 @@ export function GroupSplitTab({ selectedSplitId }: GroupSplitTabProps) {
                   inputMode="decimal"
                   value={totalAmountQms}
                   onChange={(e) => setTotalAmountQms(e.target.value)}
-                  placeholder="10.0"
+                  placeholder="e.g. 1.5"
                   className="font-mono text-xs"
                 />
               </div>
             </div>
 
+            <div className="space-y-1.5">
+              <label
+                htmlFor="split-recipient"
+                className="text-xs font-medium text-foreground"
+              >
+                Recipient Wallet
+              </label>
+              <Input
+                id="split-recipient"
+                value={recipientAddress}
+                onChange={(e) => setRecipientAddress(e.target.value)}
+                placeholder="0x..."
+                className="font-mono text-xs"
+              />
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex rounded-md border border-border bg-background p-1">
-                <button
-                  type="button"
-                  onClick={() => setSplitMode("equal")}
-                  className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-                    splitMode === "equal"
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Equal Split
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSplitMode("custom")}
-                  className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-                    splitMode === "custom"
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Custom Shares
-                </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="inline-flex rounded-md border border-border bg-background p-1">
+                  <button
+                    type="button"
+                    onClick={() => setSplitMode("equal")}
+                    className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
+                      splitMode === "equal"
+                        ? "bg-secondary text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Equal Split
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSplitMode("custom")}
+                    className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
+                      splitMode === "custom"
+                        ? "bg-secondary text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Custom Shares
+                  </button>
+                </div>
+
+                {splitMode === "equal" && totalAmountQms.trim() ? (
+                  <span className="font-mono text-[11px] text-[#36C5D9]">
+                    {(() => {
+                      try {
+                        const wei = parseQmsAmountWei(totalAmountQms);
+                        const perHead = wei / BigInt(participants.length);
+                        return `${participants.length} participants · ~${formatQms(perHead, 6)} QMS each`;
+                      } catch {
+                        return "";
+                      }
+                    })()}
+                  </span>
+                ) : null}
               </div>
 
               <Button
@@ -518,13 +539,13 @@ export function GroupSplitTab({ selectedSplitId }: GroupSplitTabProps) {
               ))}
             </div>
 
-            {errorMsg ? (
+            {errorMsg || authError ? (
               <div
                 role="alert"
                 className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-red-300"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{errorMsg}</span>
+                <span>{errorMsg ?? authError}</span>
               </div>
             ) : null}
 

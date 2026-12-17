@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { buildSignInMessage, generateNonce } from "@/lib/auth";
+import {
+  buildSignInMessage,
+  generateNonce,
+  NONCE_COOKIE_NAME,
+  signNonceToken,
+} from "@/lib/auth";
 import { createAuthNonce } from "@/lib/persistence";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { normalizeAddress } from "@/lib/validation";
@@ -38,7 +43,15 @@ export async function POST(request: NextRequest) {
     await createAuthNonce(address, nonce, expiresAt);
     const message = buildSignInMessage(address, nonce, issuedAt);
 
-    return NextResponse.json({ nonce, message, expiresAt });
+    const response = NextResponse.json({ nonce, message, expiresAt });
+    response.cookies.set(NONCE_COOKIE_NAME, signNonceToken(address, nonce), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 5,
+    });
+    return response;
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to issue nonce." },

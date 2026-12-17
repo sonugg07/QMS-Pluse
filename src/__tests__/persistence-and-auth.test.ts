@@ -8,7 +8,9 @@ import { privateKeyToAccount } from "viem/accounts";
 import {
   buildSignInMessage,
   generateNonce,
+  signNonceToken,
   signSessionToken,
+  verifyNonceToken,
   verifySessionToken,
   verifyWalletSignature,
 } from "@/lib/auth";
@@ -81,6 +83,20 @@ describe("Wallet signature auth, replay protection, and persistence", () => {
     const token = signSessionToken(account.address);
     expect(verifySessionToken(token)).toBe(account.address.toLowerCase());
     expect(verifySessionToken(`${token}tampered`)).toBeNull();
+
+    // Signed nonce cookie roundtrip for serverless environments
+    const nonceToken = signNonceToken(account.address, nonce);
+    expect(verifyNonceToken(nonceToken, account.address, nonce)).toBe(true);
+    expect(verifyNonceToken(nonceToken, account.address, "wrong-nonce")).toBe(
+      false
+    );
+    expect(
+      verifyNonceToken(
+        nonceToken,
+        "0x1111111111111111111111111111111111111111",
+        nonce
+      )
+    ).toBe(false);
   });
 
   it("persists payment requests across sessions and prevents duplicate tx processing", async () => {

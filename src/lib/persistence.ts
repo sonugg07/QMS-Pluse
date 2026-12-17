@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { getSupabaseAdmin } from "./supabase";
 
@@ -94,7 +95,26 @@ interface LocalStoreData {
   verified_transactions: VerifiedTransactionRecord[];
 }
 
-const DEFAULT_STORE_PATH = path.join(process.cwd(), ".data", "qms-pulse.json");
+const DEFAULT_STORE_PATH =
+  process.env.VERCEL === "1"
+    ? path.join(os.tmpdir(), "qms-pulse.json")
+    : path.join(process.cwd(), ".data", "qms-pulse.json");
+
+const globalForStore = globalThis as unknown as {
+  __qmsPulseMemoryStore?: LocalStoreData;
+};
+
+function createEmptyStore(): LocalStoreData {
+  return {
+    user_profiles: [],
+    auth_nonces: [],
+    payment_requests: [],
+    group_bills: [],
+    group_participants: [],
+    payment_references: [],
+    verified_transactions: [],
+  };
+}
 
 function getLocalStorePath(): string {
   return process.env.QMS_LOCAL_STORE_PATH?.trim() || DEFAULT_STORE_PATH;
@@ -102,28 +122,34 @@ function getLocalStorePath(): string {
 
 function readLocalStore(): LocalStoreData {
   const filePath = getLocalStorePath();
-  if (!fs.existsSync(filePath)) {
-    return {
-      user_profiles: [],
-      auth_nonces: [],
-      payment_requests: [],
-      group_bills: [],
-      group_participants: [],
-      payment_references: [],
-      verified_transactions: [],
-    };
+  try {
+    if (fs.existsSync(filePath)) {
+      const raw = fs.readFileSync(filePath, "utf8");
+      const parsed = JSON.parse(raw) as LocalStoreData;
+      globalForStore.__qmsPulseMemoryStore = parsed;
+      return parsed;
+    }
+  } catch {
+    // Fall back to in-memory store on read-only environments
   }
-  const raw = fs.readFileSync(filePath, "utf8");
-  return JSON.parse(raw) as LocalStoreData;
+  if (!globalForStore.__qmsPulseMemoryStore) {
+    globalForStore.__qmsPulseMemoryStore = createEmptyStore();
+  }
+  return globalForStore.__qmsPulseMemoryStore;
 }
 
 function writeLocalStore(data: LocalStoreData): void {
+  globalForStore.__qmsPulseMemoryStore = data;
   const filePath = getLocalStorePath();
-  const dir = path.dirname(filePath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  try {
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
+  } catch {
+    // Keep working in memory when disk is read-only
   }
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
 }
 
 export function getActivePersistenceBackend(): PersistenceBackend {
