@@ -334,7 +334,7 @@ export function LandingPage() {
                     <Send className="h-7 w-7" aria-hidden="true" />
                   </div>
                   <div className="z-10 flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-gradient-to-br from-[#0B1120] via-[#132247] to-[#0E57EB] shadow-xl">
-                    <QmsLogoMark transparent className="h-13 w-13" />
+                    <QmsLogoMark transparent className="h-12 w-12" />
                   </div>
                   <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#090E1B] text-[#36C5D9] shadow-lg">
                     <ShieldCheck className="h-7 w-7" aria-hidden="true" />

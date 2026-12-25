@@ -5,7 +5,9 @@ import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   AlertTriangle,
+  ArrowRight,
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
   LogOut,
@@ -60,6 +62,7 @@ export function WalletControls() {
   const { pushToast } = useToast();
 
   const [connectOpen, setConnectOpen] = useState(false);
+  const [showWalletList, setShowWalletList] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [walletNotice, setWalletNotice] = useState<string | null>(null);
@@ -79,6 +82,10 @@ export function WalletControls() {
   );
   const displayConnectors =
     specificConnectors.length > 0 ? specificConnectors : connectors;
+  const injectedAvailable =
+    hasInjectedProvider || specificConnectors.length > 0;
+  const primaryConnector =
+    connectors.find((c) => c.id === "injected") ?? displayConnectors[0];
 
   async function handleConnectWith(selectedConnector: Connector) {
     setWalletNotice(null);
@@ -191,7 +198,10 @@ export function WalletControls() {
         open={connectOpen}
         onOpenChange={(open) => {
           setConnectOpen(open);
-          if (open) setWalletNotice(null);
+          if (open) {
+            setWalletNotice(null);
+            setShowWalletList(false);
+          }
         }}
       >
         <Dialog.Trigger asChild>
@@ -208,24 +218,19 @@ export function WalletControls() {
 
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
-          <Dialog.Content className="qms-glass fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[92vw] max-w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-white/10 p-4 shadow-2xl focus:outline-none">
-            <div className="flex items-center justify-between gap-3">
+          <Dialog.Content className="qms-glass fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-[390px] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/12 p-5 shadow-2xl focus:outline-none">
+            <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <QmsLogoMark className="h-8 w-8 shrink-0 shadow-[0_0_16px_-4px_rgba(134,101,247,0.65)]" />
-                <div>
-                  <Dialog.Title className="text-sm font-semibold text-[#F1F5FC]">
-                    Connect to QMS Pulse
-                  </Dialog.Title>
-                  <Dialog.Description className="text-[11px] text-[#94A3B8]">
-                    {QMS_TESTNET.name} · Chain ID {QMS_TESTNET.chainId}
-                  </Dialog.Description>
-                </div>
+                <Dialog.Title className="text-base font-bold text-[#F1F5FC]">
+                  Connect to QMS Pulse
+                </Dialog.Title>
               </div>
               <Dialog.Close asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-8 w-8 rounded-full"
                   aria-label="Close connect wallet modal"
                 >
                   <X className="h-4 w-4" />
@@ -233,112 +238,205 @@ export function WalletControls() {
               </Dialog.Close>
             </div>
 
-            <div className="mt-3 flex min-h-0 flex-1 flex-col space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-                  {specificConnectors.length > 0
-                    ? "Detected Browser Wallets"
-                    : "Available Connection"}
-                </p>
-                {displayConnectors.length > 0 ? (
-                  <span className="font-mono text-[10px] text-[#64748B]">
-                    {displayConnectors.length} found
-                  </span>
-                ) : null}
-              </div>
+            <Dialog.Description className="mt-2.5 text-xs leading-relaxed text-[#94A3B8]">
+              Pick how you want to connect. You&apos;ll approve it in your
+              wallet. Active network:{" "}
+              <span className="inline-flex items-center gap-1 font-medium text-[#E7ECF5]">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {QMS_TESTNET.name} ({QMS_TESTNET.chainId})
+              </span>
+              .
+            </Dialog.Description>
 
-              {displayConnectors.length > 0 ? (
-                <div className="grid max-h-[210px] grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-                  {displayConnectors.map((conn) => {
-                    const brand = resolveWalletBrand(conn.name, conn.id);
-                    const logoSrc = conn.icon || brand.logo;
-                    return (
-                      <button
-                        key={conn.uid}
-                        type="button"
-                        disabled={isConnecting}
-                        onClick={() => void handleConnectWith(conn)}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0D1426]/90 px-2.5 py-2 text-left transition-colors hover:border-[#8665F7]/50 hover:bg-[#151F35] disabled:opacity-50"
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <div className="h-6 w-6 shrink-0 overflow-hidden rounded-md border border-white/10 bg-[#090E1B]">
+            <div className="mt-4 space-y-2.5">
+              {/* Option 1: Clean single Browser Wallet card (matches compact reference UX) */}
+              <button
+                type="button"
+                disabled={isConnecting}
+                onClick={() => {
+                  if (primaryConnector) {
+                    void handleConnectWith(primaryConnector);
+                  } else {
+                    setWalletNotice(
+                      "No browser EVM wallet detected. Install MetaMask or Rabby below."
+                    );
+                  }
+                }}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-[#0D1426]/95 p-3.5 text-left transition-colors hover:border-[#8665F7]/50 hover:bg-[#151F35] disabled:opacity-50"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#090E1B]">
+                    <Image
+                      src="/logos/wallets/browser-wallet.png"
+                      alt="Browser wallet"
+                      width={32}
+                      height={32}
+                      className="h-7 w-7 rounded-md object-cover"
+                    />
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[#F1F5FC]">
+                        Browser wallet
+                      </span>
+                      {injectedAvailable ? (
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                          Detected
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-xs leading-snug text-[#94A3B8]">
+                      Use the wallet installed in this browser
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-[#94A3B8]"
+                  aria-hidden="true"
+                />
+              </button>
+
+              {/* Option 2: Collapsed specific extension picker OR MetaMask install link */}
+              {specificConnectors.length > 1 ? (
+                <div className="overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D1426]/95">
+                  <button
+                    type="button"
+                    onClick={() => setShowWalletList((prev) => !prev)}
+                    className="flex w-full items-center justify-between gap-3 p-3.5 text-left transition-colors hover:bg-[#151F35]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#15213D]">
+                        <Wallet
+                          className="h-5 w-5 text-[#36C5D9]"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-[#F1F5FC]">
+                            Choose extension
+                          </span>
+                          <span className="rounded-full bg-[#36C5D9]/15 px-2 py-0.5 font-mono text-[10px] font-medium text-[#36C5D9]">
+                            {specificConnectors.length} found
+                          </span>
+                        </div>
+                        <p className="text-xs leading-snug text-[#94A3B8]">
+                          Pick MetaMask, Rabby, Coinbase, or another wallet
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-[#94A3B8] transition-transform ${
+                        showWalletList ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {showWalletList ? (
+                    <div className="grid max-h-[148px] grid-cols-2 gap-1.5 overflow-y-auto border-t border-white/[0.08] p-2.5">
+                      {specificConnectors.map((conn) => {
+                        const brand = resolveWalletBrand(conn.name, conn.id);
+                        const logoSrc = conn.icon || brand.logo;
+                        return (
+                          <button
+                            key={conn.uid}
+                            type="button"
+                            disabled={isConnecting}
+                            onClick={() => void handleConnectWith(conn)}
+                            className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#090E1B]/90 px-2.5 py-1.5 text-left transition-colors hover:border-[#8665F7]/50 hover:bg-[#151F35] disabled:opacity-50"
+                          >
                             <Image
                               src={logoSrc}
                               alt={conn.name}
-                              width={24}
-                              height={24}
+                              width={20}
+                              height={20}
                               unoptimized
-                              className="h-full w-full object-cover"
+                              className="h-5 w-5 shrink-0 rounded object-cover"
                             />
-                          </div>
-                          <span className="truncate text-xs font-medium text-[#F1F5FC]">
-                            {conn.name === "Injected"
-                              ? "Browser Wallet"
-                              : conn.name}
-                          </span>
-                        </div>
-                        <span
-                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                            hasInjectedProvider
-                              ? "bg-emerald-400"
-                              : "bg-[#36C5D9]"
-                          }`}
-                          title={
-                            hasInjectedProvider
-                              ? "Detected & Ready"
-                              : "Injected Connector"
-                          }
-                        />
-                      </button>
-                    );
-                  })}
+                            <span className="truncate text-[11px] font-medium text-[#F1F5FC]">
+                              {conn.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
-                <p className="rounded-lg border border-white/[0.08] bg-[#090E1B]/70 p-2.5 text-xs text-[#94A3B8]">
-                  No browser wallet detected yet. Install MetaMask, Rabby, or a
-                  compatible EVM wallet below.
-                </p>
+                <a
+                  href="https://metamask.io/download/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-[#0D1426]/95 p-3.5 text-left transition-colors hover:border-[#36C5D9]/45 hover:bg-[#151F35]"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#090E1B]">
+                      <Image
+                        src="/logos/wallets/metamask.jpg"
+                        alt="MetaMask"
+                        width={32}
+                        height={32}
+                        className="h-8 w-8 rounded-lg object-cover"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <span className="block text-sm font-semibold text-[#F1F5FC]">
+                        Install MetaMask or Rabby
+                      </span>
+                      <p className="text-xs leading-snug text-[#94A3B8]">
+                        Recommended EVM browser extensions for QMS Testnet
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 text-[#94A3B8]"
+                    aria-hidden="true"
+                  />
+                </a>
               )}
             </div>
 
             {walletNotice || connectError ? (
               <p
                 role="alert"
-                className="mt-2.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-[11px] text-red-300"
+                className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-[11px] text-red-300"
               >
                 {walletNotice ?? connectError?.message}
               </p>
             ) : null}
 
-            {/* Works With Wallet Logos Strip */}
-            <div className="mt-3 border-t border-white/[0.08] pt-3">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+            {/* Single-line Works With strip (compact circular icons matching example) */}
+            <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3.5">
+              <span className="shrink-0 text-[11px] font-medium text-[#94A3B8]">
                 Works With EVM Wallets
-              </p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {SUPPORTED_WALLETS.map((wallet) => (
+              </span>
+              <div className="flex items-center gap-1.5">
+                {SUPPORTED_WALLETS.slice(0, 6).map((wallet) => (
                   <a
                     key={wallet.id}
                     href={wallet.installUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    title={`${wallet.name} (${wallet.transportType === "walletconnect" ? "WalletConnect Standard" : "Browser Extension"})`}
-                    className="flex flex-col items-center gap-1 rounded-lg border border-white/[0.06] bg-[#090E1B]/65 px-1.5 py-1.5 text-center transition-colors hover:border-[#36C5D9]/35 hover:bg-[#151F35]"
+                    title={wallet.name}
+                    className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#090E1B] transition-transform hover:scale-110"
                   >
                     <Image
                       src={wallet.logo}
                       alt={wallet.name}
-                      width={20}
-                      height={20}
-                      className="h-5 w-5 rounded object-cover"
+                      width={24}
+                      height={24}
+                      className="h-full w-full object-cover"
                     />
-                    <span className="w-full truncate text-[9px] font-medium text-[#CBD5E1]">
-                      {wallet.name.replace(" Wallet", "")}
-                    </span>
                   </a>
                 ))}
               </div>
             </div>
+
+            <p className="mt-3 text-center text-[11px] leading-relaxed text-[#64748B]">
+              New to wallets? Install MetaMask or Rabby, then pick Browser
+              wallet.
+            </p>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
