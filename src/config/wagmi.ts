@@ -8,6 +8,7 @@ export function createQmsWagmiConfig(backupRpcOverride?: string | null) {
   return createConfig({
     chains: [chain],
     ssr: true,
+    multiInjectedProviderDiscovery: true,
     storage: createStorage({
       storage: cookieStorage,
     }),

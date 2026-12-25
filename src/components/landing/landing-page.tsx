@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HeroOrbital } from "@/components/landing/hero-orbital";
 import { NodeMeshVisual } from "@/components/landing/node-mesh-visual";
+import { WorksWithSection } from "@/components/landing/works-with-section";
 import { FaqSection } from "@/components/landing/faq-section";
 
 export function LandingPage() {
@@ -169,7 +170,10 @@ export function LandingPage() {
         />
       </section>
 
-      {/* 2. HOW IT WORKS (3-STEP FLOW) */}
+      {/* 2. QMS PRIORITY & WORKS WITH WALLETS / ASSETS */}
+      <WorksWithSection />
+
+      {/* 3. HOW IT WORKS (3-STEP FLOW) */}
       <section id="how-it-works" className="space-y-8">
         <div className="space-y-2 text-center">
           <Badge variant="cyan" className="font-mono text-[11px] uppercase">

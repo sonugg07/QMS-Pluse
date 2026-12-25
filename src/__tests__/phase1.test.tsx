@@ -28,6 +28,7 @@ vi.mock("wagmi", () => ({
   useConnect: () => ({
     connectors: [],
     connect: vi.fn(),
+    connectAsync: vi.fn(),
     isPending: false,
     error: null,
   }),
@@ -186,6 +187,17 @@ describe("Navigation, Footer, Overview, Pay, Intelligence, and Activity UI", () 
       );
     }
 
+    fireEvent.click(screen.getByRole("button", { name: /Connect Wallet/i }));
+    expect(
+      screen.getByText(/Connect to QMS Pulse/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Works With EVM Wallets/i)
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Close connect wallet modal/i })
+    );
+
     fireEvent.click(screen.getByRole("button", { name: /Open navigation menu/i }));
     expect(
       screen.getByRole("button", { name: /Close navigation menu/i })
@@ -203,10 +215,14 @@ describe("Navigation, Footer, Overview, Pay, Intelligence, and Activity UI", () 
     ).not.toBeInTheDocument();
   });
 
-  it("renders Landing Home with hero, how-it-works, ecosystem, and FAQ", async () => {
+  it("renders Landing Home with hero, Works With wallets/QMS highlight, how-it-works, and FAQ", async () => {
     render(<HomePage />);
     expect(screen.getByText(/One Pulse\./i)).toBeInTheDocument();
     expect(screen.getByText(/Pay\. Split\. Track\. Analyze\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Powered by Native/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Works With Leading EVM Wallets/i)
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/From Wallet Connect to Verified Settlement/i)
     ).toBeInTheDocument();

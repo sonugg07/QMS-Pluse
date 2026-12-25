@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   AlertTriangle,
@@ -18,7 +19,9 @@ import {
   useConnect,
   useDisconnect,
   useSwitchChain,
+  type Connector,
 } from "wagmi";
+import { resolveWalletBrand, SUPPORTED_WALLETS } from "@/config/logos";
 import { getExplorerAddressUrl, QMS_TESTNET } from "@/config/network";
 import { formatQms } from "@/lib/format";
 import { truncateHex } from "@/lib/utils";
@@ -29,8 +32,12 @@ import { useToast } from "@/components/ui/toast";
 
 export function WalletControls() {
   const { address, chainId, isConnected, connector } = useAccount();
-  const { connectors, connect, isPending: isConnecting, error: connectError } =
-    useConnect();
+  const {
+    connectors,
+    connectAsync,
+    isPending: isConnecting,
+    error: connectError,
+  } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChainAsync, isPending: isSwitching } = useSwitchChain();
   const { data: balance } = useBalance({
@@ -51,6 +58,7 @@ export function WalletControls() {
   } = useQmsPulse();
   const { pushToast } = useToast();
 
+  const [connectOpen, setConnectOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [walletNotice, setWalletNotice] = useState<string | null>(null);
@@ -60,26 +68,41 @@ export function WalletControls() {
     Boolean(address && authenticatedAddress) &&
     address!.toLowerCase() === authenticatedAddress!.toLowerCase();
 
-  async function handleConnect() {
+  const hasInjectedProvider =
+    typeof window !== "undefined" &&
+    Boolean((window as unknown as { ethereum?: unknown }).ethereum);
+
+  // Prefer specific EIP-6963 discovered wallets when available; keep generic injected fallback if needed
+  const specificConnectors = connectors.filter(
+    (c) => c.id !== "injected" && c.name.toLowerCase() !== "injected"
+  );
+  const displayConnectors =
+    specificConnectors.length > 0 ? specificConnectors : connectors;
+
+  async function handleConnectWith(selectedConnector: Connector) {
     setWalletNotice(null);
-    const hasInjected =
-      typeof window !== "undefined" &&
-      Boolean((window as unknown as { ethereum?: unknown }).ethereum);
-    if (!hasInjected) {
+    if (!hasInjectedProvider && selectedConnector.id === "injected") {
       const msg =
-        "No injected EVM wallet found. Install MetaMask or Rabby to connect.";
+        "No browser EVM wallet detected. Install MetaMask, Rabby, or another EIP-1193 wallet.";
       setWalletNotice(msg);
-      pushToast({ title: "Wallet not found", description: msg, variant: "error" });
+      pushToast({ title: "Wallet not detected", description: msg, variant: "error" });
       return;
     }
 
-    const injectedConnector = connectors[0];
-    if (!injectedConnector) {
-      setWalletNotice("Wallet connector unavailable.");
-      return;
+    try {
+      await connectAsync({ connector: selectedConnector });
+      setConnectOpen(false);
+      pushToast({
+        title: "Wallet connected",
+        description: `Connected via ${selectedConnector.name}`,
+        variant: "success",
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Wallet connection rejected.";
+      setWalletNotice(msg);
+      pushToast({ title: "Connection failed", description: msg, variant: "error" });
     }
-
-    connect({ connector: injectedConnector });
   }
 
   async function handleSwitchNetwork() {
@@ -163,27 +186,162 @@ export function WalletControls() {
 
   if (!isConnected || !address) {
     return (
-      <div className="relative flex items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          onClick={handleConnect}
-          disabled={isConnecting}
-          className="bg-gradient-to-r from-[#8665F7] to-[#6E4EE8] text-[#F1F5FC] shadow-sm hover:from-[#9274FA] hover:to-[#795AEF]"
-        >
-          <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{isConnecting ? "Connecting…" : "Connect Wallet"}</span>
-        </Button>
-
-        {walletNotice || connectError ? (
-          <div
-            role="alert"
-            className="absolute right-0 top-11 z-50 w-72 rounded-lg border border-destructive/40 bg-[#151F35] p-3 text-xs text-red-300 shadow-xl"
+      <Dialog.Root
+        open={connectOpen}
+        onOpenChange={(open) => {
+          setConnectOpen(open);
+          if (open) setWalletNotice(null);
+        }}
+      >
+        <Dialog.Trigger asChild>
+          <Button
+            type="button"
+            size="sm"
+            disabled={isConnecting}
+            className="bg-gradient-to-r from-[#8665F7] to-[#6E4EE8] text-[#F1F5FC] shadow-sm hover:from-[#9274FA] hover:to-[#795AEF]"
           >
-            {walletNotice ?? connectError?.message}
-          </div>
-        ) : null}
-      </div>
+            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isConnecting ? "Connecting…" : "Connect Wallet"}</span>
+          </Button>
+        </Dialog.Trigger>
+
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
+          <Dialog.Content className="qms-glass fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 p-5 shadow-2xl focus:outline-none">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 overflow-hidden rounded-xl border border-[#8665F7]/40">
+                  <Image
+                    src="/qms-pulse-logo.jpg"
+                    alt="QMS Pulse"
+                    width={36}
+                    height={36}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div>
+                  <Dialog.Title className="text-base font-semibold text-[#F1F5FC]">
+                    Connect to QMS Pulse
+                  </Dialog.Title>
+                  <Dialog.Description className="text-xs text-[#94A3B8]">
+                    {QMS_TESTNET.name} · Chain ID {QMS_TESTNET.chainId}
+                  </Dialog.Description>
+                </div>
+              </div>
+              <Dialog.Close asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close connect wallet modal"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </Dialog.Close>
+            </div>
+
+            <div className="mt-4 space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                {specificConnectors.length > 0
+                  ? "Detected Browser Wallets"
+                  : "Available Connection"}
+              </p>
+
+              {displayConnectors.length > 0 ? (
+                <div className="space-y-2">
+                  {displayConnectors.map((conn) => {
+                    const brand = resolveWalletBrand(conn.name, conn.id);
+                    const logoSrc = conn.icon || brand.logo;
+                    return (
+                      <button
+                        key={conn.uid}
+                        type="button"
+                        disabled={isConnecting}
+                        onClick={() => void handleConnectWith(conn)}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.09] bg-[#0D1426]/90 px-3.5 py-2.5 text-left transition-colors hover:border-[#8665F7]/45 hover:bg-[#151F35] disabled:opacity-50"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#090E1B]">
+                            <Image
+                              src={logoSrc}
+                              alt={conn.name}
+                              width={32}
+                              height={32}
+                              unoptimized
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium text-[#F1F5FC]">
+                              {conn.name === "Injected"
+                                ? "Browser Wallet (EVM)"
+                                : conn.name}
+                            </p>
+                            <p className="text-[11px] text-[#94A3B8]">
+                              {hasInjectedProvider
+                                ? "Ready to connect"
+                                : "Requires browser extension"}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge
+                          variant={hasInjectedProvider ? "cyan" : "outline"}
+                          className="text-[10px]"
+                        >
+                          {hasInjectedProvider ? "Detected" : "Injected"}
+                        </Badge>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="rounded-lg border border-white/[0.08] bg-[#090E1B]/70 p-3 text-xs text-[#94A3B8]">
+                  No browser wallet detected yet. Install MetaMask, Rabby, or a
+                  compatible EVM wallet below.
+                </p>
+              )}
+            </div>
+
+            {walletNotice || connectError ? (
+              <p
+                role="alert"
+                className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-red-300"
+              >
+                {walletNotice ?? connectError?.message}
+              </p>
+            ) : null}
+
+            {/* Works With Wallet Logos Strip */}
+            <div className="mt-5 border-t border-white/[0.08] pt-4">
+              <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                Works With EVM Wallets
+              </p>
+              <div className="grid grid-cols-4 gap-2">
+                {SUPPORTED_WALLETS.map((wallet) => (
+                  <a
+                    key={wallet.id}
+                    href={wallet.installUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`${wallet.name} (${wallet.transportType === "walletconnect" ? "WalletConnect Standard" : "Browser Extension"})`}
+                    className="flex flex-col items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#090E1B]/65 p-2 text-center transition-colors hover:border-[#36C5D9]/35 hover:bg-[#151F35]"
+                  >
+                    <Image
+                      src={wallet.logo}
+                      alt={wallet.name}
+                      width={26}
+                      height={26}
+                      className="h-6.5 w-6.5 rounded-md object-cover"
+                    />
+                    <span className="w-full truncate text-[10px] font-medium text-[#CBD5E1]">
+                      {wallet.name.replace(" Wallet", "")}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     );
   }
 
@@ -214,6 +372,8 @@ export function WalletControls() {
     );
   }
 
+  const activeBrand = resolveWalletBrand(connector?.name, connector?.id);
+
   return (
     <Dialog.Root open={accountOpen} onOpenChange={setAccountOpen}>
       <Dialog.Trigger asChild>
@@ -223,6 +383,14 @@ export function WalletControls() {
           size="sm"
           className="gap-2 border border-white/10 bg-[#151F35]/90 hover:border-[#8665F7]/40 hover:bg-[#1A2742]"
         >
+          <Image
+            src={connector?.icon || activeBrand.logo}
+            alt={connector?.name ?? activeBrand.name}
+            width={16}
+            height={16}
+            unoptimized
+            className="h-4 w-4 rounded-sm object-cover"
+          />
           <span className="hidden font-mono text-xs text-[#36C5D9] sm:inline">
             {balance ? `${formatQms(balance.value, 3)} QMS` : "— QMS"}
           </span>
@@ -242,13 +410,23 @@ export function WalletControls() {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
         <Dialog.Content className="qms-glass fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-white/10 p-5 shadow-2xl focus:outline-none">
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <Dialog.Title className="text-base font-semibold text-[#F1F5FC]">
-                Connected Wallet
-              </Dialog.Title>
-              <Dialog.Description className="mt-0.5 text-xs text-[#94A3B8]">
-                {connector?.name ?? "Injected Wallet"} · {QMS_TESTNET.name}
-              </Dialog.Description>
+            <div className="flex items-center gap-2.5">
+              <Image
+                src={connector?.icon || activeBrand.logo}
+                alt={connector?.name ?? activeBrand.name}
+                width={32}
+                height={32}
+                unoptimized
+                className="h-8 w-8 rounded-lg border border-white/10 object-cover"
+              />
+              <div>
+                <Dialog.Title className="text-base font-semibold text-[#F1F5FC]">
+                  Connected Wallet
+                </Dialog.Title>
+                <Dialog.Description className="mt-0.5 text-xs text-[#94A3B8]">
+                  {connector?.name ?? activeBrand.name} · {QMS_TESTNET.name}
+                </Dialog.Description>
+              </div>
             </div>
             <Dialog.Close asChild>
               <Button variant="ghost" size="icon" aria-label="Close wallet dialog">

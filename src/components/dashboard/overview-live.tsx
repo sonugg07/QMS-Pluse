@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Activity,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { useAccount, useBalance } from "wagmi";
 import { getExplorerBlockUrl, QMS_TESTNET } from "@/config/network";
+import { SUPPORTED_WALLETS } from "@/config/logos";
 import type { ExplorerBlockItem, ExplorerStats } from "@/lib/explorer";
 import {
   formatDurationMs,
@@ -203,9 +205,18 @@ export function OverviewLiveMetrics() {
         <Card className="qms-gradient-border flex flex-col justify-between p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-                Real QMS Testnet Balance
-              </p>
+              <div className="flex items-center gap-2">
+                <Image
+                  src="/qms-pulse-logo.jpg"
+                  alt="QMS"
+                  width={20}
+                  height={20}
+                  className="h-5 w-5 rounded-md object-cover"
+                />
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                  Real QMS Testnet Balance
+                </p>
+              </div>
               <div className="mt-3 flex items-baseline gap-2.5">
                 <span className="font-mono text-4xl font-bold tracking-tight tabular-nums text-[#F1F5FC] sm:text-5xl">
                   {walletBalanceDisplay}
@@ -252,29 +263,48 @@ export function OverviewLiveMetrics() {
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              {onCorrectChain ? (
-                <>
-                  <Button
-                    asChild
-                    size="sm"
-                    className="bg-gradient-to-r from-[#8665F7] to-[#6E4EE8] text-[#F1F5FC] hover:opacity-95"
-                  >
-                    <Link href="/pay?tab=send">
-                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Send QMS</span>
-                    </Link>
-                  </Button>
-                  <Button asChild variant="secondary" size="sm">
-                    <Link href="/pay?tab=receive">
-                      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Receive / QR</span>
-                    </Link>
-                  </Button>
-                </>
-              ) : (
-                <WalletControls />
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {onCorrectChain ? (
+                  <>
+                    <Button
+                      asChild
+                      size="sm"
+                      className="bg-gradient-to-r from-[#8665F7] to-[#6E4EE8] text-[#F1F5FC] hover:opacity-95"
+                    >
+                      <Link href="/pay?tab=send">
+                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Send QMS</span>
+                      </Link>
+                    </Button>
+                    <Button asChild variant="secondary" size="sm">
+                      <Link href="/pay?tab=receive">
+                        <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Receive / QR</span>
+                      </Link>
+                    </Button>
+                  </>
+                ) : (
+                  <WalletControls />
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="mr-1 text-[10px] font-medium uppercase tracking-wider text-[#94A3B8]">
+                  Works with
+                </span>
+                {SUPPORTED_WALLETS.slice(0, 6).map((w) => (
+                  <Image
+                    key={w.id}
+                    src={w.logo}
+                    alt={w.name}
+                    title={w.name}
+                    width={18}
+                    height={18}
+                    className="h-[18px] w-[18px] rounded-sm border border-white/10 object-cover opacity-85"
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </Card>
