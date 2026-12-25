@@ -56,8 +56,8 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
         </Link>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-5">
-        <nav className="space-y-1.5" aria-label="Main navigation">
+      <div className="flex-1 overflow-y-auto px-3.5 py-5">
+        <nav className="space-y-2" aria-label="Main navigation">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const isActive =
               item.href === "/"
@@ -71,28 +71,29 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
                 onClick={onNavigate}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "group flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150",
+                  "group flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-sm font-medium transition-all duration-150",
                   isActive
-                    ? "border border-[#8665F7]/35 bg-gradient-to-r from-[#36C5D9]/15 via-[#8665F7]/20 to-[#8665F7]/10 text-[#F1F5FC] shadow-[0_6px_20px_-10px_rgba(134,101,247,0.65)]"
-                    : "border border-transparent text-[#94A3B8] hover:bg-[#101729] hover:text-[#F1F5FC]"
+                    ? "border border-[#0E57EB]/45 bg-gradient-to-r from-[#0E57EB]/20 via-[#152242] to-[#8665F7]/15 text-[#F1F5FC] shadow-[0_10px_25px_-12px_rgba(14,87,235,0.65)]"
+                    : "border border-transparent text-[#94A3B8] hover:bg-[#0E162B] hover:text-[#F1F5FC]"
                 )}
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <NavIcon
-                    icon={item.icon}
+                  <span
                     className={cn(
-                      "h-4 w-4 shrink-0 transition-colors",
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all",
                       isActive
-                        ? "text-[#36C5D9]"
-                        : "text-[#94A3B8] group-hover:text-[#A78BFA]"
+                        ? "bg-gradient-to-br from-[#0B5FFF] to-[#7C3AED] text-white shadow-[0_0_18px_-3px_rgba(11,95,255,0.75)]"
+                        : "bg-[#10182E] text-[#94A3B8] group-hover:bg-[#172340] group-hover:text-[#36C5D9]"
                     )}
-                  />
+                  >
+                    <NavIcon icon={item.icon} className="h-4 w-4" />
+                  </span>
                   <span className="truncate">{item.label}</span>
                 </div>
                 {isActive ? (
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#36C5D9]"
+                    className="h-2 w-2 shrink-0 rounded-full bg-[#36C5D9] shadow-[0_0_8px_#36C5D9]"
                   />
                 ) : null}
               </Link>

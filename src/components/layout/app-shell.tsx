@@ -34,13 +34,14 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="relative flex min-h-screen bg-[#090E1B] text-[#F1F5FC]">
+    <div className="relative flex min-h-screen bg-[#080C17] text-[#F1F5FC]">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:48px_48px]"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[linear-gradient(to_right,rgba(255,255,255,0.014)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.014)_1px,transparent_1px)] bg-[size:48px_48px]"
       >
-        <div className="animate-qms-ambient absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-[#8665F7]/[0.09] blur-[120px]" />
-        <div className="animate-qms-ambient absolute -right-24 top-16 h-[360px] w-[360px] rounded-full bg-[#36C5D9]/[0.07] blur-[120px]" />
+        <div className="animate-qms-ambient absolute -left-32 -top-32 h-[440px] w-[440px] rounded-full bg-[#0E57EB]/[0.12] blur-[130px]" />
+        <div className="animate-qms-ambient absolute -right-24 top-12 h-[380px] w-[380px] rounded-full bg-[#8665F7]/[0.09] blur-[120px]" />
+        <div className="pointer-events-none absolute bottom-0 left-1/3 h-[280px] w-[420px] rounded-full bg-[#36C5D9]/[0.06] blur-[120px]" />
       </div>
 
       <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:block lg:w-64">
