@@ -542,7 +542,7 @@ export function GroupSplitTab({ selectedSplitId }: GroupSplitTabProps) {
             {errorMsg || authError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-red-300"
+                className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{errorMsg ?? authError}</span>
@@ -707,7 +707,7 @@ export function GroupSplitTab({ selectedSplitId }: GroupSplitTabProps) {
                               {formatQms(p.share_wei, 4)} QMS
                             </span>
                             {p.status === "paid" ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-300">
+                              <span className="inline-flex items-center gap-1 text-emerald-700">
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                                 <span>Paid</span>
                                 {p.tx_hash ? (

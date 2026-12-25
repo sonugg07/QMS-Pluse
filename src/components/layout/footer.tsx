@@ -59,7 +59,7 @@ export function Footer() {
           {/* Brand & Socials */}
           <div className="space-y-4">
             <Link href="/" className="inline-block focus:outline-none">
-              <QmsBrandMark />
+              <QmsBrandMark inverted />
             </Link>
             <p className="max-w-sm text-xs leading-relaxed text-blue-100">
               An independent Web3 dashboard engineered for{" "}

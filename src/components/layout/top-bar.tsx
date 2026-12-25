@@ -43,7 +43,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#080C17]/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <Button
           type="button"
@@ -60,14 +60,14 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           <QmsBrandMark compact />
         </Link>
 
-        {/* Reference-style active asset/network pill */}
-        <div className="hidden items-center gap-2.5 rounded-full border border-white/[0.09] bg-[#101729]/95 py-1 pl-1.5 pr-3 xl:flex">
+        {/* Reference-style active network/wallet pill */}
+        <div className="hidden items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50/90 py-1 pl-1.5 pr-3 xl:flex">
           <QmsLogoMark className="h-7 w-7 rounded-full" />
           <div className="leading-tight">
-            <p className="text-[11px] font-semibold text-[#F1F5FC]">
+            <p className="text-[11px] font-semibold text-[#0B1120]">
               QMS / #{QMS_TESTNET.chainId}
             </p>
-            <p className="font-mono text-[10px] text-[#94A3B8]">
+            <p className="font-mono text-[10px] text-[#64748B]">
               {isConnected && address ? truncateHex(address) : QMS_TESTNET.name}
             </p>
           </div>
@@ -78,13 +78,13 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           href="/pay?tab=send"
           title="Quick Send QMS"
           aria-label="New QMS Payment"
-          className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.09] bg-[#101729] text-[#CBD5E1] transition-colors hover:border-[#0B5FFF]/50 hover:bg-[#0B5FFF]/20 hover:text-white xl:flex"
+          className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-[#475569] transition-colors hover:border-[#0E57EB]/40 hover:bg-[#0E57EB] hover:text-white xl:flex"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
         </Link>
 
         {/* Quick-switch circular workspace mode pills */}
-        <div className="hidden items-center gap-1 rounded-full border border-white/[0.07] bg-[#0D1322] p-1 md:flex">
+        <div className="hidden items-center gap-1 rounded-full border border-slate-200 bg-slate-50 p-1 md:flex">
           {[
             { href: "/pay", label: "QMS Pay", icon: Send },
             { href: "/intelligence", label: "Intelligence", icon: Blocks },
@@ -101,8 +101,8 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 className={cn(
                   "flex h-7 w-7 items-center justify-center rounded-full transition-colors",
                   active
-                    ? "bg-[#0B5FFF] text-white shadow-sm"
-                    : "text-[#94A3B8] hover:bg-white/[0.06] hover:text-[#F1F5FC]"
+                    ? "bg-[#0E57EB] text-white shadow-sm"
+                    : "text-[#64748B] hover:bg-white hover:text-[#0B1120]"
                 )}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -116,7 +116,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           className="relative hidden w-full max-w-xs sm:block lg:max-w-sm"
         >
           <Search
-            className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#94A3B8]"
+            className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#64748B]"
             aria-hidden="true"
           />
           <Input
@@ -124,7 +124,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             onChange={(e) => setSearchValue(e.target.value)}
             placeholder="Search tx hash, address, or note…"
             aria-label="Quick search activity"
-            className="h-9 rounded-full border-white/[0.08] bg-[#101729]/90 pl-9 font-mono text-xs text-[#F1F5FC] placeholder:text-[#94A3B8]"
+            className="h-9 rounded-full border-slate-200 bg-slate-50/90 pl-9 font-mono text-xs text-[#0B1120] placeholder:text-[#64748B]"
           />
         </form>
       </div>
@@ -134,14 +134,14 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           asChild
           variant="outline"
           size="sm"
-          className="hidden rounded-full border-white/10 bg-[#101729]/90 text-xs hover:border-[#36C5D9]/40 xl:inline-flex"
+          className="hidden rounded-full border-slate-200 bg-white text-xs text-[#0B1120] hover:border-[#0E57EB]/40 hover:bg-blue-50/50 xl:inline-flex"
         >
           <a
             href={QMS_TESTNET.faucetUrl}
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Droplets className="h-3.5 w-3.5 text-[#36C5D9]" aria-hidden="true" />
+            <Droplets className="h-3.5 w-3.5 text-[#0E57EB]" aria-hidden="true" />
             <span>Get Test QMS</span>
           </a>
         </Button>

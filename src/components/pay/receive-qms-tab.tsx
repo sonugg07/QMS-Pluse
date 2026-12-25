@@ -168,7 +168,7 @@ export function ReceiveQmsTab() {
                     className="font-mono text-xs"
                   />
                   {amountError ? (
-                    <p className="text-xs text-red-300">{amountError}</p>
+                    <p className="text-xs text-red-600">{amountError}</p>
                   ) : null}
                 </div>
 
@@ -224,7 +224,7 @@ export function ReceiveQmsTab() {
                   </Button>
                 </div>
                 {shareFeedback ? (
-                  <p className="text-xs text-emerald-300">{shareFeedback}</p>
+                  <p className="text-xs text-emerald-700">{shareFeedback}</p>
                 ) : null}
               </div>
             </div>

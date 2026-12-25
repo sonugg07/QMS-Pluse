@@ -7,8 +7,8 @@ import { PRIMARY_NAV_ITEMS } from "@/config/navigation";
 import { QMS_TESTNET } from "@/config/network";
 import { cn } from "@/lib/utils";
 import { useQmsPulse } from "@/components/providers/web3-provider";
-import { WalletControls } from "@/components/wallet/wallet-controls";
 import { QmsLogoMark } from "@/components/ui/qms-logo";
+import { WalletControls } from "@/components/wallet/wallet-controls";
 import { NavIcon } from "./nav-icon";
 
 interface SidebarNavProps {
@@ -16,19 +16,41 @@ interface SidebarNavProps {
   className?: string;
 }
 
-export function QmsBrandMark({ compact = false }: { compact?: boolean }) {
+export function QmsBrandMark({
+  compact = false,
+  inverted = false,
+}: {
+  compact?: boolean;
+  inverted?: boolean;
+}) {
   return (
     <div className="flex items-center gap-3">
-      <QmsLogoMark className="h-9 w-9 shadow-[0_0_20px_-6px_rgba(134,101,247,0.65)]" />
+      <QmsLogoMark className="h-9 w-9 shadow-[0_6px_18px_-4px_rgba(14,87,235,0.45)]" />
       {!compact ? (
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold tracking-wide text-[#F1F5FC]">
+          <p
+            className={cn(
+              "truncate text-sm font-bold tracking-wide",
+              inverted ? "text-white" : "text-[#0B1120]"
+            )}
+          >
             QMS{" "}
-            <span className="bg-gradient-to-r from-[#36C5D9] to-[#A78BFA] bg-clip-text text-transparent">
+            <span
+              className={cn(
+                inverted
+                  ? "text-cyan-200"
+                  : "bg-gradient-to-r from-[#0E57EB] to-[#7C3AED] bg-clip-text text-transparent"
+              )}
+            >
               PULSE
             </span>
           </p>
-          <p className="truncate text-[10px] font-medium uppercase tracking-widest text-[#94A3B8]">
+          <p
+            className={cn(
+              "truncate text-[10px] font-medium uppercase tracking-widest",
+              inverted ? "text-blue-100" : "text-[#64748B]"
+            )}
+          >
             Testnet Suite
           </p>
         </div>
@@ -46,11 +68,11 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
     <aside
       aria-label="Primary sidebar"
       className={cn(
-        "flex h-full w-64 flex-col border-r border-white/[0.07] bg-[#070B16]/95 backdrop-blur-md",
+        "flex h-full w-64 flex-col border-r border-slate-200/90 bg-white",
         className
       )}
     >
-      <div className="flex h-16 shrink-0 items-center border-b border-white/[0.06] px-5">
+      <div className="flex h-16 shrink-0 items-center border-b border-slate-200/80 px-5">
         <Link href="/" onClick={onNavigate} className="focus:outline-none">
           <QmsBrandMark />
         </Link>
@@ -73,8 +95,8 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
                 className={cn(
                   "group flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-sm font-medium transition-all duration-150",
                   isActive
-                    ? "border border-[#0E57EB]/45 bg-gradient-to-r from-[#0E57EB]/20 via-[#152242] to-[#8665F7]/15 text-[#F1F5FC] shadow-[0_10px_25px_-12px_rgba(14,87,235,0.65)]"
-                    : "border border-transparent text-[#94A3B8] hover:bg-[#0E162B] hover:text-[#F1F5FC]"
+                    ? "border border-blue-200 bg-blue-50/90 text-[#0B1120] shadow-xs"
+                    : "border border-transparent text-[#475569] hover:bg-slate-50 hover:text-[#0B1120]"
                 )}
               >
                 <div className="flex min-w-0 items-center gap-3">
@@ -82,8 +104,8 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
                     className={cn(
                       "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all",
                       isActive
-                        ? "bg-gradient-to-br from-[#0B5FFF] to-[#7C3AED] text-white shadow-[0_0_18px_-3px_rgba(11,95,255,0.75)]"
-                        : "bg-[#10182E] text-[#94A3B8] group-hover:bg-[#172340] group-hover:text-[#36C5D9]"
+                        ? "bg-gradient-to-br from-[#0E57EB] to-[#7C3AED] text-white shadow-[0_6px_16px_-4px_rgba(14,87,235,0.65)]"
+                        : "bg-slate-100 text-[#64748B] group-hover:bg-blue-50 group-hover:text-[#0E57EB]"
                     )}
                   >
                     <NavIcon icon={item.icon} className="h-4 w-4" />
@@ -93,7 +115,7 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
                 {isActive ? (
                   <span
                     aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full bg-[#36C5D9] shadow-[0_0_8px_#36C5D9]"
+                    className="h-2 w-2 shrink-0 rounded-full bg-[#0E57EB]"
                   />
                 ) : null}
               </Link>
@@ -102,25 +124,25 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
         </nav>
       </div>
 
-      <div className="shrink-0 space-y-2.5 border-t border-white/[0.07] p-3.5">
-        <div className="rounded-xl border border-white/[0.07] bg-[#0D1426] px-3 py-2.5">
+      <div className="shrink-0 space-y-2.5 border-t border-slate-200/80 p-3.5">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2.5">
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1.5">
               <span
                 className={cn(
                   "h-2 w-2 rounded-full",
                   rpcStatus === "connected"
-                    ? "bg-emerald-400"
+                    ? "bg-emerald-500"
                     : rpcStatus === "degraded"
-                      ? "bg-amber-400"
-                      : "bg-[#36C5D9]"
+                      ? "bg-amber-500"
+                      : "bg-[#0E57EB]"
                 )}
               />
-              <span className="font-semibold uppercase tracking-wider text-[#CBD5E1]">
+              <span className="font-semibold uppercase tracking-wider text-[#0B1120]">
                 {QMS_TESTNET.name}
               </span>
             </div>
-            <span className="font-mono text-[#94A3B8]">
+            <span className="font-mono text-[#475569]">
               {head
                 ? `#${head.latestBlockNumber.toLocaleString("en-US")}`
                 : `#${QMS_TESTNET.chainId}`}

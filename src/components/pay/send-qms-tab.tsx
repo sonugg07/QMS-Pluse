@@ -266,7 +266,7 @@ export function SendQmsTab({
               className="font-mono text-xs"
             />
             {recipient.trim() && !isAddress(recipient.trim()) ? (
-              <p className="text-xs text-red-300">
+              <p className="text-xs text-red-600">
                 Enter a valid 42-character EVM address.
               </p>
             ) : null}
@@ -302,7 +302,7 @@ export function SendQmsTab({
               className="font-mono text-sm"
             />
             {amountValidationError ? (
-              <p className="text-xs text-red-300">{amountValidationError}</p>
+              <p className="text-xs text-red-600">{amountValidationError}</p>
             ) : null}
           </div>
 
@@ -326,7 +326,7 @@ export function SendQmsTab({
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-red-300"
+              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{formError}</span>
@@ -423,7 +423,7 @@ export function SendQmsTab({
         {sendError || isReceiptError ? (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-red-300"
+            className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
