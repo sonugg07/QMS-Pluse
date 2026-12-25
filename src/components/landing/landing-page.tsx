@@ -24,6 +24,7 @@ import { formatDurationMs, formatGweiValue } from "@/lib/format";
 import { useQmsPulse } from "@/components/providers/web3-provider";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
+import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { WalletControls } from "@/components/wallet/wallet-controls";
 import { cn } from "@/lib/utils";
 
@@ -170,13 +171,9 @@ export function LandingPage() {
               className="animate-qms-float relative flex h-24 w-24 flex-col items-center justify-center rounded-full border-[3px] border-white bg-gradient-to-br from-[#0B1120] via-[#15213D] to-[#1D4ED8] p-2.5 shadow-[0_20px_50px_-10px_rgba(9,14,27,0.55)] sm:h-28 sm:w-28"
               title="QMS Native Currency — Primary"
             >
-              <Image
-                src="/qms-pulse-logo.jpg"
-                alt="QMS Native Token"
-                width={68}
-                height={68}
-                className="h-14 w-14 rounded-full object-cover sm:h-16 sm:w-16"
-                priority
+              <QmsLogoMark
+                transparent
+                className="h-12 w-12 sm:h-14 sm:w-14"
               />
               <span className="mt-0.5 font-mono text-[10px] font-bold tracking-wider text-[#36C5D9]">
                 QMS
@@ -315,13 +312,7 @@ export function LandingPage() {
           <div className="space-y-3 text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1 text-xs font-medium text-[#475569] shadow-xs">
               <span>Welcome to QMS Pulse</span>
-              <Image
-                src="/qms-pulse-logo.jpg"
-                alt="QMS"
-                width={16}
-                height={16}
-                className="h-4 w-4 rounded-full object-cover"
-              />
+              <QmsLogoMark className="h-4 w-4 rounded-full" />
             </div>
 
             <h2 className="text-3xl font-bold tracking-tight text-[#0B1120] sm:text-4xl">
@@ -338,18 +329,12 @@ export function LandingPage() {
             {/* Card 1: Overlapping Circles ("Evolving beyond traditional payments") */}
             <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm lg:col-span-7">
               <div className="flex items-center justify-center py-6">
-                <div className="flex items-center -space-x-4">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#A78BFA] to-[#8B5CF6] text-white shadow-lg">
+                <div className="flex items-center -space-x-3">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#A78BFA] to-[#7C3AED] text-white shadow-lg">
                     <Send className="h-7 w-7" aria-hidden="true" />
                   </div>
-                  <div className="z-10 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-[#0B5FFF] p-2 shadow-xl">
-                    <Image
-                      src="/qms-pulse-logo.jpg"
-                      alt="QMS"
-                      width={64}
-                      height={64}
-                      className="h-14 w-14 rounded-full object-cover"
-                    />
+                  <div className="z-10 flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-gradient-to-br from-[#0B1120] via-[#132247] to-[#0E57EB] shadow-xl">
+                    <QmsLogoMark transparent className="h-13 w-13" />
                   </div>
                   <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#090E1B] text-[#36C5D9] shadow-lg">
                     <ShieldCheck className="h-7 w-7" aria-hidden="true" />
@@ -433,15 +418,35 @@ export function LandingPage() {
             </div>
 
             {/* Card 3: Bottom Left CTA Card */}
-            <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm lg:col-span-5">
-              <p className="text-sm leading-relaxed text-[#475569]">
-                Connect your wallet and explore native{" "}
-                <strong className="font-semibold text-[#0B1120]">QMS Pay</strong>
-                , shareable payment requests, and multi-party Group Splits on
-                Chain {QMS_TESTNET.chainId}.
-              </p>
+            <div className="flex flex-col justify-between gap-6 rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm lg:col-span-5">
+              <div className="space-y-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0E57EB]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#0E57EB]" />
+                  <span>Chain {QMS_TESTNET.chainId} · Ready</span>
+                </span>
+                <h3 className="text-xl font-bold tracking-tight text-[#0B1120]">
+                  Start transacting on QMS in seconds
+                </h3>
+                <p className="text-sm leading-relaxed text-[#475569]">
+                  Connect your wallet to send native{" "}
+                  <strong className="font-semibold text-[#0B1120]">QMS</strong>,
+                  generate QR payment links, and settle Group Splits onchain.
+                </p>
 
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-[#334155]">
+                    Native QMS Gas
+                  </span>
+                  <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-[#334155]">
+                    QR &amp; Split Links
+                  </span>
+                  <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-[#334155]">
+                    Receipt Verified
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
                 <Button
                   asChild
                   size="lg"
@@ -457,23 +462,45 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Card 4: Glowing Dark QMS Emblem ("Built for QMS Testnet") */}
-            <div className="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm lg:col-span-7">
-              <div className="flex items-center justify-center py-4">
-                <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#090E1B] to-[#1E293B] shadow-[0_18px_40px_-10px_rgba(14,87,235,0.45)]">
-                  <div className="absolute -inset-3 rounded-full border border-blue-200/80" />
-                  <div className="absolute -inset-6 rounded-full border border-slate-200/60" />
-                  <Image
-                    src="/qms-pulse-logo.jpg"
-                    alt="QMS Pulse Emblem"
-                    width={56}
-                    height={56}
-                    className="relative h-14 w-14 rounded-2xl object-cover"
-                  />
+            {/* Card 4: Live Network Architecture ("Built for QMS Testnet") */}
+            <div className="flex flex-col justify-between gap-6 rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm lg:col-span-7">
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#0B1120] via-[#101C36] to-[#152852] p-5 text-white shadow-inner">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] shadow-md">
+                      <QmsLogoMark transparent className="h-9 w-9" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-[#F1F5FC]">
+                        {QMS_TESTNET.name}
+                      </p>
+                      <p className="font-mono text-[11px] text-[#94A3B8]">
+                        rpc.testnet.qms.finance · EVM
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-[11px] text-[#E2E8F0]">
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          wsConnected ? "bg-emerald-400" : "bg-[#36C5D9]"
+                        }`}
+                      />
+                      <span>{wsConnected ? "WS Live" : "HTTPS RPC"}</span>
+                    </span>
+                    <span className="rounded-full border border-[#36C5D9]/30 bg-[#36C5D9]/15 px-3 py-1 font-mono text-[11px] font-semibold text-[#67E8F9]">
+                      {finalizedBlockNum !== null
+                        ? `Finalized #${finalizedBlockNum.toLocaleString("en-US")}`
+                        : latestBlockNum !== null
+                          ? `Block #${latestBlockNum.toLocaleString("en-US")}`
+                          : "Live Telemetry"}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-4 space-y-1.5 text-center sm:text-left">
+              <div className="space-y-1.5">
                 <h3 className="text-xl font-bold text-[#0B1120]">
                   Built for QMS Testnet
                 </h3>
@@ -494,15 +521,7 @@ export function LandingPage() {
       <section className="bg-gradient-to-b from-[#0A5BFF] via-[#0751EB] to-[#0446D6] px-4 py-20 text-white sm:px-6 lg:px-8">
         <div className="mx-auto max-w-5xl space-y-12 text-center">
           <div className="flex flex-col items-center gap-4">
-            <div className="animate-qms-float flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-white/30 bg-[#090E1B] shadow-xl">
-              <Image
-                src="/qms-pulse-logo.jpg"
-                alt="QMS"
-                width={48}
-                height={48}
-                className="h-full w-full object-cover"
-              />
-            </div>
+            <QmsLogoMark className="animate-qms-float h-12 w-12 shadow-xl" />
 
             <Link
               href="/dashboard"
@@ -623,14 +642,8 @@ export function LandingPage() {
                 <div className="relative my-8 flex h-56 w-56 items-center justify-center">
                   <div className="absolute inset-0 rounded-full border border-[#8665F7]/25 bg-[#8665F7]/10" />
                   <div className="absolute inset-6 rounded-full border border-[#8665F7]/35 bg-[#8665F7]/15" />
-                  <div className="animate-qms-float relative flex h-24 w-24 flex-col items-center justify-center rounded-full border border-white/30 bg-gradient-to-br from-[#A78BFA] to-[#3B82F6] shadow-[0_0_50px_rgba(134,101,247,0.65)]">
-                    <Image
-                      src="/qms-pulse-logo.jpg"
-                      alt="QMS"
-                      width={56}
-                      height={56}
-                      className="h-14 w-14 rounded-full object-cover"
-                    />
+                  <div className="animate-qms-float relative flex h-24 w-24 flex-col items-center justify-center rounded-full border border-white/30 bg-gradient-to-br from-[#0B1120] via-[#1D2D6B] to-[#3B82F6] shadow-[0_0_50px_rgba(134,101,247,0.65)]">
+                    <QmsLogoMark transparent className="h-14 w-14" />
                   </div>
                 </div>
               ) : activeTabIdx === 1 ? (
@@ -744,15 +757,7 @@ export function LandingPage() {
           </div>
 
           <div className="mx-auto flex max-w-xl flex-col items-center space-y-5">
-            <div className="h-14 w-14 overflow-hidden rounded-2xl border border-white/35 bg-[#090E1B] shadow-xl">
-              <Image
-                src="/qms-pulse-logo.jpg"
-                alt="QMS Pulse"
-                width={56}
-                height={56}
-                className="h-full w-full object-cover"
-              />
-            </div>
+            <QmsLogoMark className="h-14 w-14 shadow-xl" />
 
             <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Unlock the future of QMS payments

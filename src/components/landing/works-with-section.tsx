@@ -21,7 +21,7 @@ export function WorksWithSection() {
             <div className="flex items-center gap-4">
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-[#36C5D9]/45 shadow-[0_0_28px_-6px_rgba(54,197,217,0.65)]">
                 <Image
-                  src="/qms-pulse-logo.jpg"
+                  src="/qms-pulse-logo.svg"
                   alt="QMS Native Currency"
                   width={56}
                   height={56}

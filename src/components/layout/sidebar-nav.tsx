@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
@@ -9,6 +8,7 @@ import { QMS_TESTNET } from "@/config/network";
 import { cn } from "@/lib/utils";
 import { useQmsPulse } from "@/components/providers/web3-provider";
 import { WalletControls } from "@/components/wallet/wallet-controls";
+import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { NavIcon } from "./nav-icon";
 
 interface SidebarNavProps {
@@ -19,16 +19,7 @@ interface SidebarNavProps {
 export function QmsBrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[#8665F7]/35 shadow-[0_0_20px_-6px_rgba(134,101,247,0.65)]">
-        <Image
-          src="/qms-pulse-logo.jpg"
-          alt="QMS Pulse logo"
-          width={36}
-          height={36}
-          className="h-full w-full object-cover"
-          priority
-        />
-      </div>
+      <QmsLogoMark className="h-9 w-9 shadow-[0_0_20px_-6px_rgba(134,101,247,0.65)]" />
       {!compact ? (
         <div className="min-w-0">
           <p className="truncate text-sm font-bold tracking-wide text-[#F1F5FC]">

@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { RpcStatusButton } from "@/components/wallet/rpc-status-button";
 import { WalletControls } from "@/components/wallet/wallet-controls";
 
@@ -26,16 +26,7 @@ export function LandingNavbar() {
         {/* Left: Brand */}
         <div className="flex items-center gap-3">
           <Link href="/" className="flex items-center gap-2.5 focus:outline-none">
-            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-white/30 shadow-md">
-              <Image
-                src="/qms-pulse-logo.jpg"
-                alt="QMS Pulse logo"
-                width={36}
-                height={36}
-                className="h-full w-full object-cover"
-                priority
-              />
-            </div>
+            <QmsLogoMark className="h-9 w-9 shadow-md" />
             <span className="text-sm font-bold tracking-tight text-white sm:text-base">
               QMS Pulse
             </span>

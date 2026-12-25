@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WalletControls } from "@/components/wallet/wallet-controls";
+import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { useToast } from "@/components/ui/toast";
 
 export function OverviewLiveMetrics() {
@@ -206,13 +207,7 @@ export function OverviewLiveMetrics() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <Image
-                  src="/qms-pulse-logo.jpg"
-                  alt="QMS"
-                  width={20}
-                  height={20}
-                  className="h-5 w-5 rounded-md object-cover"
-                />
+                <QmsLogoMark className="h-5 w-5 rounded-md" />
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                   Real QMS Testnet Balance
                 </p>

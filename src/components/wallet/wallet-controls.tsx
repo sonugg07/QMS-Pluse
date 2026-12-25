@@ -28,6 +28,7 @@ import { truncateHex } from "@/lib/utils";
 import { useQmsPulse } from "@/components/providers/web3-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { useToast } from "@/components/ui/toast";
 
 export function WalletControls() {
@@ -207,23 +208,15 @@ export function WalletControls() {
 
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
-          <Dialog.Content className="qms-glass fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 p-5 shadow-2xl focus:outline-none">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 overflow-hidden rounded-xl border border-[#8665F7]/40">
-                  <Image
-                    src="/qms-pulse-logo.jpg"
-                    alt="QMS Pulse"
-                    width={36}
-                    height={36}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
+          <Dialog.Content className="qms-glass fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[92vw] max-w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-white/10 p-4 shadow-2xl focus:outline-none">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <QmsLogoMark className="h-8 w-8 shrink-0 shadow-[0_0_16px_-4px_rgba(134,101,247,0.65)]" />
                 <div>
-                  <Dialog.Title className="text-base font-semibold text-[#F1F5FC]">
+                  <Dialog.Title className="text-sm font-semibold text-[#F1F5FC]">
                     Connect to QMS Pulse
                   </Dialog.Title>
-                  <Dialog.Description className="text-xs text-[#94A3B8]">
+                  <Dialog.Description className="text-[11px] text-[#94A3B8]">
                     {QMS_TESTNET.name} · Chain ID {QMS_TESTNET.chainId}
                   </Dialog.Description>
                 </div>
@@ -232,6 +225,7 @@ export function WalletControls() {
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="h-8 w-8"
                   aria-label="Close connect wallet modal"
                 >
                   <X className="h-4 w-4" />
@@ -239,15 +233,22 @@ export function WalletControls() {
               </Dialog.Close>
             </div>
 
-            <div className="mt-4 space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-                {specificConnectors.length > 0
-                  ? "Detected Browser Wallets"
-                  : "Available Connection"}
-              </p>
+            <div className="mt-3 flex min-h-0 flex-1 flex-col space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                  {specificConnectors.length > 0
+                    ? "Detected Browser Wallets"
+                    : "Available Connection"}
+                </p>
+                {displayConnectors.length > 0 ? (
+                  <span className="font-mono text-[10px] text-[#64748B]">
+                    {displayConnectors.length} found
+                  </span>
+                ) : null}
+              </div>
 
               {displayConnectors.length > 0 ? (
-                <div className="space-y-2">
+                <div className="grid max-h-[210px] grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
                   {displayConnectors.map((conn) => {
                     const brand = resolveWalletBrand(conn.name, conn.id);
                     const logoSrc = conn.icon || brand.logo;
@@ -257,44 +258,43 @@ export function WalletControls() {
                         type="button"
                         disabled={isConnecting}
                         onClick={() => void handleConnectWith(conn)}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.09] bg-[#0D1426]/90 px-3.5 py-2.5 text-left transition-colors hover:border-[#8665F7]/45 hover:bg-[#151F35] disabled:opacity-50"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0D1426]/90 px-2.5 py-2 text-left transition-colors hover:border-[#8665F7]/50 hover:bg-[#151F35] disabled:opacity-50"
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#090E1B]">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="h-6 w-6 shrink-0 overflow-hidden rounded-md border border-white/10 bg-[#090E1B]">
                             <Image
                               src={logoSrc}
                               alt={conn.name}
-                              width={32}
-                              height={32}
+                              width={24}
+                              height={24}
                               unoptimized
                               className="h-full w-full object-cover"
                             />
                           </div>
-                          <div>
-                            <p className="text-sm font-medium text-[#F1F5FC]">
-                              {conn.name === "Injected"
-                                ? "Browser Wallet (EVM)"
-                                : conn.name}
-                            </p>
-                            <p className="text-[11px] text-[#94A3B8]">
-                              {hasInjectedProvider
-                                ? "Ready to connect"
-                                : "Requires browser extension"}
-                            </p>
-                          </div>
+                          <span className="truncate text-xs font-medium text-[#F1F5FC]">
+                            {conn.name === "Injected"
+                              ? "Browser Wallet"
+                              : conn.name}
+                          </span>
                         </div>
-                        <Badge
-                          variant={hasInjectedProvider ? "cyan" : "outline"}
-                          className="text-[10px]"
-                        >
-                          {hasInjectedProvider ? "Detected" : "Injected"}
-                        </Badge>
+                        <span
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                            hasInjectedProvider
+                              ? "bg-emerald-400"
+                              : "bg-[#36C5D9]"
+                          }`}
+                          title={
+                            hasInjectedProvider
+                              ? "Detected & Ready"
+                              : "Injected Connector"
+                          }
+                        />
                       </button>
                     );
                   })}
                 </div>
               ) : (
-                <p className="rounded-lg border border-white/[0.08] bg-[#090E1B]/70 p-3 text-xs text-[#94A3B8]">
+                <p className="rounded-lg border border-white/[0.08] bg-[#090E1B]/70 p-2.5 text-xs text-[#94A3B8]">
                   No browser wallet detected yet. Install MetaMask, Rabby, or a
                   compatible EVM wallet below.
                 </p>
@@ -304,18 +304,18 @@ export function WalletControls() {
             {walletNotice || connectError ? (
               <p
                 role="alert"
-                className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-red-300"
+                className="mt-2.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-[11px] text-red-300"
               >
                 {walletNotice ?? connectError?.message}
               </p>
             ) : null}
 
             {/* Works With Wallet Logos Strip */}
-            <div className="mt-5 border-t border-white/[0.08] pt-4">
-              <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+            <div className="mt-3 border-t border-white/[0.08] pt-3">
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                 Works With EVM Wallets
               </p>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-4 gap-1.5">
                 {SUPPORTED_WALLETS.map((wallet) => (
                   <a
                     key={wallet.id}
@@ -323,16 +323,16 @@ export function WalletControls() {
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`${wallet.name} (${wallet.transportType === "walletconnect" ? "WalletConnect Standard" : "Browser Extension"})`}
-                    className="flex flex-col items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#090E1B]/65 p-2 text-center transition-colors hover:border-[#36C5D9]/35 hover:bg-[#151F35]"
+                    className="flex flex-col items-center gap-1 rounded-lg border border-white/[0.06] bg-[#090E1B]/65 px-1.5 py-1.5 text-center transition-colors hover:border-[#36C5D9]/35 hover:bg-[#151F35]"
                   >
                     <Image
                       src={wallet.logo}
                       alt={wallet.name}
-                      width={26}
-                      height={26}
-                      className="h-6.5 w-6.5 rounded-md object-cover"
+                      width={20}
+                      height={20}
+                      className="h-5 w-5 rounded object-cover"
                     />
-                    <span className="w-full truncate text-[10px] font-medium text-[#CBD5E1]">
+                    <span className="w-full truncate text-[9px] font-medium text-[#CBD5E1]">
                       {wallet.name.replace(" Wallet", "")}
                     </span>
                   </a>
