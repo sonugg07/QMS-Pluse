@@ -107,6 +107,26 @@
   }
 }
 
+@keyframes qms-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes qms-float-tilt {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(-2deg);
+  }
+}
+
 .animate-qms-orbit-slow {
   animation: qms-orbit-slow 26s linear infinite;
 }
@@ -121,12 +141,22 @@
   transform-origin: center;
 }
 
+.animate-qms-float {
+  animation: qms-float 4.6s ease-in-out infinite;
+}
+
+.animate-qms-float-tilt {
+  animation: qms-float-tilt 5.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-qms-fade-in,
   .animate-qms-ambient,
   .animate-qms-orbit-slow,
   .animate-qms-orbit-reverse,
-  .animate-qms-node-pulse {
+  .animate-qms-node-pulse,
+  .animate-qms-float,
+  .animate-qms-float-tilt {
     animation: none !important;
   }
 }

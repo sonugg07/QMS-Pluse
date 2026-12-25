@@ -215,21 +215,26 @@ describe("Navigation, Footer, Overview, Pay, Intelligence, and Activity UI", () 
     ).not.toBeInTheDocument();
   });
 
-  it("renders Landing Home with hero, Works With wallets/QMS highlight, how-it-works, and FAQ", async () => {
+  it("renders Landing Home matching the video-inspired hero, bento, 3-tab showcase, and CTA", async () => {
     render(<HomePage />);
-    expect(screen.getByText(/One Pulse\./i)).toBeInTheDocument();
-    expect(screen.getByText(/Pay\. Split\. Track\. Analyze\./i)).toBeInTheDocument();
-    expect(screen.getByText(/Powered by Native/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /The future of QMS payments is here/i
+    );
+    expect(screen.getByText(/Next-gen QMS payments/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Works With Leading EVM Wallets/i)
+      screen.getByText(/Evolving beyond traditional systems/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/From Wallet Connect to Verified Settlement/i)
+      screen.getByText(/Our Solution streamlines QMS transactions/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Got Questions\? We've Got Answers\./i)
+      screen.getByText(/Unlock the future of QMS payments/i)
     ).toBeInTheDocument();
     expect(screen.getAllByText("#147,400").length).toBeGreaterThan(0);
+
+    // Switch interactive showcase tab
+    fireEvent.click(screen.getByRole("button", { name: /Show Payment Links & QR/i }));
+    expect(screen.getByText(/QMS Links & QR/i)).toBeInTheDocument();
   });
 
   it("renders Dashboard Overview with holdings card, live tiles, and RPC block height", async () => {

@@ -19,18 +19,10 @@ export function AppShell({ children }: AppShellProps) {
 
   if (isLanding) {
     return (
-      <div className="relative flex min-h-screen flex-col bg-[#090E1B] text-[#F1F5FC]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:48px_48px]"
-        >
-          <div className="animate-qms-ambient absolute -left-32 -top-32 h-[480px] w-[480px] rounded-full bg-[#8665F7]/[0.12] blur-[140px]" />
-          <div className="animate-qms-ambient absolute -right-24 top-20 h-[420px] w-[420px] rounded-full bg-[#36C5D9]/[0.09] blur-[140px]" />
-        </div>
-
+      <div className="relative flex min-h-screen flex-col bg-[#F8FAFC] text-[#0B1120]">
         <LandingNavbar />
 
-        <main className="animate-qms-fade-in relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8">
+        <main className="animate-qms-fade-in relative z-10 w-full flex-1">
           {children}
         </main>
 
