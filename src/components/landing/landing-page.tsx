@@ -168,14 +168,14 @@ export function LandingPage() {
 
             {/* QMS CENTERPIECE (Largest & Most Prominent) */}
             <div
-              className="animate-qms-float relative flex h-24 w-24 flex-col items-center justify-center rounded-full border-[3px] border-white bg-gradient-to-br from-[#0B1120] via-[#15213D] to-[#1D4ED8] p-2.5 shadow-[0_20px_50px_-10px_rgba(9,14,27,0.55)] sm:h-28 sm:w-28"
+              className="animate-qms-float relative flex h-24 w-24 flex-col items-center justify-center rounded-full border-[3px] border-white bg-gradient-to-br from-[#0F2460] via-[#0E57EB] to-[#6D28D9] p-2.5 shadow-[0_20px_50px_-10px_rgba(14,87,235,0.45)] sm:h-28 sm:w-28"
               title="QMS Native Currency — Primary"
             >
               <QmsLogoMark
                 transparent
                 className="h-12 w-12 sm:h-14 sm:w-14"
               />
-              <span className="mt-0.5 font-mono text-[10px] font-bold tracking-wider text-[#36C5D9]">
+              <span className="mt-0.5 font-mono text-[10px] font-bold tracking-wider text-cyan-200">
                 QMS
               </span>
             </div>
@@ -333,10 +333,10 @@ export function LandingPage() {
                   <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#A78BFA] to-[#7C3AED] text-white shadow-lg">
                     <Send className="h-7 w-7" aria-hidden="true" />
                   </div>
-                  <div className="z-10 flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-gradient-to-br from-[#0B1120] via-[#132247] to-[#0E57EB] shadow-xl">
+                  <div className="z-10 flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-gradient-to-br from-[#0E57EB] via-[#2563EB] to-[#7C3AED] shadow-xl">
                     <QmsLogoMark transparent className="h-12 w-12" />
                   </div>
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#090E1B] text-[#36C5D9] shadow-lg">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#36C5D9] to-[#0E57EB] text-white shadow-lg">
                     <ShieldCheck className="h-7 w-7" aria-hidden="true" />
                   </div>
                 </div>
@@ -464,32 +464,32 @@ export function LandingPage() {
 
             {/* Card 4: Live Network Architecture ("Built for QMS Testnet") */}
             <div className="flex flex-col justify-between gap-6 rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm lg:col-span-7">
-              <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#0B1120] via-[#101C36] to-[#152852] p-5 text-white shadow-inner">
+              <div className="relative overflow-hidden rounded-2xl border border-blue-400/30 bg-gradient-to-r from-[#0E57EB] via-[#1D4ED8] to-[#7C3AED] p-5 text-white shadow-md">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] shadow-md">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 shadow-sm backdrop-blur-sm">
                       <QmsLogoMark transparent className="h-9 w-9" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-[#F1F5FC]">
+                      <p className="text-sm font-semibold text-white">
                         {QMS_TESTNET.name}
                       </p>
-                      <p className="font-mono text-[11px] text-[#94A3B8]">
+                      <p className="font-mono text-[11px] text-blue-100">
                         rpc.testnet.qms.finance · EVM
                       </p>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-[11px] text-[#E2E8F0]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 font-mono text-[11px] text-white">
                       <span
                         className={`h-2 w-2 rounded-full ${
-                          wsConnected ? "bg-emerald-400" : "bg-[#36C5D9]"
+                          wsConnected ? "bg-emerald-300" : "bg-cyan-200"
                         }`}
                       />
                       <span>{wsConnected ? "WS Live" : "HTTPS RPC"}</span>
                     </span>
-                    <span className="rounded-full border border-[#36C5D9]/30 bg-[#36C5D9]/15 px-3 py-1 font-mono text-[11px] font-semibold text-[#67E8F9]">
+                    <span className="rounded-full bg-white px-3 py-1 font-mono text-[11px] font-semibold text-[#0E57EB] shadow-xs">
                       {finalizedBlockNum !== null
                         ? `Finalized #${finalizedBlockNum.toLocaleString("en-US")}`
                         : latestBlockNum !== null
@@ -516,285 +516,313 @@ export function LandingPage() {
       </section>
 
       {/* =====================================================================
-          BAND 3: ELECTRIC COBALT BLUE SOLUTION SECTION (00:06 - 00:08)
+          BAND 3: ELECTRIC COBALT BLUE SOLUTION SECTION WITH SMOOTH SKY WAVE
          ===================================================================== */}
-      <section className="bg-gradient-to-b from-[#0A5BFF] via-[#0751EB] to-[#0446D6] px-4 py-20 text-white sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl space-y-12 text-center">
-          <div className="flex flex-col items-center gap-4">
-            <QmsLogoMark className="animate-qms-float h-12 w-12 shadow-xl" />
-
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25"
-            >
-              <span>Our Solution</span>
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <h2 className="mx-auto max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-[42px] lg:leading-[1.14]">
-            Our Solution streamlines QMS transactions, ensuring effortless
-            adoption for everyone.
-          </h2>
-
-          <div className="grid grid-cols-1 items-center gap-8 text-left md:grid-cols-[1fr_auto_1fr]">
-            <p className="text-sm leading-relaxed text-blue-100">
-              QMS Pulse eliminates complex setup for QMS Testnet payments,
-              payment requests, and multi-party Group Splits—while verifying
-              every transaction receipt directly onchain.
-            </p>
-
-            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-white/35 bg-white/15 shadow-[0_18px_40px_-8px_rgba(0,0,0,0.35)] backdrop-blur-md">
-              <ArrowDown className="h-8 w-8 text-white" aria-hidden="true" />
-            </div>
-
-            <p className="text-sm leading-relaxed text-blue-100 md:text-right">
-              Built for everyday testnet participants, developers, and node
-              operators tracking live blocks, reward distribution, and finality
-              lag in real time.
-            </p>
-          </div>
+      <section className="relative bg-gradient-to-b from-[#B7D7FF] via-[#1C6DF7] to-[#0446D6] pb-20 text-white">
+        {/* Top White-to-Sky Silk Wave Transition (mirrors Band 1 hero shade!) */}
+        <div className="relative w-full overflow-hidden bg-[#F8FAFC] leading-none">
+          <svg
+            viewBox="0 0 1440 160"
+            preserveAspectRatio="none"
+            className="h-20 w-full sm:h-28 lg:h-36"
+            aria-hidden="true"
+          >
+            <path
+              d="M0,48 C320,130 620,18 980,76 C1190,110 1340,92 1440,52 L1440,160 L0,160 Z"
+              fill="#7BB4FF"
+              fillOpacity="0.45"
+            />
+            <path
+              d="M0,86 C360,152 700,32 1080,92 C1260,120 1370,104 1440,74 L1440,160 L0,160 Z"
+              fill="#428BFA"
+            />
+          </svg>
         </div>
 
-        {/* ===================================================================
-            BAND 4: INTERACTIVE 3-TAB SHOWCASE ON COBALT BLUE (00:09 - 00:13)
-           =================================================================== */}
-        <div
-          id="features"
-          onMouseEnter={() => setPauseAutoCycle(true)}
-          onMouseLeave={() => setPauseAutoCycle(false)}
-          className="mx-auto mt-20 max-w-6xl rounded-3xl border border-white/20 bg-white/[0.08] p-6 backdrop-blur-md sm:p-8"
-        >
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1fr_1.05fr]">
-            {/* Left: Selectable Feature Accordions */}
-            <div className="space-y-4">
-              {SHOWCASE_TABS.map((tab, idx) => {
-                const isActive = idx === activeTabIdx;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTabIdx(idx);
-                      setPauseAutoCycle(true);
-                    }}
-                    className={cn(
-                      "w-full rounded-2xl border p-5 text-left transition-all duration-200",
-                      isActive
-                        ? "border-white/35 bg-white/15 shadow-lg"
-                        : "border-white/10 bg-white/[0.04] opacity-75 hover:opacity-100"
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 text-white">
-                          {idx === 0 ? (
-                            <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : idx === 1 ? (
-                            <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                        </span>
-                        <span className="text-base font-semibold text-white">
-                          {tab.title}
-                        </span>
-                      </div>
-                      <ChevronRight
-                        className={cn(
-                          "h-4 w-4 text-white/80 transition-transform",
-                          isActive ? "rotate-90" : ""
-                        )}
-                        aria-hidden="true"
-                      />
-                    </div>
+        <div className="relative bg-gradient-to-b from-[#428BFA] via-[#0B5BFF] to-[#0446D6] px-4 pt-12 sm:px-6 lg:px-8">
+          {/* Luminous radial glow matching top hero section */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(circle_at_50%_18%,rgba(255,255,255,0.22),transparent_62%)]"
+          />
 
-                    {isActive ? (
-                      <ul className="mt-3 space-y-1.5 pl-1 text-xs leading-relaxed text-blue-100">
-                        {tab.bullets.map((b) => (
-                          <li key={b} className="flex items-start gap-2">
-                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#36C5D9]" />
-                            <span>{b}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </button>
-                );
-              })}
+          <div className="relative z-10 mx-auto max-w-5xl space-y-12 text-center">
+            <div className="flex flex-col items-center gap-4">
+              <QmsLogoMark className="animate-qms-float h-12 w-12 shadow-xl" />
+
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25"
+              >
+                <span>Our Solution</span>
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             </div>
 
-            {/* Right: Dark Obsidian Stage Matching Video Frames (00:09, 00:11, 00:12) */}
-            <div className="flex flex-col items-center justify-between rounded-2xl border border-white/15 bg-[#080C17] p-6 shadow-2xl sm:min-h-[380px]">
-              <div className="flex w-full items-center justify-between text-[11px] text-[#94A3B8]">
-                <span className="font-mono text-[#36C5D9]">
-                  {QMS_TESTNET.name} · #{QMS_TESTNET.chainId}
-                </span>
-                <span className="font-mono">
-                  {latestBlockNum !== null
-                    ? `Block #${latestBlockNum.toLocaleString("en-US")}`
-                    : "Syncing…"}
-                </span>
+            <h2 className="mx-auto max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-[42px] lg:leading-[1.14]">
+              Our Solution streamlines QMS transactions, ensuring effortless
+              adoption for everyone.
+            </h2>
+
+            <div className="grid grid-cols-1 items-center gap-8 text-left md:grid-cols-[1fr_auto_1fr]">
+              <p className="text-sm leading-relaxed text-blue-100">
+                QMS Pulse eliminates complex setup for QMS Testnet payments,
+                payment requests, and multi-party Group Splits—while verifying
+                every transaction receipt directly onchain.
+              </p>
+
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-white/35 bg-white/15 shadow-[0_18px_40px_-8px_rgba(0,0,0,0.28)] backdrop-blur-md">
+                <ArrowDown className="h-8 w-8 text-white" aria-hidden="true" />
               </div>
 
-              {/* Dynamic Visual Stage per Active Tab */}
-              {activeTabIdx === 0 ? (
-                <div className="relative my-8 flex h-56 w-56 items-center justify-center">
-                  <div className="absolute inset-0 rounded-full border border-[#8665F7]/25 bg-[#8665F7]/10" />
-                  <div className="absolute inset-6 rounded-full border border-[#8665F7]/35 bg-[#8665F7]/15" />
-                  <div className="animate-qms-float relative flex h-24 w-24 flex-col items-center justify-center rounded-full border border-white/30 bg-gradient-to-br from-[#0B1120] via-[#1D2D6B] to-[#3B82F6] shadow-[0_0_50px_rgba(134,101,247,0.65)]">
-                    <QmsLogoMark transparent className="h-14 w-14" />
-                  </div>
-                </div>
-              ) : activeTabIdx === 1 ? (
-                <div className="my-8 flex w-full max-w-xs flex-col items-center gap-4 rounded-2xl border border-white/10 bg-[#101729] p-6 text-center shadow-xl">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-                    <Zap className="h-6 w-6" aria-hidden="true" />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-base font-bold text-[#F1F5FC]">
-                      QMS Links &amp; QR
-                    </p>
-                    <p className="text-xs text-[#94A3B8]">
-                      Empowering effortless onchain QMS requests with receipt
-                      verification.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#080C17] px-3 py-1 font-mono text-[11px] text-[#36C5D9]">
-                    <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Duplicate-Proof Settlement</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="my-8 flex w-full max-w-xs flex-col items-center gap-4 rounded-2xl border border-white/10 bg-[#101729] p-6 text-center shadow-xl">
-                  <div className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-[#080C17] px-3 py-2 text-xs">
-                    <span className="text-[#94A3B8]">Finalized Block</span>
-                    <span className="font-mono font-semibold text-emerald-400">
-                      {finalizedBlockNum !== null
-                        ? `#${finalizedBlockNum.toLocaleString("en-US")}`
-                        : "—"}
-                    </span>
-                  </div>
-                  <div className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-[#080C17] px-3 py-2 text-xs">
-                    <span className="text-[#94A3B8]">Group Split Contract</span>
-                    <span className="font-mono text-[#A78BFA]">
-                      Foundry Verified
-                    </span>
-                  </div>
-                  <Link
-                    href="/intelligence"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0B5FFF] px-5 py-2 text-xs font-semibold text-white shadow-[0_0_24px_rgba(11,95,255,0.6)] transition-colors hover:bg-[#1D6EFF]"
-                  >
-                    <Blocks className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Explore Intelligence</span>
-                  </Link>
-                </div>
-              )}
+              <p className="text-sm leading-relaxed text-blue-100 md:text-right">
+                Built for everyday testnet participants, developers, and node
+                operators tracking live blocks, reward distribution, and finality
+                lag in real time.
+              </p>
+            </div>
+          </div>
 
-              {/* Bottom CTA + 3 Progress Bars */}
-              <div className="flex w-full flex-col items-center gap-3">
-                <Link
-                  href={activeTab.ctaHref}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36C5D9] hover:underline"
-                >
-                  <span>{activeTab.ctaLabel}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-
-                <div className="flex items-center gap-2">
-                  {SHOWCASE_TABS.map((t, idx) => (
+          {/* ===================================================================
+              BAND 4: INTERACTIVE 3-TAB SHOWCASE ON COBALT BLUE (WHITE STAGE)
+             =================================================================== */}
+          <div
+            id="features"
+            onMouseEnter={() => setPauseAutoCycle(true)}
+            onMouseLeave={() => setPauseAutoCycle(false)}
+            className="relative z-10 mx-auto mt-20 max-w-6xl rounded-3xl border border-white/25 bg-white/10 p-6 backdrop-blur-md sm:p-8"
+          >
+            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1fr_1.05fr]">
+              {/* Left: Selectable Feature Accordions */}
+              <div className="space-y-4">
+                {SHOWCASE_TABS.map((tab, idx) => {
+                  const isActive = idx === activeTabIdx;
+                  return (
                     <button
-                      key={t.id}
+                      key={tab.id}
                       type="button"
-                      aria-label={`Show ${t.title}`}
                       onClick={() => {
                         setActiveTabIdx(idx);
                         setPauseAutoCycle(true);
                       }}
                       className={cn(
-                        "h-1.5 rounded-full transition-all",
-                        idx === activeTabIdx
-                          ? "w-10 bg-white"
-                          : "w-6 bg-white/25 hover:bg-white/50"
+                        "w-full rounded-2xl border p-5 text-left transition-all duration-200",
+                        isActive
+                          ? "border-white/45 bg-white/20 shadow-lg"
+                          : "border-white/15 bg-white/[0.06] opacity-80 hover:opacity-100"
                       )}
-                    />
-                  ))}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/20 text-white">
+                            {idx === 0 ? (
+                              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : idx === 1 ? (
+                              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </span>
+                          <span className="text-base font-semibold text-white">
+                            {tab.title}
+                          </span>
+                        </div>
+                        <ChevronRight
+                          className={cn(
+                            "h-4 w-4 text-white/85 transition-transform",
+                            isActive ? "rotate-90" : ""
+                          )}
+                          aria-hidden="true"
+                        />
+                      </div>
+
+                      {isActive ? (
+                        <ul className="mt-3 space-y-1.5 pl-1 text-xs leading-relaxed text-blue-50">
+                          {tab.bullets.map((b) => (
+                            <li key={b} className="flex items-start gap-2">
+                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-200" />
+                              <span>{b}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Right: Clean White + Electric Blue Stage (Matches Website Theme!) */}
+              <div className="flex flex-col items-center justify-between rounded-2xl border border-white/80 bg-white p-6 text-[#0B1120] shadow-[0_24px_60px_-15px_rgba(3,27,94,0.38)] sm:min-h-[380px]">
+                <div className="flex w-full items-center justify-between text-[11px]">
+                  <span className="rounded-full bg-blue-50 px-2.5 py-1 font-mono font-semibold text-[#0E57EB]">
+                    {QMS_TESTNET.name} · #{QMS_TESTNET.chainId}
+                  </span>
+                  <span className="font-mono font-medium text-[#475569]">
+                    {latestBlockNum !== null
+                      ? `Block #${latestBlockNum.toLocaleString("en-US")}`
+                      : "Syncing…"}
+                  </span>
+                </div>
+
+                {/* Dynamic Visual Stage per Active Tab */}
+                {activeTabIdx === 0 ? (
+                  <div className="relative my-8 flex h-56 w-56 items-center justify-center">
+                    <div className="absolute inset-0 rounded-full border border-blue-200/80 bg-blue-50/70" />
+                    <div className="absolute inset-6 rounded-full border border-indigo-200 bg-indigo-50/80" />
+                    <div className="animate-qms-float relative flex h-24 w-24 flex-col items-center justify-center rounded-full border-4 border-white bg-gradient-to-br from-[#0E57EB] via-[#2563EB] to-[#7C3AED] shadow-[0_18px_40px_-8px_rgba(14,87,235,0.55)]">
+                      <QmsLogoMark transparent className="h-14 w-14" />
+                    </div>
+                  </div>
+                ) : activeTabIdx === 1 ? (
+                  <div className="my-8 flex w-full max-w-xs flex-col items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50/90 p-6 text-center shadow-sm">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#0E57EB] to-[#7C3AED] text-white shadow-md">
+                      <Zap className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-base font-bold text-[#0B1120]">
+                        QMS Links &amp; QR
+                      </p>
+                      <p className="text-xs text-[#475569]">
+                        Empowering effortless onchain QMS requests with receipt
+                        verification.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 font-mono text-[11px] font-semibold text-[#0E57EB]">
+                      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Duplicate-Proof Settlement</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="my-8 flex w-full max-w-xs flex-col items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50/90 p-6 text-center shadow-sm">
+                    <div className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+                      <span className="text-[#475569]">Finalized Block</span>
+                      <span className="font-mono font-semibold text-emerald-600">
+                        {finalizedBlockNum !== null
+                          ? `#${finalizedBlockNum.toLocaleString("en-US")}`
+                          : "—"}
+                      </span>
+                    </div>
+                    <div className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+                      <span className="text-[#475569]">Group Split Contract</span>
+                      <span className="font-mono font-semibold text-[#7C3AED]">
+                        Foundry Verified
+                      </span>
+                    </div>
+                    <Link
+                      href="/intelligence"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0E57EB] to-[#7C3AED] px-5 py-2 text-xs font-semibold text-white shadow-md transition-opacity hover:opacity-95"
+                    >
+                      <Blocks className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Explore Intelligence</span>
+                    </Link>
+                  </div>
+                )}
+
+                {/* Bottom CTA + 3 Progress Bars */}
+                <div className="flex w-full flex-col items-center gap-3">
+                  <Link
+                    href={activeTab.ctaHref}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E57EB] hover:underline"
+                  >
+                    <span>{activeTab.ctaLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+
+                  <div className="flex items-center gap-2">
+                    {SHOWCASE_TABS.map((t, idx) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        aria-label={`Show ${t.title}`}
+                        onClick={() => {
+                          setActiveTabIdx(idx);
+                          setPauseAutoCycle(true);
+                        }}
+                        className={cn(
+                          "h-1.5 rounded-full transition-all",
+                          idx === activeTabIdx
+                            ? "w-10 bg-[#0E57EB]"
+                            : "w-6 bg-slate-200 hover:bg-slate-300"
+                        )}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* ===================================================================
-            BAND 5: UNLOCK CTA ON ELECTRIC BLUE (00:14 - 00:15)
-           =================================================================== */}
-        <div className="relative mx-auto mt-20 max-w-4xl rounded-3xl border border-white/20 bg-white/[0.06] px-6 py-14 text-center backdrop-blur-md sm:px-10">
-          {/* Flanked Floating Token Badges */}
-          <div
-            aria-hidden="true"
-            className="animate-qms-float-tilt absolute -left-3 bottom-6 hidden h-16 w-16 items-center justify-center rounded-2xl border border-white/30 bg-white/15 p-2 shadow-xl backdrop-blur-md md:flex"
-          >
-            <Image
-              src="/logos/tokens/usdc.png"
-              alt=""
-              width={40}
-              height={40}
-              className="h-10 w-10 rounded-full object-cover"
-            />
-          </div>
-          <div
-            aria-hidden="true"
-            className="animate-qms-float-tilt absolute -right-3 bottom-6 hidden h-16 w-16 items-center justify-center rounded-2xl border border-white/30 bg-white/15 p-2 shadow-xl backdrop-blur-md md:flex"
-            style={{ animationDelay: "1s" }}
-          >
-            <Image
-              src="/logos/tokens/weth.png"
-              alt=""
-              width={40}
-              height={40}
-              className="h-10 w-10 rounded-full object-cover"
-            />
-          </div>
+          {/* ===================================================================
+              BAND 5: UNLOCK CTA ON ELECTRIC BLUE
+             =================================================================== */}
+          <div className="relative z-10 mx-auto mt-20 max-w-4xl rounded-3xl border border-white/25 bg-white/10 px-6 py-14 text-center backdrop-blur-md sm:px-10">
+            {/* Flanked Floating Token Badges */}
+            <div
+              aria-hidden="true"
+              className="animate-qms-float-tilt absolute -left-3 bottom-6 hidden h-16 w-16 items-center justify-center rounded-2xl border border-white/30 bg-white/20 p-2 shadow-xl backdrop-blur-md md:flex"
+            >
+              <Image
+                src="/logos/tokens/usdc.png"
+                alt=""
+                width={40}
+                height={40}
+                className="h-10 w-10 rounded-full object-cover"
+              />
+            </div>
+            <div
+              aria-hidden="true"
+              className="animate-qms-float-tilt absolute -right-3 bottom-6 hidden h-16 w-16 items-center justify-center rounded-2xl border border-white/30 bg-white/20 p-2 shadow-xl backdrop-blur-md md:flex"
+              style={{ animationDelay: "1s" }}
+            >
+              <Image
+                src="/logos/tokens/weth.png"
+                alt=""
+                width={40}
+                height={40}
+                className="h-10 w-10 rounded-full object-cover"
+              />
+            </div>
 
-          <div className="mx-auto flex max-w-xl flex-col items-center space-y-5">
-            <QmsLogoMark className="h-14 w-14 shadow-xl" />
+            <div className="mx-auto flex max-w-xl flex-col items-center space-y-5">
+              <QmsLogoMark className="h-14 w-14 shadow-xl" />
 
-            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Unlock the future of QMS payments
-            </h2>
+              <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Unlock the future of QMS payments
+              </h2>
 
-            <p className="text-sm text-blue-100">
-              Launch the QMS Pulse workspace to send QMS, split bills onchain,
-              and monitor Chain {QMS_TESTNET.chainId} telemetry.
-            </p>
+              <p className="text-sm text-blue-100">
+                Launch the QMS Pulse workspace to send QMS, split bills onchain,
+                and monitor Chain {QMS_TESTNET.chainId} telemetry.
+              </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <Button
-                asChild
-                size="lg"
-                className="rounded-full bg-[#090E1B] px-6 font-semibold text-white shadow-lg hover:bg-[#101729]"
-              >
-                <Link href="/dashboard">
-                  <span>Launch Workspace</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="rounded-full border-white/35 bg-white/15 text-white hover:bg-white/25 hover:text-white"
-              >
-                <a
-                  href={QMS_TESTNET.faucetUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <Button
+                  asChild
+                  size="lg"
+                  className="rounded-full bg-white px-6 font-semibold text-[#0E57EB] shadow-lg hover:bg-blue-50"
                 >
-                  <Droplets className="h-4 w-4" aria-hidden="true" />
-                  <span>Get Test QMS</span>
-                </a>
-              </Button>
+                  <Link href="/dashboard">
+                    <span>Launch Workspace</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="rounded-full border-white/40 bg-white/15 text-white hover:bg-white/25 hover:text-white"
+                >
+                  <a
+                    href={QMS_TESTNET.faucetUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Droplets className="h-4 w-4" aria-hidden="true" />
+                    <span>Get Test QMS</span>
+                  </a>
+                </Button>
+              </div>
             </div>
           </div>
         </div>

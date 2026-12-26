@@ -492,7 +492,7 @@ export function OverviewLiveMetrics() {
                 </span>
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0B1120] px-2.5 py-1.5 text-xs font-semibold text-white">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/25 bg-white/20 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
                   <QmsLogoMark transparent className="h-4 w-4" />
                   <span>QMS</span>
                 </span>
@@ -513,7 +513,7 @@ export function OverviewLiveMetrics() {
                 href="/pay?tab=receive"
                 title="Switch to Receive QMS / QR"
                 aria-label="Open Receive QMS QR"
-                className="flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-[#0E57EB] bg-[#0B1120] text-[#36C5D9] shadow-lg transition-transform hover:scale-110"
+                className="flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-[#0E57EB] bg-white text-[#0E57EB] shadow-lg transition-transform hover:scale-110"
               >
                 <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -553,9 +553,9 @@ export function OverviewLiveMetrics() {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="submit"
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0B1120] px-4 py-3 text-xs font-semibold text-white shadow-lg transition-colors hover:bg-[#162038]"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-semibold text-[#0E57EB] shadow-lg transition-colors hover:bg-blue-50"
               >
-                <Send className="h-3.5 w-3.5 text-[#36C5D9]" aria-hidden="true" />
+                <Send className="h-3.5 w-3.5 text-[#0E57EB]" aria-hidden="true" />
                 <span>
                   {onCorrectChain ? "Review & Send QMS" : "Open QMS Pay"}
                 </span>
