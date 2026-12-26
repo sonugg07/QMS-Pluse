@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Address } from "viem";
 import { z } from "zod";
 import { QMS_TESTNET } from "@/config/network";
 import { QMS_STRATEGY_CONTRACT_ADDRESS } from "@/contracts/qmsStrategyVault";
@@ -16,6 +17,7 @@ export const dynamic = "force-dynamic";
 
 const recordStrategySchema = z.object({
   walletAddress: z.string().min(42).max(42),
+  contractAddress: z.string().min(42).max(42).optional(),
   strategyId: z.string().max(64).nullable().optional(),
   lockDurationSeconds: z.number().int().positive(),
   termsSummary: z.string().min(3).max(240),
@@ -26,6 +28,8 @@ const recordStrategySchema = z.object({
 
 export async function GET(request: NextRequest) {
   const rawAddress = request.nextUrl.searchParams.get("address");
+  const rawContract = request.nextUrl.searchParams.get("contractAddress");
+
   let normalizedAddress: string | null = null;
   if (rawAddress) {
     try {
@@ -38,8 +42,20 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const deployed = QMS_STRATEGY_CONTRACT_ADDRESS
-    ? await checkContractDeployed(QMS_STRATEGY_CONTRACT_ADDRESS)
+  let targetContract: Address | null = QMS_STRATEGY_CONTRACT_ADDRESS;
+  if (rawContract) {
+    try {
+      targetContract = normalizeAddress(rawContract);
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid strategy contract address." },
+        { status: 400 }
+      );
+    }
+  }
+
+  const deployed = targetContract
+    ? await checkContractDeployed(targetContract)
     : false;
 
   const records = normalizedAddress
@@ -47,7 +63,7 @@ export async function GET(request: NextRequest) {
     : [];
 
   return NextResponse.json({
-    contractAddress: QMS_STRATEGY_CONTRACT_ADDRESS,
+    contractAddress: targetContract,
     contractDeployed: deployed,
     records,
     backend: getActivePersistenceBackend(),
@@ -56,13 +72,6 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!QMS_STRATEGY_CONTRACT_ADDRESS) {
-    return NextResponse.json(
-      { error: "Strategy Vault contract is not configured/deployed on QMS Testnet." },
-      { status: 503 }
-    );
-  }
-
   const clientIp =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const rate = checkRateLimit(`strategy:${clientIp}`, 20, 60_000);
@@ -83,10 +92,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const deployed = await checkContractDeployed(QMS_STRATEGY_CONTRACT_ADDRESS);
+    const targetContract = (
+      parsed.data.contractAddress
+        ? normalizeAddress(parsed.data.contractAddress)
+        : QMS_STRATEGY_CONTRACT_ADDRESS
+    ) as Address | null;
+
+    if (!targetContract) {
+      return NextResponse.json(
+        { error: "Strategy Vault contract is not configured/deployed on QMS Testnet." },
+        { status: 503 }
+      );
+    }
+
+    const deployed = await checkContractDeployed(targetContract);
     if (!deployed) {
       return NextResponse.json(
-        { error: "No contract bytecode found at NEXT_PUBLIC_STRATEGY_CONTRACT_ADDRESS." },
+        { error: "No contract bytecode found at the configured Strategy Vault address." },
         { status: 503 }
       );
     }
@@ -104,7 +126,7 @@ export async function POST(request: NextRequest) {
     }
     if (
       onChain.from.toLowerCase() !== walletAddress ||
-      onChain.to?.toLowerCase() !== QMS_STRATEGY_CONTRACT_ADDRESS.toLowerCase()
+      onChain.to?.toLowerCase() !== targetContract.toLowerCase()
     ) {
       return NextResponse.json(
         { error: "Transaction does not match wallet and deployed Strategy contract." },
@@ -114,7 +136,7 @@ export async function POST(request: NextRequest) {
 
     const record = await recordStrategyEntry({
       walletAddress,
-      contractAddress: QMS_STRATEGY_CONTRACT_ADDRESS,
+      contractAddress: targetContract,
       strategyId: parsed.data.strategyId ?? null,
       amountWei: onChain.valueWei.toString(),
       lockDurationSeconds: parsed.data.lockDurationSeconds,

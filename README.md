@@ -74,31 +74,27 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-## Smart Contract (`contracts/QmsGroupSplit.sol`)
+## Smart Contracts (`contracts/src/`)
 
-The Group Split registry and settlement contract lives under `contracts/`:
+The active QMS Pulse contracts live under `contracts/src/`:
 
-- `contracts/src/QmsGroupSplit.sol` — Multi-party bill creation, exact-share `payShare`, duplicate participant & payment reference protection, creator-only `cancelBill` before payments, and reentrancy guard.
-- `contracts/test/QmsGroupSplit.t.sol` — Unit and fuzz tests.
-- `contracts/script/DeployQmsGroupSplit.s.sol` — Foundry deployment script.
+- `contracts/src/QmsStrategyVault.sol` — Time-locked QMS strategies (`createStrategy`, `withdrawStrategy`, `fundRewardPool`, `setRewardCapBps`).
+- `contracts/src/QmsGovernanceRewards.sol` — Snapshot-staked community governance and pre-funded participation rewards (`depositVotingStake`, `createProposal`, `castVote`, `fundRewardBudget`, `allocateParticipationReward`, `claimReward`).
+- `contracts/src/QmsGroupSplit.sol` — Legacy group-split contract kept for historical reference (`contracts/test/QmsGroupSplit.t.sol`).
 
-Run Foundry tests:
-
-```bash
-cd contracts
-forge test -vv
-```
-
-Deploy to QMS Testnet (only when explicitly ready with a funded testnet deployer key):
+Compile contract bytecode and TypeScript ABI/artifacts via `solc`:
 
 ```bash
-cd contracts
-forge script script/DeployQmsGroupSplit.s.sol:DeployQmsGroupSplit \
-  --rpc-url https://rpc.testnet.qms.finance \
-  --broadcast
+node scripts/compile-contracts.mjs
 ```
 
-Set the resulting contract address in `NEXT_PUBLIC_GROUP_SPLIT_CONTRACT_ADDRESS`.
+Deploy `QmsStrategyVault` & `QmsGovernanceRewards` to QMS Testnet (either directly in-app on `/strategy` and `/governance` using your connected MetaMask/Rabby wallet, or via CLI with a funded testnet key):
+
+```bash
+DEPLOYER_PRIVATE_KEY=0x... node scripts/deploy-contracts.mjs
+```
+
+Set the resulting contract addresses in `NEXT_PUBLIC_STRATEGY_CONTRACT_ADDRESS` and `NEXT_PUBLIC_GOVERNANCE_CONTRACT_ADDRESS`.
 
 ## Verification Commands
 

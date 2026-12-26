@@ -5,24 +5,30 @@ import {
   AlertTriangle,
   CalendarClock,
   CheckCircle2,
+  Coins,
+  Copy,
   ExternalLink,
   FlaskConical,
   Loader2,
   Lock,
+  Rocket,
   ShieldAlert,
 } from "lucide-react";
-import { keccak256, toHex } from "viem";
+import { isAddress, keccak256, toHex, type Address } from "viem";
 import {
   useAccount,
   useBalance,
   usePublicClient,
   useWaitForTransactionReceipt,
+  useWalletClient,
   useWriteContract,
 } from "wagmi";
-import { getExplorerTxUrl, QMS_TESTNET } from "@/config/network";
+import { getExplorerAddressUrl, getExplorerTxUrl, QMS_TESTNET } from "@/config/network";
 import {
   QMS_STRATEGY_CONTRACT_ADDRESS,
   QMS_STRATEGY_VAULT_ABI,
+  QMS_STRATEGY_VAULT_BYTECODE,
+  STRATEGY_CONTRACT_STORAGE_KEY,
 } from "@/contracts/qmsStrategyVault";
 import { formatQms, formatRelativeTime } from "@/lib/format";
 import type { StrategyRecord } from "@/lib/persistence";
@@ -39,12 +45,24 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { WalletControls } from "@/components/wallet/wallet-controls";
 import { useToast } from "@/components/ui/toast";
 
 interface StrategyApiResponse {
   contractAddress: string | null;
   contractDeployed: boolean;
   records: StrategyRecord[];
+}
+
+interface OnChainStrategyPosition {
+  strategyId: string;
+  principal: string;
+  lockDurationSeconds: number;
+  startedAt: string;
+  unlockAt: string;
+  allocatedReward: string;
+  withdrawn: boolean;
+  termsHash: string;
 }
 
 const DURATION_PRESETS = [
@@ -55,13 +73,22 @@ const DURATION_PRESETS = [
 
 export default function StrategyLabPage() {
   const { address, chainId, isConnected } = useAccount();
-  const { data: balance } = useBalance({
+  const { data: balance, refetch: refetchBalance } = useBalance({
     address,
     chainId: QMS_TESTNET.chainId,
     query: { enabled: Boolean(address && chainId === QMS_TESTNET.chainId) },
   });
   const publicClient = usePublicClient({ chainId: QMS_TESTNET.chainId });
+  const { data: walletClient } = useWalletClient({
+    chainId: QMS_TESTNET.chainId,
+  });
   const { pushToast } = useToast();
+
+  const [savedContractAddress, setSavedContractAddress] =
+    useState<Address | null>(QMS_STRATEGY_CONTRACT_ADDRESS);
+  const [customAddressInput, setCustomAddressInput] = useState("");
+  const [deployRateBps, setDeployRateBps] = useState("50");
+  const [deploying, setDeploying] = useState(false);
 
   const [statusData, setStatusData] = useState<StrategyApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,10 +100,14 @@ export default function StrategyLabPage() {
   );
   const [showTermsReview, setShowTermsReview] = useState(false);
 
-  // Real contract-read state (populated strictly from deployed QmsStrategyVault)
+  const [fundAmount, setFundAmount] = useState("1");
+
   const [rewardPoolWei, setRewardPoolWei] = useState<bigint | null>(null);
   const [rewardBps30d, setRewardBps30d] = useState<bigint | null>(null);
   const [previewRewardWei, setPreviewRewardWei] = useState<bigint | null>(null);
+  const [onChainPositions, setOnChainPositions] = useState<
+    OnChainStrategyPosition[]
+  >([]);
   const [pendingMeta, setPendingMeta] = useState<{
     lockDurationSeconds: number;
     termsSummary: string;
@@ -85,23 +116,40 @@ export default function StrategyLabPage() {
   } | null>(null);
 
   const {
-    data: depositTxHash,
+    data: txHash,
     isPending: isWritingTx,
     error: writeError,
     writeContractAsync,
   } = useWriteContract();
 
-  const { data: depositReceipt, isLoading: isConfirmingDeposit } =
+  const { data: txReceipt, isLoading: isConfirmingTx } =
     useWaitForTransactionReceipt({
-      hash: depositTxHash,
+      hash: txHash,
       chainId: QMS_TESTNET.chainId,
-      query: { enabled: Boolean(depositTxHash) },
+      query: { enabled: Boolean(txHash) },
     });
+
+  // Load any user-deployed contract override from localStorage when env var is unset
+  useEffect(() => {
+    if (QMS_STRATEGY_CONTRACT_ADDRESS || typeof window === "undefined") return;
+    const stored = window.localStorage.getItem(STRATEGY_CONTRACT_STORAGE_KEY);
+    if (stored && isAddress(stored)) {
+      setSavedContractAddress(stored as Address);
+    }
+  }, []);
+
+  const activeContractAddress =
+    QMS_STRATEGY_CONTRACT_ADDRESS ?? savedContractAddress;
 
   const loadStrategyState = useCallback(async () => {
     setLoading(true);
     try {
-      const qs = address ? `?address=${encodeURIComponent(address)}` : "";
+      const params = new URLSearchParams();
+      if (address) params.set("address", address);
+      if (activeContractAddress) {
+        params.set("contractAddress", activeContractAddress);
+      }
+      const qs = params.toString() ? `?${params.toString()}` : "";
       const res = await fetch(`/api/strategy${qs}`, { cache: "no-store" });
       if (res.ok) {
         const json = (await res.json()) as StrategyApiResponse;
@@ -110,108 +158,149 @@ export default function StrategyLabPage() {
     } finally {
       setLoading(false);
     }
-  }, [address]);
+  }, [address, activeContractAddress]);
 
   useEffect(() => {
     void loadStrategyState();
   }, [loadStrategyState]);
 
   const contractDeployed = Boolean(
-    statusData?.contractDeployed && QMS_STRATEGY_CONTRACT_ADDRESS
+    statusData?.contractDeployed && activeContractAddress
   );
 
-  // Query live contract parameters ONLY when deployed bytecode is verified
-  useEffect(() => {
-    if (!contractDeployed || !publicClient || !QMS_STRATEGY_CONTRACT_ADDRESS) {
+  const loadOnChainContractState = useCallback(async () => {
+    if (!contractDeployed || !publicClient || !activeContractAddress) {
       setRewardPoolWei(null);
       setRewardBps30d(null);
       setPreviewRewardWei(null);
+      setOnChainPositions([]);
       return;
     }
 
-    let active = true;
-    async function fetchContractParams() {
-      try {
-        const [pool, bps] = await Promise.all([
-          publicClient!.readContract({
-            address: QMS_STRATEGY_CONTRACT_ADDRESS!,
-            abi: QMS_STRATEGY_VAULT_ABI,
-            functionName: "rewardPoolBalance",
-          }),
-          publicClient!.readContract({
-            address: QMS_STRATEGY_CONTRACT_ADDRESS!,
-            abi: QMS_STRATEGY_VAULT_ABI,
-            functionName: "rewardBpsPer30Days",
-          }),
-        ]);
-        if (active) {
-          setRewardPoolWei(pool);
-          setRewardBps30d(bps);
-        }
+    try {
+      const [pool, bps] = await Promise.all([
+        publicClient.readContract({
+          address: activeContractAddress,
+          abi: QMS_STRATEGY_VAULT_ABI,
+          functionName: "rewardPoolBalance",
+        }),
+        publicClient.readContract({
+          address: activeContractAddress,
+          abi: QMS_STRATEGY_VAULT_ABI,
+          functionName: "rewardBpsPer30Days",
+        }),
+      ]);
+      setRewardPoolWei(pool);
+      setRewardBps30d(bps);
 
-        let wei = 0n;
-        try {
-          wei = parseQmsAmountWei(amount);
-        } catch {
-          wei = 0n;
-        }
-        if (wei > 0n) {
-          const preview = await publicClient!.readContract({
-            address: QMS_STRATEGY_CONTRACT_ADDRESS!,
-            abi: QMS_STRATEGY_VAULT_ABI,
-            functionName: "previewReward",
-            args: [wei, BigInt(durationDays * 86_400)],
-          });
-          if (active) setPreviewRewardWei(preview);
-        }
+      let wei = 0n;
+      try {
+        wei = parseQmsAmountWei(amount);
       } catch {
-        // Leave null if RPC read fails
+        wei = 0n;
       }
+      if (wei > 0n) {
+        const preview = await publicClient.readContract({
+          address: activeContractAddress,
+          abi: QMS_STRATEGY_VAULT_ABI,
+          functionName: "previewReward",
+          args: [wei, BigInt(durationDays * 86_400)],
+        });
+        setPreviewRewardWei(preview);
+      }
+
+      if (address) {
+        const ids = await publicClient.readContract({
+          address: activeContractAddress,
+          abi: QMS_STRATEGY_VAULT_ABI,
+          functionName: "getOwnerStrategyIds",
+          args: [address],
+        });
+        const items: OnChainStrategyPosition[] = [];
+        for (const id of [...ids].reverse()) {
+          const s = await publicClient.readContract({
+            address: activeContractAddress,
+            abi: QMS_STRATEGY_VAULT_ABI,
+            functionName: "strategies",
+            args: [id],
+          });
+          items.push({
+            strategyId: id.toString(),
+            principal: s[1].toString(),
+            lockDurationSeconds: Number(s[2]),
+            startedAt: new Date(Number(s[3]) * 1000).toISOString(),
+            unlockAt: new Date(Number(s[4]) * 1000).toISOString(),
+            allocatedReward: s[5].toString(),
+            withdrawn: s[6],
+            termsHash: s[7],
+          });
+        }
+        setOnChainPositions(items);
+      }
+    } catch {
+      // Leave unavailable if RPC read fails
     }
-    void fetchContractParams();
-    return () => {
-      active = false;
-    };
-  }, [contractDeployed, publicClient, amount, durationDays]);
+  }, [contractDeployed, publicClient, activeContractAddress, amount, durationDays, address]);
 
   useEffect(() => {
-    if (!depositTxHash || !depositReceipt || !pendingMeta || !address) return;
+    void loadOnChainContractState();
+  }, [loadOnChainContractState]);
+
+  useEffect(() => {
+    if (!txHash || !txReceipt || !address) return;
     let active = true;
 
-    async function persistStrategyLock() {
-      try {
-        const res = await fetch("/api/strategy", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            walletAddress: address,
-            lockDurationSeconds: pendingMeta!.lockDurationSeconds,
-            termsSummary: pendingMeta!.termsSummary,
-            depositTxHash,
-            rewardWei: pendingMeta!.rewardWei,
-            unlockAtIso: pendingMeta!.unlockAtIso,
-          }),
-        });
-        if (res.ok && active) {
-          setPendingMeta(null);
-          setShowTermsReview(false);
-          pushToast({
-            title: "Strategy lock confirmed",
-            description: "QMS deposited and locked on-chain.",
-            variant: "success",
+    async function handleConfirmedTx() {
+      if (pendingMeta && activeContractAddress) {
+        try {
+          const res = await fetch("/api/strategy", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              walletAddress: address,
+              contractAddress: activeContractAddress,
+              lockDurationSeconds: pendingMeta.lockDurationSeconds,
+              termsSummary: pendingMeta.termsSummary,
+              depositTxHash: txHash,
+              rewardWei: pendingMeta.rewardWei,
+              unlockAtIso: pendingMeta.unlockAtIso,
+            }),
           });
-          await loadStrategyState();
+          if (res.ok && active) {
+            setPendingMeta(null);
+            setShowTermsReview(false);
+          }
+        } catch {
+          // Non-blocking
         }
-      } catch {
-        // Non-blocking; tx itself is on-chain
+      }
+
+      if (active) {
+        void refetchBalance();
+        pushToast({
+          title: "Strategy transaction confirmed",
+          description: "State synced with QMS Testnet.",
+          variant: "success",
+        });
+        await Promise.all([loadStrategyState(), loadOnChainContractState()]);
       }
     }
 
-    void persistStrategyLock();
+    void handleConfirmedTx();
     return () => {
       active = false;
     };
-  }, [depositTxHash, depositReceipt, pendingMeta, address, loadStrategyState, pushToast]);
+  }, [
+    txHash,
+    txReceipt,
+    pendingMeta,
+    address,
+    activeContractAddress,
+    loadStrategyState,
+    loadOnChainContractState,
+    pushToast,
+    refetchBalance,
+  ]);
 
   const lockDurationSeconds = durationDays * 86_400;
   const unlockPreviewDate = new Date(
@@ -222,16 +311,105 @@ export default function StrategyLabPage() {
     day: "numeric",
   });
 
-  async function handleExecuteStrategy() {
-    if (!contractDeployed || !QMS_STRATEGY_CONTRACT_ADDRESS) {
+  async function handleDeployVault() {
+    if (!isConnected || !address || !walletClient) {
       pushToast({
-        title: "Contract not deployed",
-        description:
-          "Strategy execution requires a deployed QmsStrategyVault contract on QMS Testnet.",
+        title: "Connect wallet first",
+        description: "Connect MetaMask or Rabby on QMS Testnet (19480).",
         variant: "error",
       });
       return;
     }
+    if (chainId !== QMS_TESTNET.chainId) {
+      pushToast({
+        title: "Wrong network",
+        description: `Switch to ${QMS_TESTNET.name} (${QMS_TESTNET.chainId}) first.`,
+        variant: "error",
+      });
+      return;
+    }
+    if (!publicClient) return;
+
+    const bpsNum = Number(deployRateBps);
+    if (!Number.isInteger(bpsNum) || bpsNum < 0 || bpsNum > 2000) {
+      pushToast({
+        title: "Invalid reward rate",
+        description: "Enter 0–2000 bps (e.g. 50 = 0.50% per 30 days).",
+        variant: "error",
+      });
+      return;
+    }
+
+    setDeploying(true);
+    try {
+      const hash = await walletClient.deployContract({
+        abi: QMS_STRATEGY_VAULT_ABI,
+        bytecode: QMS_STRATEGY_VAULT_BYTECODE,
+        args: [BigInt(bpsNum)],
+        account: address,
+      });
+
+      pushToast({
+        title: "Deployment submitted",
+        description: "Waiting for QMS Testnet block confirmation…",
+        variant: "info",
+      });
+
+      const receipt = await publicClient.waitForTransactionReceipt({ hash });
+      if (!receipt.contractAddress) {
+        throw new Error("Deployment receipt did not return a contract address.");
+      }
+
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(
+          STRATEGY_CONTRACT_STORAGE_KEY,
+          receipt.contractAddress
+        );
+      }
+      setSavedContractAddress(receipt.contractAddress);
+      void refetchBalance();
+      pushToast({
+        title: "QmsStrategyVault Deployed",
+        description: `Live at ${truncateHex(receipt.contractAddress)} on Chain 19480.`,
+        variant: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Deployment failed",
+        description:
+          err instanceof Error ? err.message : "Could not deploy contract.",
+        variant: "error",
+      });
+    } finally {
+      setDeploying(false);
+    }
+  }
+
+  async function handleConnectExistingContract(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = customAddressInput.trim();
+    if (!isAddress(trimmed)) {
+      pushToast({
+        title: "Invalid address",
+        description: "Enter a valid 0x contract address.",
+        variant: "error",
+      });
+      return;
+    }
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(STRATEGY_CONTRACT_STORAGE_KEY, trimmed);
+    }
+    setSavedContractAddress(trimmed as Address);
+    setCustomAddressInput("");
+    pushToast({
+      title: "Verifying contract bytecode",
+      description: `Checking ${truncateHex(trimmed)} on QMS Testnet…`,
+      variant: "info",
+    });
+  }
+
+  async function handleExecuteStrategy() {
+    if (!contractDeployed || !activeContractAddress) return;
     if (!isConnected || !address || chainId !== QMS_TESTNET.chainId) {
       pushToast({
         title: "Wallet & network required",
@@ -276,7 +454,7 @@ export default function StrategyLabPage() {
     });
 
     await writeContractAsync({
-      address: QMS_STRATEGY_CONTRACT_ADDRESS,
+      address: activeContractAddress,
       abi: QMS_STRATEGY_VAULT_ABI,
       functionName: "createStrategy",
       args: [BigInt(lockDurationSeconds), termsNote.trim(), clientNonce],
@@ -285,16 +463,53 @@ export default function StrategyLabPage() {
     });
   }
 
-  async function handleWithdrawStrategy(strategyId: string) {
-    if (!contractDeployed || !QMS_STRATEGY_CONTRACT_ADDRESS) return;
+  async function handleFundRewardPool() {
+    if (!contractDeployed || !activeContractAddress || !address) return;
+    let wei: bigint;
+    try {
+      wei = parseQmsAmountWei(fundAmount);
+    } catch (err) {
+      pushToast({
+        title: "Invalid amount",
+        description: err instanceof Error ? err.message : "Check amount.",
+        variant: "error",
+      });
+      return;
+    }
     await writeContractAsync({
-      address: QMS_STRATEGY_CONTRACT_ADDRESS,
+      address: activeContractAddress,
+      abi: QMS_STRATEGY_VAULT_ABI,
+      functionName: "fundRewardPool",
+      value: wei,
+      chainId: QMS_TESTNET.chainId,
+    });
+  }
+
+  async function handleWithdrawStrategy(strategyId: string) {
+    if (!contractDeployed || !activeContractAddress) return;
+    await writeContractAsync({
+      address: activeContractAddress,
       abi: QMS_STRATEGY_VAULT_ABI,
       functionName: "withdrawStrategy",
       args: [BigInt(strategyId)],
       chainId: QMS_TESTNET.chainId,
     });
   }
+
+  const mergedPositions =
+    onChainPositions.length > 0
+      ? onChainPositions
+      : (statusData?.records ?? []).map((r) => ({
+          strategyId: r.strategy_id ?? r.id,
+          principal: r.amount_wei,
+          lockDurationSeconds: r.lock_duration_seconds,
+          startedAt: r.started_at,
+          unlockAt: r.unlock_at,
+          allocatedReward: r.reward_wei,
+          withdrawn: r.status === "withdrawn",
+          termsHash: r.terms_summary,
+          txHash: r.deposit_tx_hash,
+        }));
 
   return (
     <div className="space-y-6">
@@ -315,30 +530,94 @@ export default function StrategyLabPage() {
         >
           {loading
             ? "Checking Contract…"
-            : contractDeployed
-              ? `Contract Live · ${truncateHex(QMS_STRATEGY_CONTRACT_ADDRESS!)}`
+            : contractDeployed && activeContractAddress
+              ? `Contract Live · ${truncateHex(activeContractAddress)}`
               : "Coming Soon · Contract Not Deployed"}
         </Badge>
       </div>
 
-      {/* Honest Contract Deployment Boundary */}
+      {/* Honest Contract Deployment Boundary + 1-Click Real Wallet Deployment */}
       {!loading && !contractDeployed ? (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs text-amber-200"
+          className="space-y-4 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 text-xs text-amber-200"
         >
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-          <div className="space-y-1">
-            <p className="font-semibold text-[#F1F5FC]">
-              Strategy Vault Contract Not Deployed on QMS Testnet
-            </p>
-            <p className="leading-relaxed text-[#CBD5E1]">
-              On-chain strategy execution is disabled until{" "}
-              <code>contracts/src/QmsStrategyVault.sol</code> is deployed to{" "}
-              {QMS_TESTNET.name} (Chain ID {QMS_TESTNET.chainId}) and configured
-              in <code>NEXT_PUBLIC_STRATEGY_CONTRACT_ADDRESS</code>. QMS Pulse
-              never simulates fake deposits, APYs, or strategy returns.
-            </p>
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <div className="space-y-1">
+              <p className="font-semibold text-[#F1F5FC]">
+                Strategy Vault Contract Not Deployed on QMS Testnet
+              </p>
+              <p className="leading-relaxed text-[#CBD5E1]">
+                On-chain strategy execution requires a verified{" "}
+                <code>QmsStrategyVault</code> contract on {QMS_TESTNET.name}{" "}
+                (Chain ID {QMS_TESTNET.chainId}). You can deploy it directly from
+                your connected MetaMask/Rabby wallet below or connect an
+                existing deployed contract address.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 border-t border-amber-500/20 pt-4 md:grid-cols-2">
+            <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#090E1B]/80 p-4">
+              <p className="font-semibold text-[#F1F5FC]">
+                Deploy QmsStrategyVault with Connected Wallet
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="text-[11px] text-[#94A3B8]">
+                  Reward Rate (bps / 30d):
+                </label>
+                <Input
+                  value={deployRateBps}
+                  onChange={(e) => setDeployRateBps(e.target.value)}
+                  className="h-8 w-24 font-mono text-xs"
+                />
+                <span className="text-[11px] text-[#94A3B8]">
+                  ({Number(deployRateBps || 0) / 100}%)
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={deploying || !isConnected}
+                  onClick={() => void handleDeployVault()}
+                >
+                  {deploying ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Deploying…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Rocket className="h-3.5 w-3.5" />
+                      <span>Deploy Strategy Contract</span>
+                    </>
+                  )}
+                </Button>
+                {!isConnected ? <WalletControls /> : null}
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleConnectExistingContract}
+              className="space-y-2.5 rounded-xl border border-white/10 bg-[#090E1B]/80 p-4"
+            >
+              <p className="font-semibold text-[#F1F5FC]">
+                Or Connect Existing Deployed Contract
+              </p>
+              <div className="flex gap-2">
+                <Input
+                  value={customAddressInput}
+                  onChange={(e) => setCustomAddressInput(e.target.value)}
+                  placeholder="0x deployed QmsStrategyVault address…"
+                  className="h-8 font-mono text-xs"
+                />
+                <Button type="submit" size="sm" variant="secondary">
+                  Verify
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       ) : null}
@@ -429,7 +708,6 @@ export default function StrategyLabPage() {
               />
             </div>
 
-            {/* Terms Preview Box */}
             <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#090E1B]/75 p-4 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-[#F1F5FC]">
@@ -465,7 +743,9 @@ export default function StrategyLabPage() {
                   <dd className="font-mono text-[#F1F5FC]">
                     {contractDeployed && previewRewardWei !== null
                       ? `${formatQms(previewRewardWei, 6)} QMS (${
-                          rewardBps30d ? `${Number(rewardBps30d) / 100}% / 30d` : "0%"
+                          rewardBps30d
+                            ? `${Number(rewardBps30d) / 100}% / 30d`
+                            : "0%"
                         })`
                       : "Unavailable"}
                   </dd>
@@ -499,10 +779,10 @@ export default function StrategyLabPage() {
                     type="button"
                     onClick={() => void handleExecuteStrategy()}
                     disabled={
-                      !contractDeployed || isWritingTx || isConfirmingDeposit
+                      !contractDeployed || isWritingTx || isConfirmingTx
                     }
                   >
-                    {isWritingTx || isConfirmingDeposit ? (
+                    {isWritingTx || isConfirmingTx ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
                         <span>Executing On-Chain…</span>
@@ -527,7 +807,7 @@ export default function StrategyLabPage() {
           </CardContent>
         </Card>
 
-        {/* Contract & Safety Parameters */}
+        {/* Contract & Reward Pool Management */}
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Contract &amp; Risk Boundary</CardTitle>
@@ -536,15 +816,36 @@ export default function StrategyLabPage() {
               {QMS_TESTNET.chainId}.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 text-xs">
-            <div className="rounded-xl border border-white/[0.08] bg-[#090E1B]/75 p-3.5 space-y-2">
-              <div className="flex justify-between gap-2">
+          <CardContent className="space-y-4 text-xs">
+            <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#090E1B]/75 p-3.5">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[#94A3B8]">Contract Address</span>
-                <span className="font-mono text-[#F1F5FC]">
-                  {QMS_STRATEGY_CONTRACT_ADDRESS
-                    ? truncateHex(QMS_STRATEGY_CONTRACT_ADDRESS)
-                    : "Not Configured"}
-                </span>
+                {activeContractAddress ? (
+                  <div className="flex items-center gap-1.5">
+                    <a
+                      href={getExplorerAddressUrl(activeContractAddress)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[#36C5D9] hover:underline"
+                    >
+                      <span>{truncateHex(activeContractAddress)}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(activeContractAddress);
+                        pushToast({ title: "Contract address copied", variant: "info" });
+                      }}
+                      aria-label="Copy contract address"
+                      className="text-[#94A3B8] hover:text-white"
+                    >
+                      <Copy className="h-3 w-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <span className="font-mono text-[#F1F5FC]">Not Configured</span>
+                )}
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-[#94A3B8]">Bytecode Verified</span>
@@ -562,12 +863,43 @@ export default function StrategyLabPage() {
               </div>
             </div>
 
+            {contractDeployed ? (
+              <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#101729] p-3.5">
+                <p className="flex items-center gap-1.5 font-semibold text-[#F1F5FC]">
+                  <Coins className="h-3.5 w-3.5 text-[#36C5D9]" />
+                  <span>Fund Strategy Reward Pool (Optional)</span>
+                </p>
+                <p className="text-[11px] text-[#94A3B8]">
+                  Deposit QMS into the pre-funded pool so new locks receive real
+                  contract-allocated rewards.
+                </p>
+                <div className="flex gap-2">
+                  <Input
+                    inputMode="decimal"
+                    value={fundAmount}
+                    onChange={(e) => setFundAmount(e.target.value)}
+                    placeholder="1.0 QMS"
+                    className="h-8 font-mono text-xs"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={isWritingTx || isConfirmingTx || !isConnected}
+                    onClick={() => void handleFundRewardPool()}
+                  >
+                    Fund Pool
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
             <div className="flex items-start gap-2 rounded-xl border border-white/[0.07] bg-[#101729] p-3.5 text-[#94A3B8]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#36C5D9]" />
               <p className="leading-relaxed">
-                Rewards (if funded by the protocol treasury) are strictly capped
-                by the on-chain <code>rewardPoolBalance</code>. QMS Pulse never
-                fabricates APY rates or historical strategy profits.
+                Rewards are strictly capped by the on-chain{" "}
+                <code>rewardPoolBalance</code>. QMS Pulse never fabricates APY
+                rates or historical strategy profits.
               </p>
             </div>
           </CardContent>
@@ -585,7 +917,7 @@ export default function StrategyLabPage() {
             <span>Strategy Performance Tracker</span>
           </CardTitle>
           <CardDescription>
-            Real locked QMS positions, unlock schedule, and verified deposit
+            Live on-chain locked QMS positions, unlock schedule, and verified
             history for your connected wallet.
           </CardDescription>
         </CardHeader>
@@ -596,33 +928,37 @@ export default function StrategyLabPage() {
               title="Connect wallet to view active strategies"
               description="Your locked QMS strategies, unlock dates, and transaction hashes appear here once created."
             />
-          ) : (statusData?.records ?? []).length === 0 ? (
+          ) : mergedPositions.length === 0 ? (
             <EmptyState
               icon={<FlaskConical className="h-5 w-5" aria-hidden="true" />}
               title="No active or historical strategies"
               description={
                 contractDeployed
                   ? "Create your first QMS lock strategy above to track it here."
-                  : "Strategy locks will appear here once QmsStrategyVault is deployed on QMS Testnet."
+                  : "Deploy or connect QmsStrategyVault above to lock testnet QMS."
               }
             />
           ) : (
             <div className="space-y-3">
-              {(statusData?.records ?? []).map((item) => {
-                const unlocked = Date.parse(item.unlock_at) <= Date.now();
+              {mergedPositions.map((item) => {
+                const unlocked = Date.parse(item.unlockAt) <= Date.now();
+                const txLink =
+                  "txHash" in item && typeof item.txHash === "string"
+                    ? item.txHash
+                    : null;
                 return (
                   <div
-                    key={item.id}
+                    key={item.strategyId}
                     className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4 text-xs sm:flex-row sm:items-center"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-sm font-semibold text-[#F1F5FC]">
-                          {formatQms(item.amount_wei, 4)} QMS
+                          {formatQms(item.principal, 4)} QMS
                         </span>
                         <Badge
                           variant={
-                            item.status === "withdrawn"
+                            item.withdrawn
                               ? "success"
                               : unlocked
                                 ? "cyan"
@@ -630,36 +966,41 @@ export default function StrategyLabPage() {
                           }
                           className="text-[10px]"
                         >
-                          {item.status}
+                          {item.withdrawn
+                            ? "withdrawn"
+                            : unlocked
+                              ? "unlocked"
+                              : "locked"}
                         </Badge>
                       </div>
-                      <p className="text-[#CBD5E1]">{item.terms_summary}</p>
+                      <p className="text-[#CBD5E1]">{item.termsHash}</p>
                       <p className="font-mono text-[11px] text-[#94A3B8]">
-                        Started {formatRelativeTime(item.started_at)} · Unlocks{" "}
-                        {new Date(item.unlock_at).toLocaleDateString("en-US")} ·
-                        Allocated Reward: {formatQms(item.reward_wei, 6)} QMS
+                        Started {formatRelativeTime(item.startedAt)} · Unlocks{" "}
+                        {new Date(item.unlockAt).toLocaleDateString("en-US")} ·
+                        Allocated Reward:{" "}
+                        {formatQms(item.allocatedReward, 6)} QMS
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={getExplorerTxUrl(item.deposit_tx_hash)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-[#36C5D9] hover:underline"
-                      >
-                        <span>{truncateHex(item.deposit_tx_hash, 6, 4)}</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                      {item.status === "active" &&
-                      unlocked &&
-                      item.strategy_id &&
-                      contractDeployed ? (
+                      {txLink ? (
+                        <a
+                          href={getExplorerTxUrl(txLink)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-[#36C5D9] hover:underline"
+                        >
+                          <span>{truncateHex(txLink, 6, 4)}</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : null}
+                      {!item.withdrawn && unlocked && contractDeployed ? (
                         <Button
                           type="button"
                           size="sm"
+                          disabled={isWritingTx || isConfirmingTx}
                           onClick={() =>
-                            void handleWithdrawStrategy(item.strategy_id!)
+                            void handleWithdrawStrategy(item.strategyId)
                           }
                         >
                           Withdraw

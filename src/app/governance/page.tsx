@@ -4,24 +4,33 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Award,
   CheckCircle2,
+  Coins,
+  Copy,
   ExternalLink,
   Loader2,
+  PlusCircle,
+  Rocket,
   ShieldAlert,
   Vote,
 } from "lucide-react";
+import { isAddress, type Address } from "viem";
 import {
   useAccount,
   usePublicClient,
   useWaitForTransactionReceipt,
+  useWalletClient,
   useWriteContract,
 } from "wagmi";
-import { getExplorerTxUrl, QMS_TESTNET } from "@/config/network";
+import { getExplorerAddressUrl, getExplorerTxUrl, QMS_TESTNET } from "@/config/network";
 import {
+  GOVERNANCE_CONTRACT_STORAGE_KEY,
   QMS_GOVERNANCE_CONTRACT_ADDRESS,
   QMS_GOVERNANCE_REWARDS_ABI,
+  QMS_GOVERNANCE_REWARDS_BYTECODE,
 } from "@/contracts/qmsGovernanceRewards";
 import { formatQms, formatRelativeTime } from "@/lib/format";
 import type { GovernanceActivityRecord } from "@/lib/persistence";
+import { parseQmsAmountWei } from "@/lib/validation";
 import { truncateHex } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,7 +41,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { WalletControls } from "@/components/wallet/wallet-controls";
 import { useToast } from "@/components/ui/toast";
 
 interface OnChainProposal {
@@ -57,16 +68,34 @@ interface GovernanceApiResponse {
 export default function GovernanceRewardsPage() {
   const { address, chainId, isConnected } = useAccount();
   const publicClient = usePublicClient({ chainId: QMS_TESTNET.chainId });
+  const { data: walletClient } = useWalletClient({
+    chainId: QMS_TESTNET.chainId,
+  });
   const { pushToast } = useToast();
+
+  const [savedContractAddress, setSavedContractAddress] =
+    useState<Address | null>(QMS_GOVERNANCE_CONTRACT_ADDRESS);
+  const [customAddressInput, setCustomAddressInput] = useState("");
+  const [deploying, setDeploying] = useState(false);
 
   const [govApi, setGovApi] = useState<GovernanceApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Live contract data (populated strictly when contractDeployed === true)
+  const [contractAdmin, setContractAdmin] = useState<string | null>(null);
   const [proposals, setProposals] = useState<OnChainProposal[]>([]);
   const [votingPowerWei, setVotingPowerWei] = useState<bigint | null>(null);
   const [rewardPoolWei, setRewardPoolWei] = useState<bigint | null>(null);
   const [claimableWei, setClaimableWei] = useState<bigint | null>(null);
+
+  // Interactive on-chain action inputs
+  const [stakeAmount, setStakeAmount] = useState("1");
+  const [propTitle, setPropTitle] = useState("");
+  const [propDesc, setPropDesc] = useState("");
+  const [propHours, setPropHours] = useState("72");
+  const [fundBudgetAmount, setFundBudgetAmount] = useState("2");
+  const [allocRecipient, setAllocRecipient] = useState("");
+  const [allocAmount, setAllocAmount] = useState("0.25");
+
   const [pendingAction, setPendingAction] = useState<{
     actionType: "vote" | "claim";
     proposalId?: string;
@@ -88,10 +117,26 @@ export default function GovernanceRewardsPage() {
       query: { enabled: Boolean(txHash) },
     });
 
+  useEffect(() => {
+    if (QMS_GOVERNANCE_CONTRACT_ADDRESS || typeof window === "undefined") return;
+    const stored = window.localStorage.getItem(GOVERNANCE_CONTRACT_STORAGE_KEY);
+    if (stored && isAddress(stored)) {
+      setSavedContractAddress(stored as Address);
+    }
+  }, []);
+
+  const activeContractAddress =
+    QMS_GOVERNANCE_CONTRACT_ADDRESS ?? savedContractAddress;
+
   const loadGovernanceApi = useCallback(async () => {
     setLoading(true);
     try {
-      const qs = address ? `?address=${encodeURIComponent(address)}` : "";
+      const params = new URLSearchParams();
+      if (address) params.set("address", address);
+      if (activeContractAddress) {
+        params.set("contractAddress", activeContractAddress);
+      }
+      const qs = params.toString() ? `?${params.toString()}` : "";
       const res = await fetch(`/api/governance${qs}`, { cache: "no-store" });
       if (res.ok) {
         setGovApi((await res.json()) as GovernanceApiResponse);
@@ -99,22 +144,19 @@ export default function GovernanceRewardsPage() {
     } finally {
       setLoading(false);
     }
-  }, [address]);
+  }, [address, activeContractAddress]);
 
   useEffect(() => {
     void loadGovernanceApi();
   }, [loadGovernanceApi]);
 
   const contractDeployed = Boolean(
-    govApi?.contractDeployed && QMS_GOVERNANCE_CONTRACT_ADDRESS
+    govApi?.contractDeployed && activeContractAddress
   );
 
   const loadOnChainGovernance = useCallback(async () => {
-    if (
-      !contractDeployed ||
-      !publicClient ||
-      !QMS_GOVERNANCE_CONTRACT_ADDRESS
-    ) {
+    if (!contractDeployed || !publicClient || !activeContractAddress) {
+      setContractAdmin(null);
       setProposals([]);
       setVotingPowerWei(null);
       setRewardPoolWei(null);
@@ -123,31 +165,37 @@ export default function GovernanceRewardsPage() {
     }
 
     try {
-      const [nextId, pool] = await Promise.all([
+      const [adminAddr, nextId, pool] = await Promise.all([
         publicClient.readContract({
-          address: QMS_GOVERNANCE_CONTRACT_ADDRESS,
+          address: activeContractAddress,
+          abi: QMS_GOVERNANCE_REWARDS_ABI,
+          functionName: "admin",
+        }),
+        publicClient.readContract({
+          address: activeContractAddress,
           abi: QMS_GOVERNANCE_REWARDS_ABI,
           functionName: "nextProposalId",
         }),
         publicClient.readContract({
-          address: QMS_GOVERNANCE_CONTRACT_ADDRESS,
+          address: activeContractAddress,
           abi: QMS_GOVERNANCE_REWARDS_ABI,
           functionName: "rewardPoolBalance",
         }),
       ]);
 
+      setContractAdmin(adminAddr.toLowerCase());
       setRewardPoolWei(pool);
 
       if (address) {
         const [power, claimable] = await Promise.all([
           publicClient.readContract({
-            address: QMS_GOVERNANCE_CONTRACT_ADDRESS,
+            address: activeContractAddress,
             abi: QMS_GOVERNANCE_REWARDS_ABI,
             functionName: "votingDepositBalance",
             args: [address],
           }),
           publicClient.readContract({
-            address: QMS_GOVERNANCE_CONTRACT_ADDRESS,
+            address: activeContractAddress,
             abi: QMS_GOVERNANCE_REWARDS_ABI,
             functionName: "claimableRewards",
             args: [address],
@@ -162,14 +210,14 @@ export default function GovernanceRewardsPage() {
       for (let i = count; i >= 1; i--) {
         const [prop, voted] = await Promise.all([
           publicClient.readContract({
-            address: QMS_GOVERNANCE_CONTRACT_ADDRESS,
+            address: activeContractAddress,
             abi: QMS_GOVERNANCE_REWARDS_ABI,
             functionName: "proposals",
             args: [BigInt(i)],
           }),
           address
             ? publicClient.readContract({
-                address: QMS_GOVERNANCE_CONTRACT_ADDRESS,
+                address: activeContractAddress,
                 abi: QMS_GOVERNANCE_REWARDS_ABI,
                 functionName: "hasVoted",
                 args: [BigInt(i), address],
@@ -194,47 +242,50 @@ export default function GovernanceRewardsPage() {
     } catch {
       // Leave unavailable if contract call fails
     }
-  }, [contractDeployed, publicClient, address]);
+  }, [contractDeployed, publicClient, activeContractAddress, address]);
 
   useEffect(() => {
     void loadOnChainGovernance();
   }, [loadOnChainGovernance]);
 
   useEffect(() => {
-    if (!txHash || !receipt || !pendingAction || !address) return;
+    if (!txHash || !receipt || !address) return;
     let active = true;
 
-    async function persistGovernanceAction() {
-      try {
-        const res = await fetch("/api/governance", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            walletAddress: address,
-            actionType: pendingAction!.actionType,
-            proposalId: pendingAction!.proposalId ?? null,
-            support: pendingAction!.support ?? null,
-            amountWei: pendingAction!.amountWei ?? "0",
-            txHash,
-          }),
-        });
-        if (res.ok && active) {
-          setPendingAction(null);
-          pushToast({
-            title:
-              pendingAction!.actionType === "vote"
-                ? "Vote confirmed on-chain"
-                : "Reward claimed",
-            variant: "success",
+    async function handleConfirmedTx() {
+      if (pendingAction && activeContractAddress) {
+        try {
+          await fetch("/api/governance", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              walletAddress: address,
+              contractAddress: activeContractAddress,
+              actionType: pendingAction.actionType,
+              proposalId: pendingAction.proposalId ?? null,
+              support: pendingAction.support ?? null,
+              amountWei: pendingAction.amountWei ?? "0",
+              txHash,
+            }),
           });
-          await Promise.all([loadGovernanceApi(), loadOnChainGovernance()]);
+        } catch {
+          // Non-blocking
         }
-      } catch {
-        // Non-blocking
+      }
+
+      if (active) {
+        setPendingAction(null);
+        setPropTitle("");
+        setPropDesc("");
+        pushToast({
+          title: "Governance transaction confirmed",
+          variant: "success",
+        });
+        await Promise.all([loadGovernanceApi(), loadOnChainGovernance()]);
       }
     }
 
-    void persistGovernanceAction();
+    void handleConfirmedTx();
     return () => {
       active = false;
     };
@@ -243,13 +294,176 @@ export default function GovernanceRewardsPage() {
     receipt,
     pendingAction,
     address,
+    activeContractAddress,
     loadGovernanceApi,
     loadOnChainGovernance,
     pushToast,
   ]);
 
+  async function handleDeployGovernance() {
+    if (!isConnected || !address || !walletClient) {
+      pushToast({
+        title: "Connect wallet first",
+        description: "Connect MetaMask or Rabby on QMS Testnet (19480).",
+        variant: "error",
+      });
+      return;
+    }
+    if (chainId !== QMS_TESTNET.chainId) {
+      pushToast({
+        title: "Wrong network",
+        description: `Switch to ${QMS_TESTNET.name} (${QMS_TESTNET.chainId}) first.`,
+        variant: "error",
+      });
+      return;
+    }
+    if (!publicClient) return;
+
+    setDeploying(true);
+    try {
+      const hash = await walletClient.deployContract({
+        abi: QMS_GOVERNANCE_REWARDS_ABI,
+        bytecode: QMS_GOVERNANCE_REWARDS_BYTECODE,
+        args: [],
+        account: address,
+      });
+
+      pushToast({
+        title: "Deployment submitted",
+        description: "Waiting for QMS Testnet block confirmation…",
+        variant: "info",
+      });
+
+      const deployReceipt = await publicClient.waitForTransactionReceipt({ hash });
+      if (!deployReceipt.contractAddress) {
+        throw new Error("Deployment receipt did not return a contract address.");
+      }
+
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(
+          GOVERNANCE_CONTRACT_STORAGE_KEY,
+          deployReceipt.contractAddress
+        );
+      }
+      setSavedContractAddress(deployReceipt.contractAddress);
+      pushToast({
+        title: "QmsGovernanceRewards Deployed",
+        description: `Live at ${truncateHex(deployReceipt.contractAddress)} on Chain 19480.`,
+        variant: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Deployment failed",
+        description:
+          err instanceof Error ? err.message : "Could not deploy contract.",
+        variant: "error",
+      });
+    } finally {
+      setDeploying(false);
+    }
+  }
+
+  function handleConnectExistingContract(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = customAddressInput.trim();
+    if (!isAddress(trimmed)) {
+      pushToast({
+        title: "Invalid address",
+        description: "Enter a valid 0x contract address.",
+        variant: "error",
+      });
+      return;
+    }
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(GOVERNANCE_CONTRACT_STORAGE_KEY, trimmed);
+    }
+    setSavedContractAddress(trimmed as Address);
+    setCustomAddressInput("");
+    pushToast({
+      title: "Verifying governance contract",
+      description: `Checking ${truncateHex(trimmed)} on QMS Testnet…`,
+      variant: "info",
+    });
+  }
+
+  async function handleStakeVotingPower() {
+    if (!contractDeployed || !activeContractAddress) return;
+    let wei: bigint;
+    try {
+      wei = parseQmsAmountWei(stakeAmount);
+    } catch (err) {
+      pushToast({
+        title: "Invalid stake amount",
+        description: err instanceof Error ? err.message : "Check amount.",
+        variant: "error",
+      });
+      return;
+    }
+    await writeContractAsync({
+      address: activeContractAddress,
+      abi: QMS_GOVERNANCE_REWARDS_ABI,
+      functionName: "depositVotingStake",
+      value: wei,
+      chainId: QMS_TESTNET.chainId,
+    });
+  }
+
+  async function handleCreateProposal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!contractDeployed || !activeContractAddress) return;
+    const hours = Number(propHours);
+    if (!propTitle.trim() || !propDesc.trim() || !Number.isFinite(hours) || hours < 1) {
+      pushToast({
+        title: "Invalid proposal details",
+        description: "Enter title, description, and voting duration (>= 1 hour).",
+        variant: "error",
+      });
+      return;
+    }
+    await writeContractAsync({
+      address: activeContractAddress,
+      abi: QMS_GOVERNANCE_REWARDS_ABI,
+      functionName: "createProposal",
+      args: [propTitle.trim(), propDesc.trim(), BigInt(Math.round(hours * 3600))],
+      chainId: QMS_TESTNET.chainId,
+    });
+  }
+
+  async function handleFundRewardBudget() {
+    if (!contractDeployed || !activeContractAddress) return;
+    const wei = parseQmsAmountWei(fundBudgetAmount);
+    await writeContractAsync({
+      address: activeContractAddress,
+      abi: QMS_GOVERNANCE_REWARDS_ABI,
+      functionName: "fundRewardBudget",
+      value: wei,
+      chainId: QMS_TESTNET.chainId,
+    });
+  }
+
+  async function handleAllocateReward(e: React.FormEvent) {
+    e.preventDefault();
+    if (!contractDeployed || !activeContractAddress) return;
+    if (!isAddress(allocRecipient.trim())) {
+      pushToast({
+        title: "Invalid recipient",
+        description: "Enter a valid wallet address.",
+        variant: "error",
+      });
+      return;
+    }
+    const wei = parseQmsAmountWei(allocAmount);
+    await writeContractAsync({
+      address: activeContractAddress,
+      abi: QMS_GOVERNANCE_REWARDS_ABI,
+      functionName: "allocateParticipationReward",
+      args: [allocRecipient.trim() as Address, wei],
+      chainId: QMS_TESTNET.chainId,
+    });
+  }
+
   async function handleVote(proposalId: number, support: 0 | 1 | 2) {
-    if (!contractDeployed || !QMS_GOVERNANCE_CONTRACT_ADDRESS) return;
+    if (!contractDeployed || !activeContractAddress) return;
     if (!isConnected || !address || chainId !== QMS_TESTNET.chainId) {
       pushToast({
         title: "Wallet required",
@@ -266,7 +480,7 @@ export default function GovernanceRewardsPage() {
     });
 
     await writeContractAsync({
-      address: QMS_GOVERNANCE_CONTRACT_ADDRESS,
+      address: activeContractAddress,
       abi: QMS_GOVERNANCE_REWARDS_ABI,
       functionName: "castVote",
       args: [BigInt(proposalId), support],
@@ -277,7 +491,7 @@ export default function GovernanceRewardsPage() {
   async function handleClaimRewards() {
     if (
       !contractDeployed ||
-      !QMS_GOVERNANCE_CONTRACT_ADDRESS ||
+      !activeContractAddress ||
       !claimableWei ||
       claimableWei === 0n
     ) {
@@ -288,12 +502,16 @@ export default function GovernanceRewardsPage() {
       amountWei: claimableWei.toString(),
     });
     await writeContractAsync({
-      address: QMS_GOVERNANCE_CONTRACT_ADDRESS,
+      address: activeContractAddress,
       abi: QMS_GOVERNANCE_REWARDS_ABI,
       functionName: "claimReward",
       chainId: QMS_TESTNET.chainId,
     });
   }
+
+  const isAdmin = Boolean(
+    address && contractAdmin && address.toLowerCase() === contractAdmin
+  );
 
   return (
     <div className="space-y-6">
@@ -308,35 +526,116 @@ export default function GovernanceRewardsPage() {
           </p>
         </div>
 
-        <Badge
-          variant={contractDeployed ? "success" : "warning"}
-          className="w-fit font-mono text-[11px]"
-        >
-          {loading
-            ? "Checking Contract…"
-            : contractDeployed
-              ? `Contract Live · ${truncateHex(QMS_GOVERNANCE_CONTRACT_ADDRESS!)}`
-              : "Unavailable · Contract Not Deployed"}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge
+            variant={contractDeployed ? "success" : "warning"}
+            className="w-fit font-mono text-[11px]"
+          >
+            {loading
+              ? "Checking Contract…"
+              : contractDeployed && activeContractAddress
+                ? `Contract Live · ${truncateHex(activeContractAddress)}`
+                : "Unavailable · Contract Not Deployed"}
+          </Badge>
+          {contractDeployed && activeContractAddress ? (
+            <div className="flex items-center gap-1.5 text-xs">
+              <a
+                href={getExplorerAddressUrl(activeContractAddress)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-[#36C5D9] hover:underline"
+              >
+                <span>Explorer</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+              <button
+                type="button"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(activeContractAddress);
+                  pushToast({ title: "Contract address copied", variant: "info" });
+                }}
+                aria-label="Copy governance contract address"
+                className="text-[#94A3B8] hover:text-white"
+              >
+                <Copy className="h-3 w-3" />
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       {!loading && !contractDeployed ? (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs text-amber-200"
+          className="space-y-4 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 text-xs text-amber-200"
         >
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-          <div className="space-y-1">
-            <p className="font-semibold text-[#F1F5FC]">
-              Governance &amp; Rewards Contract Not Deployed
-            </p>
-            <p className="leading-relaxed text-[#CBD5E1]">
-              Deploy <code>contracts/src/QmsGovernanceRewards.sol</code> on{" "}
-              {QMS_TESTNET.name} (Chain {QMS_TESTNET.chainId}) and set{" "}
-              <code>NEXT_PUBLIC_GOVERNANCE_CONTRACT_ADDRESS</code> to activate
-              live proposals, checkpoint voting, and reward claims. No fake
-              proposals or synthetic reward balances are shown.
-            </p>
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <div className="space-y-1">
+              <p className="font-semibold text-[#F1F5FC]">
+                Governance &amp; Rewards Contract Not Deployed
+              </p>
+              <p className="leading-relaxed text-[#CBD5E1]">
+                Deploy <code>contracts/src/QmsGovernanceRewards.sol</code> on{" "}
+                {QMS_TESTNET.name} (Chain {QMS_TESTNET.chainId}) directly from
+                your connected wallet below, or paste an existing deployed
+                contract address. No fake proposals or synthetic reward balances
+                are shown.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 border-t border-amber-500/20 pt-4 md:grid-cols-2">
+            <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#090E1B]/80 p-4">
+              <p className="font-semibold text-[#F1F5FC]">
+                Deploy QmsGovernanceRewards with Connected Wallet
+              </p>
+              <p className="text-[11px] text-[#94A3B8]">
+                Your connected wallet becomes contract admin so you can publish
+                real proposals and fund participation rewards on-chain.
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={deploying || !isConnected}
+                  onClick={() => void handleDeployGovernance()}
+                >
+                  {deploying ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Deploying…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Rocket className="h-3.5 w-3.5" />
+                      <span>Deploy Governance Contract</span>
+                    </>
+                  )}
+                </Button>
+                {!isConnected ? <WalletControls /> : null}
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleConnectExistingContract}
+              className="space-y-2.5 rounded-xl border border-white/10 bg-[#090E1B]/80 p-4"
+            >
+              <p className="font-semibold text-[#F1F5FC]">
+                Or Connect Existing Deployed Contract
+              </p>
+              <div className="flex gap-2">
+                <Input
+                  value={customAddressInput}
+                  onChange={(e) => setCustomAddressInput(e.target.value)}
+                  placeholder="0x deployed QmsGovernanceRewards address…"
+                  className="h-8 font-mono text-xs"
+                />
+                <Button type="submit" size="sm" variant="secondary">
+                  Verify
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       ) : null}
@@ -349,15 +648,36 @@ export default function GovernanceRewardsPage() {
               Snapshot Voting Power
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
             <p className="font-mono text-2xl font-bold text-[#F1F5FC]">
               {contractDeployed && votingPowerWei !== null
                 ? `${formatQms(votingPowerWei, 4)} QMS`
                 : "Unavailable"}
             </p>
-            <p className="mt-1 text-xs text-[#94A3B8]">
-              Checkpoint-staked power prevents last-minute balance swings.
-            </p>
+            {contractDeployed ? (
+              <div className="flex gap-2">
+                <Input
+                  inputMode="decimal"
+                  value={stakeAmount}
+                  onChange={(e) => setStakeAmount(e.target.value)}
+                  placeholder="1.0 QMS"
+                  className="h-8 font-mono text-xs"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={isSigning || isConfirming || !isConnected}
+                  onClick={() => void handleStakeVotingPower()}
+                >
+                  Stake
+                </Button>
+              </div>
+            ) : (
+              <p className="text-xs text-[#94A3B8]">
+                Checkpoint-staked power prevents last-minute balance swings.
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -367,15 +687,37 @@ export default function GovernanceRewardsPage() {
               Funded Reward Pool Budget
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
             <p className="font-mono text-2xl font-bold text-[#36C5D9]">
               {contractDeployed && rewardPoolWei !== null
                 ? `${formatQms(rewardPoolWei, 4)} QMS`
                 : "Unavailable"}
             </p>
-            <p className="mt-1 text-xs text-[#94A3B8]">
-              Pre-funded budget only; unlimited token minting is disabled.
-            </p>
+            {contractDeployed ? (
+              <div className="flex gap-2">
+                <Input
+                  inputMode="decimal"
+                  value={fundBudgetAmount}
+                  onChange={(e) => setFundBudgetAmount(e.target.value)}
+                  placeholder="2.0 QMS"
+                  className="h-8 font-mono text-xs"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={isSigning || isConfirming || !isConnected}
+                  onClick={() => void handleFundRewardBudget()}
+                >
+                  <Coins className="h-3.5 w-3.5" />
+                  <span>Fund</span>
+                </Button>
+              </div>
+            ) : (
+              <p className="text-xs text-[#94A3B8]">
+                Pre-funded budget only; unlimited token minting is disabled.
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -421,6 +763,89 @@ export default function GovernanceRewardsPage() {
         </Card>
       </div>
 
+      {/* Admin Governance Controls (only when connected wallet == contract admin) */}
+      {contractDeployed && isAdmin ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <PlusCircle className="h-4 w-4 text-[#36C5D9]" />
+                <span>Admin: Publish On-Chain Proposal</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleCreateProposal} className="space-y-3 text-xs">
+                <Input
+                  value={propTitle}
+                  onChange={(e) => setPropTitle(e.target.value)}
+                  placeholder="Proposal title…"
+                />
+                <Input
+                  value={propDesc}
+                  onChange={(e) => setPropDesc(e.target.value)}
+                  placeholder="Proposal description & specification…"
+                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={propHours}
+                    onChange={(e) => setPropHours(e.target.value)}
+                    placeholder="72"
+                    className="w-24 font-mono"
+                  />
+                  <span className="text-[#94A3B8]">hours voting window</span>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={isSigning || isConfirming}
+                    className="ml-auto"
+                  >
+                    Create Proposal
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <Award className="h-4 w-4 text-[#A78BFA]" />
+                <span>Admin: Allocate Participation Reward</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleAllocateReward} className="space-y-3 text-xs">
+                <Input
+                  value={allocRecipient}
+                  onChange={(e) => setAllocRecipient(e.target.value)}
+                  placeholder="0x eligible participant address…"
+                  className="font-mono"
+                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    inputMode="decimal"
+                    value={allocAmount}
+                    onChange={(e) => setAllocAmount(e.target.value)}
+                    placeholder="0.25"
+                    className="w-28 font-mono"
+                  />
+                  <span className="text-[#94A3B8]">QMS from funded pool</span>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="secondary"
+                    disabled={isSigning || isConfirming}
+                    className="ml-auto"
+                  >
+                    Allocate
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
       {txError ? (
         <p className="rounded-lg border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-300">
           {txError.message}
@@ -443,13 +868,13 @@ export default function GovernanceRewardsPage() {
             <EmptyState
               icon={<Vote className="h-5 w-5" aria-hidden="true" />}
               title="Proposals unavailable until contract deployment"
-              description="Deploy QmsGovernanceRewards.sol to publish real QMS governance proposals and accept on-chain votes."
+              description="Deploy QmsGovernanceRewards.sol above to publish real QMS governance proposals and accept on-chain votes."
             />
           ) : proposals.length === 0 ? (
             <EmptyState
               icon={<Vote className="h-5 w-5" aria-hidden="true" />}
               title="No active proposals on-chain"
-              description="No governance proposals have been created on this contract yet."
+              description="Use the Admin panel (as contract deployer) to publish the first QMS Testnet proposal."
             />
           ) : (
             <div className="space-y-4">

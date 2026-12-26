@@ -55,6 +55,7 @@ vi.mock("wagmi", () => ({
     error: null,
   }),
   usePublicClient: () => undefined,
+  useWalletClient: () => ({ data: undefined }),
   useWriteContract: () => ({
     data: undefined,
     isPending: false,
