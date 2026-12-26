@@ -55,6 +55,7 @@ import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { WalletControls } from "@/components/wallet/wallet-controls";
+import { FeatureHelpStrip } from "@/components/help/feature-help-strip";
 
 type ActivityChartMode = "daily" | "blocks";
 
@@ -663,6 +664,8 @@ export function OverviewLiveMetrics() {
           )}
         </CardContent>
       </Card>
+
+      <FeatureHelpStrip featureIds={["dashboard"]} />
     </div>
   );
 }

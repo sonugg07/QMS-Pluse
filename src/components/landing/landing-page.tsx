@@ -20,6 +20,8 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QmsLogoMark } from "@/components/ui/qms-logo";
+import { FaqSection } from "@/components/help/faq-section";
+import { HowItWorksSection } from "@/components/help/how-it-works-section";
 
 export function LandingPage() {
   const { head, rpcStatus, wsConnected } = useQmsPulse();
@@ -373,6 +375,28 @@ export function LandingPage() {
               </div>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          HOW IT WORKS GUIDE (Collapsible Step-by-Step Guide)
+         ===================================================================== */}
+      <section className="px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          <HowItWorksSection
+            id="how-it-works"
+            defaultOpenId="pay"
+            showFeatureFaqs
+          />
+        </div>
+      </section>
+
+      {/* =====================================================================
+          FREQUENTLY ASKED QUESTIONS (Accordion)
+         ===================================================================== */}
+      <section className="px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          <FaqSection id="faq" showCategoryFilter />
         </div>
       </section>
 

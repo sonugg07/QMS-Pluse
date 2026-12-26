@@ -10,6 +10,7 @@ import { SendQmsTab } from "@/components/pay/send-qms-tab";
 import { ReceiveQmsTab } from "@/components/pay/receive-qms-tab";
 import { EncryptedMemoTab } from "@/components/pay/encrypted-memo-tab";
 import { PrivateInvoicesTab } from "@/components/pay/private-invoices-tab";
+import { FeatureHelpStrip } from "@/components/help/feature-help-strip";
 
 type PayTabValue = "send" | "receive" | "memo" | "invoices";
 
@@ -98,6 +99,11 @@ function PayWorkspaceInner() {
           <PrivateInvoicesTab selectedInvoiceId={invoiceParam} />
         </TabsContent>
       </Tabs>
+
+      <FeatureHelpStrip
+        featureIds={["pay", "quantum-privacy"]}
+        heading="QMS Pay & Quantum + Privacy Guide"
+      />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Droplets, Menu, Search, Send } from "lucide-react";
+import { Droplets, HelpCircle, Menu, Search, Send } from "lucide-react";
 import { useAccount } from "wagmi";
 import { QMS_TESTNET } from "@/config/network";
 import { truncateHex } from "@/lib/utils";
@@ -107,6 +107,19 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           <Link href="/pay">
             <Send className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
             <span>Pay</span>
+          </Link>
+        </Button>
+
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          aria-label="Open Help Center"
+          className="rounded-full border-white/10 bg-[#101729] text-xs text-[#E7ECF5] hover:border-[#36C5D9]/40"
+        >
+          <Link href="/help">
+            <HelpCircle className="h-3.5 w-3.5 text-[#36C5D9]" aria-hidden="true" />
+            <span className="hidden sm:inline">Help</span>
           </Link>
         </Button>
 

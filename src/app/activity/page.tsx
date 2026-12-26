@@ -39,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { useToast } from "@/components/ui/toast";
+import { FeatureHelpStrip } from "@/components/help/feature-help-strip";
 
 type ActivityFilter =
   | "all"
@@ -541,6 +542,8 @@ function ActivityPageInner() {
           )}
         </CardContent>
       </Card>
+
+      <FeatureHelpStrip featureIds={["activity"]} />
     </div>
   );
 }

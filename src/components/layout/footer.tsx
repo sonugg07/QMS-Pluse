@@ -186,6 +186,14 @@ export function Footer() {
                   Settings
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/help"
+                  className="transition-colors hover:text-[#F1F5FC]"
+                >
+                  Help &amp; How It Works
+                </Link>
+              </li>
             </ul>
           </div>
 

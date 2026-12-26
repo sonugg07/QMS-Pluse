@@ -36,6 +36,7 @@ import { parseQmsAmountWei } from "@/lib/validation";
 import { truncateHex } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FeatureHelpStrip } from "@/components/help/feature-help-strip";
 import {
   Card,
   CardContent,
@@ -1014,6 +1015,8 @@ export default function StrategyLabPage() {
           )}
         </CardContent>
       </Card>
+
+      <FeatureHelpStrip featureIds={["strategy"]} />
     </div>
   );
 }

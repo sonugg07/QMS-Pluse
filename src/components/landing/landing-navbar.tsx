@@ -15,6 +15,8 @@ const LANDING_NAV = [
   { label: "Strategy Lab", href: "/strategy", isRoute: true },
   { label: "Governance", href: "/governance", isRoute: true },
   { label: "Network", href: "/intelligence", isRoute: true },
+  { label: "How It Works", href: "/#how-it-works", isRoute: false },
+  { label: "FAQ", href: "/#faq", isRoute: false },
 ] as const;
 
 export function LandingNavbar() {

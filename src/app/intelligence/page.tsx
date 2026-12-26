@@ -45,6 +45,7 @@ import { MetricCard } from "@/components/dashboard/metric-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { BlockCharts } from "@/components/intelligence/block-charts";
 import { useToast } from "@/components/ui/toast";
+import { FeatureHelpStrip } from "@/components/help/feature-help-strip";
 
 interface IntelligenceApiResponse {
   rpcHead: {
@@ -496,6 +497,8 @@ export default function IntelligencePage() {
           </CardContent>
         </Card>
       </div>
+
+      <FeatureHelpStrip featureIds={["intelligence"]} />
     </div>
   );
 }

@@ -19,6 +19,8 @@ import GovernanceRewardsPage from "@/app/governance/page";
 import IntelligencePage from "@/app/intelligence/page";
 import ActivityPage from "@/app/activity/page";
 import SettingsPage from "@/app/settings/page";
+import HelpCenterPage from "@/app/help/page";
+import { FEATURE_GUIDES, GENERAL_FAQS } from "@/config/help-content";
 
 vi.mock("wagmi", () => ({
   useAccount: () => ({
@@ -335,6 +337,49 @@ describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
     render(<SettingsPage />);
     expect(
       screen.getByText(/Application & RPC Preferences/i)
+    ).toBeInTheDocument();
+  });
+
+  it("renders How It Works guide and all 12 FAQs cleanly on Landing Page and /help", () => {
+    const { unmount } = render(<HomePage />);
+    expect(screen.getByText(/How It Works/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Frequently asked questions/i)
+    ).toBeInTheDocument();
+
+    for (const guide of FEATURE_GUIDES) {
+      expect(screen.getAllByText(guide.title).length).toBeGreaterThan(0);
+    }
+
+    for (const faq of GENERAL_FAQS) {
+      expect(screen.getByText(faq.question)).toBeInTheDocument();
+    }
+
+    unmount();
+
+    render(<HelpCenterPage />);
+    expect(
+      screen.getByRole("heading", { name: /Help & How QMS Pulse Works/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /What are Quantum \+ Privacy features\?/i })
+    );
+    expect(
+      screen.getAllByText(/AES-256-GCM/i).length
+    ).toBeGreaterThan(0);
+  });
+
+  it("keeps Quantum + Privacy guide inside QMS Pay without adding extra nav items", () => {
+    render(<PayPage />);
+    const toggle = screen.getByRole("button", {
+      name: /QMS Pay & Quantum \+ Privacy Guide/i,
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText(/Quantum \+ Privacy \(Inside QMS Pay\)/i)
     ).toBeInTheDocument();
   });
 });
