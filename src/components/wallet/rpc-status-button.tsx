@@ -113,7 +113,7 @@ export function RpcStatusButton() {
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#151F35]/90 px-3 py-1.5 text-xs font-medium text-[#F1F5FC] transition-colors hover:border-[#8665F7]/40 hover:bg-[#1A2742]"
+          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-[#151F35]/90 px-3 py-1.5 text-xs font-medium text-[#F1F5FC] transition-colors hover:border-[#8665F7]/40 hover:bg-[#1A2742]"
           aria-label="Inspect QMS Testnet RPC status"
         >
           <span className="relative flex h-2 w-2">

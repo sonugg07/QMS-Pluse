@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAccount } from "wagmi";
 import { PRIMARY_NAV_ITEMS } from "@/config/navigation";
 import { QMS_TESTNET } from "@/config/network";
@@ -147,24 +147,6 @@ export function SidebarNav({
       </div>
 
       <div className="shrink-0 space-y-2.5 border-t border-white/[0.07] p-3">
-        <Link
-          href="/help"
-          onClick={onNavigate}
-          title={collapsed ? "Help & How It Works" : undefined}
-          className={cn(
-            "flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#101729] px-3 py-2 text-xs font-medium text-[#CBD5E1] transition-colors hover:border-[#36C5D9]/35 hover:text-[#F1F5FC]",
-            collapsed && "justify-center px-2"
-          )}
-        >
-          <HelpCircle
-            className="h-3.5 w-3.5 shrink-0 text-[#36C5D9]"
-            aria-hidden="true"
-          />
-          {!collapsed ? (
-            <span className="truncate">Help &amp; How It Works</span>
-          ) : null}
-        </Link>
-
         <div className="rounded-xl border border-white/[0.07] bg-[#101729] px-3 py-2.5">
           <div
             className={cn(

@@ -15,8 +15,6 @@ const LANDING_NAV = [
   { label: "Strategy Lab", href: "/strategy", isRoute: true },
   { label: "Governance", href: "/governance", isRoute: true },
   { label: "Network", href: "/intelligence", isRoute: true },
-  { label: "How It Works", href: "/#how-it-works", isRoute: false },
-  { label: "FAQ", href: "/#faq", isRoute: false },
 ] as const;
 
 export function LandingNavbar() {
@@ -26,27 +24,27 @@ export function LandingNavbar() {
     <header className="sticky top-0 z-40 w-full border-b border-white/[0.08] bg-[#090E1B]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center gap-2.5 focus:outline-none">
-            <QmsLogoMark className="h-9 w-9 shadow-sm" />
-            <span className="text-sm font-bold tracking-tight text-[#F1F5FC] sm:text-base">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap focus:outline-none">
+            <QmsLogoMark className="h-9 w-9 shrink-0 shadow-sm" />
+            <span className="whitespace-nowrap text-sm font-bold tracking-tight text-[#F1F5FC] sm:text-base">
               QMS Pulse
             </span>
           </Link>
 
-          <div className="hidden md:block">
+          <div className="hidden shrink-0 md:block">
             <RpcStatusButton />
           </div>
         </div>
 
         <nav
           aria-label="Landing navigation"
-          className="hidden items-center gap-1 rounded-full border border-white/[0.08] bg-[#101729] px-2 py-1 lg:flex"
+          className="hidden shrink-0 items-center gap-1 rounded-full border border-white/[0.08] bg-[#101729] px-2 py-1 lg:flex"
         >
           {LANDING_NAV.map((item) => (
             <Link
               key={item.label}
               href={item.href}
-              className="rounded-full px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] transition-colors hover:bg-white/[0.06] hover:text-[#F1F5FC]"
+              className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] transition-colors hover:bg-white/[0.06] hover:text-[#F1F5FC]"
             >
               {item.label}
             </Link>
