@@ -7,8 +7,8 @@ interface QmsLogoMarkProps {
 }
 
 /**
- * Custom vector QMS Pulse logo mark: geometric Q ring integrated with a pulse waveform.
- * Scales crisply at any size and supports transparent rendering inside colored medallions.
+ * Custom vector QMS Pulse logo mark: geometric notched Quantum Q-Frame
+ * with glowing cyan diamond core and diagonal Q tail.
  */
 export function QmsLogoMark({
   className,
@@ -16,7 +16,7 @@ export function QmsLogoMark({
 }: QmsLogoMarkProps) {
   const uid = useId().replace(/:/g, "");
   const bgId = `qmsBg-${uid}`;
-  const strokeId = `qmsStroke-${uid}`;
+  const accentId = `qmsAccent-${uid}`;
 
   return (
     <svg
@@ -28,61 +28,67 @@ export function QmsLogoMark({
       <defs>
         <linearGradient
           id={bgId}
-          x1="8"
-          y1="6"
-          x2="58"
-          y2="58"
+          x1="4"
+          y1="4"
+          x2="60"
+          y2="60"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#0B142B" />
-          <stop offset="100%" stopColor="#132248" />
+          <stop offset="0%" stopColor="#0E57EB" />
+          <stop offset="55%" stopColor="#3B4CE8" />
+          <stop offset="100%" stopColor="#7C3AED" />
         </linearGradient>
         <linearGradient
-          id={strokeId}
-          x1="12"
-          y1="12"
-          x2="54"
-          y2="52"
+          id={accentId}
+          x1="22"
+          y1="22"
+          x2="50"
+          y2="50"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#36C5D9" />
-          <stop offset="52%" stopColor="#3B82F6" />
-          <stop offset="100%" stopColor="#8665F7" />
+          <stop offset="0%" stopColor="#A5F3FC" />
+          <stop offset="100%" stopColor="#38BDF8" />
         </linearGradient>
       </defs>
 
       {!transparent ? (
-        <rect
-          x="2"
-          y="2"
-          width="60"
-          height="60"
-          rx="16"
-          fill={`url(#${bgId})`}
-          stroke={`url(#${strokeId})`}
-          strokeWidth="2.5"
-        />
+        <>
+          <rect
+            x="2"
+            y="2"
+            width="60"
+            height="60"
+            rx="16"
+            fill={`url(#${bgId})`}
+          />
+          <rect
+            x="2.75"
+            y="2.75"
+            width="58.5"
+            height="58.5"
+            rx="15.25"
+            stroke="#FFFFFF"
+            strokeOpacity="0.22"
+            strokeWidth="1.5"
+          />
+        </>
       ) : null}
 
       <path
-        d="M32 14C22.059 14 14 22.059 14 32C14 41.941 22.059 50 32 50C36.69 50 40.96 48.206 44.17 45.27"
-        stroke={transparent ? "#FFFFFF" : `url(#${strokeId})`}
-        strokeWidth="4.6"
+        d="M24 16H36C41.523 16 46 20.477 46 26V34.5M41 44H24C18.477 44 14 39.523 14 34V26C14 20.477 18.477 16 24 16"
+        stroke="#FFFFFF"
+        strokeWidth="5.2"
         strokeLinecap="round"
       />
       <path
-        d="M47.8 40.6C49.21 38.04 50 35.11 50 32C50 22.059 41.941 14 32 14"
-        stroke={transparent ? "#FFFFFF" : `url(#${strokeId})`}
-        strokeWidth="4.6"
-        strokeLinecap="round"
-        strokeOpacity="0.45"
+        d="M30 23.5L36.5 30L30 36.5L23.5 30L30 23.5Z"
+        fill={`url(#${accentId})`}
       />
       <path
-        d="M19 32H25.5L29 24.5L34 39.5L37.5 31H43L49.5 47.5"
-        stroke={transparent ? "#36C5D9" : "#FFFFFF"}
-        strokeWidth="3.8"
+        d="M35.5 35.5L48.5 48.5"
+        stroke={`url(#${accentId})`}
+        strokeWidth="5.4"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
     </svg>
   );

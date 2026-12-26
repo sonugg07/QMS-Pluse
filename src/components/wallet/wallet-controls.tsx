@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Copy,
   ExternalLink,
+  Layers,
   LogOut,
   ShieldCheck,
   Wallet,
@@ -220,12 +221,9 @@ export function WalletControls() {
           <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm" />
           <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-[390px] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-slate-200 bg-white p-5 text-[#0B1120] shadow-2xl focus:outline-none">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <QmsLogoMark className="h-8 w-8 shrink-0 shadow-sm" />
-                <Dialog.Title className="text-base font-bold text-[#0B1120]">
-                  Connect to QMS Pulse
-                </Dialog.Title>
-              </div>
+              <Dialog.Title className="text-lg font-bold tracking-tight text-[#0B1120]">
+                Connect to QMS Pulse
+              </Dialog.Title>
               <Dialog.Close asChild>
                 <Button
                   variant="ghost"
@@ -238,18 +236,19 @@ export function WalletControls() {
               </Dialog.Close>
             </div>
 
-            <Dialog.Description className="mt-2.5 text-xs leading-relaxed text-[#475569]">
+            <Dialog.Description className="mt-2 text-xs leading-relaxed text-[#475569]">
               Pick how you want to connect. You&apos;ll approve it in your
               wallet. Active network:{" "}
-              <span className="inline-flex items-center gap-1 font-semibold text-[#0B1120]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B1120]">
+                <QmsLogoMark className="h-4 w-4 rounded" />
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                {QMS_TESTNET.name} ({QMS_TESTNET.chainId})
+                <span>{QMS_TESTNET.name} ({QMS_TESTNET.chainId})</span>
               </span>
               .
             </Dialog.Description>
 
             <div className="mt-4 space-y-2.5">
-              {/* Option 1: Clean single Browser Wallet card (matches compact reference UX) */}
+              {/* Option 1: Clean single Browser Wallet card (wallet icon, NOT QMS icon!) */}
               <button
                 type="button"
                 disabled={isConnecting}
@@ -262,17 +261,11 @@ export function WalletControls() {
                     );
                   }
                 }}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition-colors hover:border-[#0E57EB]/45 hover:bg-blue-50/40 disabled:opacity-50"
+                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm transition-colors hover:border-[#0E57EB]/45 hover:bg-blue-50/40 disabled:opacity-50"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-[#0B1120]">
-                    <Image
-                      src="/logos/wallets/browser-wallet.png"
-                      alt="Browser wallet"
-                      width={32}
-                      height={32}
-                      className="h-7 w-7 rounded-md object-cover"
-                    />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#111827] text-[#F472B6] shadow-sm">
+                    <Wallet className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
@@ -298,15 +291,15 @@ export function WalletControls() {
 
               {/* Option 2: Collapsed specific extension picker OR MetaMask install link */}
               {specificConnectors.length > 1 ? (
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                   <button
                     type="button"
                     onClick={() => setShowWalletList((prev) => !prev)}
                     className="flex w-full items-center justify-between gap-3 p-3.5 text-left transition-colors hover:bg-slate-50"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0E57EB]">
-                        <Wallet className="h-5 w-5" aria-hidden="true" />
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0E57EB] to-[#38BDF8] text-white shadow-sm">
+                        <Layers className="h-5 w-5" aria-hidden="true" />
                       </div>
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">

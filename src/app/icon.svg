@@ -1,34 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="qmsBg" x1="8" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0B142B"/>
-      <stop offset="100%" stop-color="#132248"/>
+    <linearGradient id="qmsFavBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E57EB"/>
+      <stop offset="55%" stop-color="#3B4CE8"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
     </linearGradient>
-    <linearGradient id="qmsStroke" x1="12" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#36C5D9"/>
-      <stop offset="52%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#8665F7"/>
+    <linearGradient id="qmsFavCyan" x1="22" y1="22" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#qmsBg)" stroke="url(#qmsStroke)" stroke-width="2.5"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#qmsFavBg)"/>
   <path
-    d="M32 14C22.059 14 14 22.059 14 32C14 41.941 22.059 50 32 50C36.69 50 40.96 48.206 44.17 45.27"
-    stroke="url(#qmsStroke)"
-    stroke-width="4.5"
-    stroke-linecap="round"
-  />
-  <path
-    d="M47.8 40.6C49.21 38.04 50 35.11 50 32C50 22.059 41.941 14 32 14"
-    stroke="url(#qmsStroke)"
-    stroke-width="4.5"
-    stroke-linecap="round"
-    stroke-opacity="0.45"
-  />
-  <path
-    d="M19 32H25.5L29 24.5L34 39.5L37.5 31H43L49.5 47.5"
+    d="M24 16H36C41.523 16 46 20.477 46 26V34.5M41 44H24C18.477 44 14 39.523 14 34V26C14 20.477 18.477 16 24 16"
     stroke="#FFFFFF"
-    stroke-width="3.6"
+    stroke-width="5.2"
     stroke-linecap="round"
-    stroke-linejoin="round"
+  />
+  <path
+    d="M30 23.5L36.5 30L30 36.5L23.5 30L30 23.5Z"
+    fill="url(#qmsFavCyan)"
+  />
+  <path
+    d="M35.5 35.5L48.5 48.5"
+    stroke="url(#qmsFavCyan)"
+    stroke-width="5.4"
+    stroke-linecap="round"
   />
 </svg>

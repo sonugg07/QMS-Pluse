@@ -67,7 +67,7 @@ export const SUPPORTED_WALLETS: readonly WalletBrandInfo[] = [
   {
     id: "browser",
     name: "Browser Wallet",
-    logo: "/logos/wallets/browser-wallet.png",
+    logo: "/logos/wallets/browser-wallet.svg",
     matchers: ["injected"],
     installUrl: "https://ethereum.org/en/wallets/find-wallet/",
     transportType: "injected",
