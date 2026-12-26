@@ -75,7 +75,7 @@ export default function HelpCenterPage() {
         id="app-how-it-works"
         compactHeader
         variant="light"
-        layout="split"
+        layout="tabs"
         defaultOpenId="pay"
         showFeatureFaqs
       />
@@ -84,7 +84,7 @@ export default function HelpCenterPage() {
         id="app-faq"
         compactHeader
         variant="light"
-        layout="split"
+        layout="compact-grid"
         showCategoryFilter
       />
     </div>

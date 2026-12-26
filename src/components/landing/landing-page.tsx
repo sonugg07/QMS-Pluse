@@ -752,26 +752,26 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* How It Works — Clean Split Layout Matching Light/Royal Blue Theme */}
-        <section className="px-4 pb-16 sm:px-6 lg:px-8">
+        {/* How It Works — Compact Horizontal Pill Selector + 1 Clean Card */}
+        <section className="px-4 pb-12 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl">
             <HowItWorksSection
               id="how-it-works"
               variant="light"
-              layout="split"
+              layout="tabs"
               defaultOpenId="pay"
               showFeatureFaqs
             />
           </div>
         </section>
 
-        {/* Frequently Asked Questions — Clean Split Accordion Layout */}
-        <section className="px-4 pb-16 sm:px-6 lg:px-8">
+        {/* Frequently Asked Questions — Compact 2-Column Accordion Grid */}
+        <section className="px-4 pb-14 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl">
             <FaqSection
               id="faq"
               variant="light"
-              layout="split"
+              layout="compact-grid"
               showCategoryFilter
             />
           </div>
