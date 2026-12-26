@@ -1,4 +1,11 @@
-export type NavIconKey = "overview" | "pay" | "intelligence" | "activity";
+export type NavIconKey =
+  | "overview"
+  | "pay"
+  | "strategy"
+  | "governance"
+  | "intelligence"
+  | "activity"
+  | "settings";
 
 export interface NavItem {
   readonly id: string;
@@ -15,7 +22,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     label: "Overview",
     shortLabel: "Overview",
     href: "/dashboard",
-    description: "Workspace summary and live QMS Testnet telemetry",
+    description: "Your QMS workspace at a glance.",
     icon: "overview",
   },
   {
@@ -23,15 +30,31 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     label: "QMS Pay",
     shortLabel: "Pay",
     href: "/pay",
-    description: "Send QMS, payment requests, QR links, and group splits",
+    description: "Send and receive QMS securely.",
     icon: "pay",
+  },
+  {
+    id: "strategy",
+    label: "Strategy Lab",
+    shortLabel: "Strategy",
+    href: "/strategy",
+    description: "Create and track QMS lock strategies.",
+    icon: "strategy",
+  },
+  {
+    id: "governance",
+    label: "Governance & Rewards",
+    shortLabel: "Govern",
+    href: "/governance",
+    description: "Vote on proposals and earn eligible rewards.",
+    icon: "governance",
   },
   {
     id: "intelligence",
     label: "Block Intelligence",
     shortLabel: "Network",
     href: "/intelligence",
-    description: "Blocks, rewards, finality, and difficulty analytics",
+    description: "Explore live QMS network activity.",
     icon: "intelligence",
   },
   {
@@ -39,7 +62,15 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     label: "Activity Center",
     shortLabel: "Activity",
     href: "/activity",
-    description: "Personal transactions, splits, and network events",
+    description: "Your complete on-chain activity history.",
     icon: "activity",
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    shortLabel: "Settings",
+    href: "/settings",
+    description: "Manage wallet and application preferences.",
+    icon: "settings",
   },
 ] as const;

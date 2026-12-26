@@ -35,10 +35,10 @@ export function MetricCard({
   return (
     <Card className={cn("flex flex-col justify-between", className)}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-xs font-medium uppercase tracking-wider text-[#475569]">
+        <CardTitle className="text-xs font-medium uppercase tracking-wider text-[#94A3B8]">
           {title}
         </CardTitle>
-        {icon ? <div className="text-[#0E57EB]">{icon}</div> : null}
+        {icon ? <div className="text-[#36C5D9]">{icon}</div> : null}
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -49,7 +49,7 @@ export function MetricCard({
         ) : (
           <>
             <div className="flex items-baseline gap-2">
-              <span className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#0B1120]">
+              <span className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#F1F5FC]">
                 {numericValue !== undefined ? (
                   <AnimatedNumber
                     value={numericValue}
@@ -62,7 +62,7 @@ export function MetricCard({
                 )}
               </span>
               {unit ? (
-                <span className="font-mono text-xs text-[#475569]">{unit}</span>
+                <span className="font-mono text-xs text-[#94A3B8]">{unit}</span>
               ) : null}
             </div>
             <div className="mt-3">

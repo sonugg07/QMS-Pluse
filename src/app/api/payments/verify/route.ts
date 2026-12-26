@@ -9,7 +9,17 @@ import { isValidTxHash } from "@/lib/validation";
 const verifyPaymentSchema = z.object({
   txHash: z.string().refine(isValidTxHash, "Invalid transaction hash."),
   category: z
-    .enum(["send", "receive", "payment_request", "group_split"])
+    .enum([
+      "send",
+      "receive",
+      "payment_request",
+      "group_split",
+      "private_invoice",
+      "strategy_deposit",
+      "strategy_withdraw",
+      "governance_vote",
+      "reward_claim",
+    ])
     .optional(),
   referenceId: z.string().max(120).optional(),
   note: z.string().max(240).optional(),
@@ -68,6 +78,7 @@ export async function POST(request: NextRequest) {
         ...onChain,
         valueWei: onChain.valueWei.toString(),
         blockNumber: onChain.blockNumber?.toString() ?? null,
+        finalizedBlockNumber: onChain.finalizedBlockNumber?.toString() ?? null,
         gasUsed: onChain.gasUsed?.toString() ?? null,
         effectiveGasPrice: onChain.effectiveGasPrice?.toString() ?? null,
       },

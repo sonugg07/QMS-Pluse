@@ -1,19 +1,20 @@
 # QMS Pulse
 
-A production Web3 application for the **QMS Testnet** (`Chain ID: 19480`), combining everyday native QMS payments, real-time block intelligence, Group Split bill settlement, and persistent activity tracking.
+A production Web3 application for the **QMS Testnet** (`Chain ID: 19480`), combining native QMS payments, client-side payment privacy (encrypted memos & private invoices), Strategy Lab vaults, Governance & Rewards, real-time Block Intelligence, and persistent activity tracking.
 
 ## Modules
 
-1. **QMS Pay (`/pay`)**
-   - **Send QMS**: Address and balance validation, estimated gas preview, MetaMask/Rabby wallet signing, receipt confirmation, and explorer links.
-   - **Receive QMS**: Dynamic QR code (`qrcode.react`) and shareable pre-filled payment request links.
-   - **Payment Links**: Persistent payment requests backed by Supabase/server verification with duplicate transaction protection.
-   - **Group Split**: Equal (exact wei conservation) and custom multi-participant bill splitting, participant tracking, remaining balance calculation, and on-chain `QmsGroupSplit` contract support.
-2. **Block Intelligence (`/intelligence`)**
-   - Live QMS Testnet head, finalized block height, finality lag, average block time, reward distribution (`miner`, `finalization_proof`, `finalization`, `burnt`), mining difficulty, and historical daily transaction charts from QMS Scan v2 API + QMS Testnet RPC.
-   - Honest reporting when optional PoUW problem/solution payloads are not exposed by public endpoints.
-3. **Activity Center (`/activity`)**
-   - Unified ledger combining verified personal payments, payment requests, Group Split settlements, explorer wallet history, and network events, plus an on-demand transaction receipt verifier.
+1. **Overview (`/dashboard`)**: Live QMS Testnet telemetry, wallet balance, on-chain throughput chart, quick QMS send, and live block feed.
+2. **QMS Pay (`/pay`)**
+   - **Send QMS**: Address and balance validation, estimated gas preview, MetaMask/Rabby wallet signing, optional off-chain AES-256-GCM encrypted memo, and on-chain finality status inspection.
+   - **Receive QMS**: Receiving wallet address, live balance, and explorer/faucet links.
+   - **Encrypted Memo**: Web Crypto AES-256-GCM (`PBKDF2-SHA256`) memo encryption & recipient decryption stored off-chain.
+   - **Private Invoices**: Encrypted invoice descriptions shared via `#key=` URL fragments, settled directly on-chain with duplicate transaction protection.
+3. **Strategy Lab (`/strategy`)**: Time-locked QMS strategies backed by `contracts/src/QmsStrategyVault.sol` with explicit on-chain deployment verification.
+4. **Governance & Rewards (`/governance`)**: Snapshot-checked community proposals and treasury-funded participation rewards backed by `contracts/src/QmsGovernanceRewards.sol`.
+5. **Block Intelligence (`/intelligence`)**: Live QMS Testnet head, finalized block height, finality lag, average block time, reward distribution, mining difficulty, and historical daily transaction charts.
+6. **Activity Center (`/activity`)**: Unified ledger of QMS payments, private invoices, strategy locks, governance votes/claims, and network events, plus an on-demand transaction receipt & finality verifier.
+7. **Settings (`/settings`)**: Wallet authentication status, backup HTTPS RPC configuration, and synced preferences.
 
 ## Tech Stack
 
@@ -56,13 +57,14 @@ cp .env.example .env.local
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY=` (public anon key)
 - `SUPABASE_SERVICE_ROLE_KEY=` (server-only secret; never exposed to client)
 - `QMS_SESSION_SECRET=` (random 32+ char secret for HMAC session cookies)
-- `NEXT_PUBLIC_GROUP_SPLIT_CONTRACT_ADDRESS=` (optional deployed `QmsGroupSplit` address)
+- `NEXT_PUBLIC_STRATEGY_CONTRACT_ADDRESS=` (optional deployed `QmsStrategyVault` address)
+- `NEXT_PUBLIC_GOVERNANCE_CONTRACT_ADDRESS=` (optional deployed `QmsGovernanceRewards` address)
 
 > Note: If Supabase environment variables are omitted during local development, QMS Pulse stores application metadata in `.data/qms-pulse.json` so you can still test persistence across page refreshes locally.
 
 ### 3. Apply Supabase Database Migration
 
-Run [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) in your Supabase SQL Editor or via `supabase db push` to create tables, constraints, indexes, and Row Level Security policies.
+Run [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) followed by [`supabase/migrations/002_pulse_upgrade.sql`](supabase/migrations/002_pulse_upgrade.sql) in your Supabase SQL Editor or via `supabase db push` to create tables, constraints, indexes, and Row Level Security policies while preserving historical data.
 
 ### 4. Run Development Server
 

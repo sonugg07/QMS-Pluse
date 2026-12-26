@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAccount } from "wagmi";
 import { PRIMARY_NAV_ITEMS } from "@/config/navigation";
 import { QMS_TESTNET } from "@/config/network";
@@ -13,45 +14,30 @@ import { NavIcon } from "./nav-icon";
 
 interface SidebarNavProps {
   onNavigate?: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   className?: string;
 }
 
 export function QmsBrandMark({
   compact = false,
-  inverted = false,
 }: {
   compact?: boolean;
   inverted?: boolean;
 }) {
   return (
     <div className="flex items-center gap-3">
-      <QmsLogoMark className="h-9 w-9 shadow-[0_6px_18px_-4px_rgba(14,87,235,0.45)]" />
+      <QmsLogoMark className="h-9 w-9 shadow-sm" />
       {!compact ? (
         <div className="min-w-0">
-          <p
-            className={cn(
-              "truncate text-sm font-bold tracking-wide",
-              inverted ? "text-white" : "text-[#0B1120]"
-            )}
-          >
+          <p className="truncate text-sm font-bold tracking-wide text-[#F1F5FC]">
             QMS{" "}
-            <span
-              className={cn(
-                inverted
-                  ? "text-cyan-200"
-                  : "bg-gradient-to-r from-[#0E57EB] to-[#7C3AED] bg-clip-text text-transparent"
-              )}
-            >
+            <span className="bg-gradient-to-r from-[#36C5D9] to-[#A78BFA] bg-clip-text text-transparent">
               PULSE
             </span>
           </p>
-          <p
-            className={cn(
-              "truncate text-[10px] font-medium uppercase tracking-widest",
-              inverted ? "text-blue-100" : "text-[#64748B]"
-            )}
-          >
-            Testnet Suite
+          <p className="truncate text-[10px] font-medium uppercase tracking-widest text-[#94A3B8]">
+            QMS Testnet
           </p>
         </div>
       ) : null}
@@ -59,7 +45,12 @@ export function QmsBrandMark({
   );
 }
 
-export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
+export function SidebarNav({
+  onNavigate,
+  collapsed = false,
+  onToggleCollapse,
+  className,
+}: SidebarNavProps) {
   const pathname = usePathname();
   const { head, rpcStatus } = useQmsPulse();
   const { isConnected } = useAccount();
@@ -68,18 +59,37 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
     <aside
       aria-label="Primary sidebar"
       className={cn(
-        "flex h-full w-64 flex-col border-r border-slate-200/90 bg-white",
+        "flex h-full flex-col border-r border-white/[0.07] bg-[#0B1120]/95 backdrop-blur-md transition-all duration-200",
+        collapsed ? "w-20" : "w-72",
         className
       )}
     >
-      <div className="flex h-16 shrink-0 items-center border-b border-slate-200/80 px-5">
-        <Link href="/" onClick={onNavigate} className="focus:outline-none">
-          <QmsBrandMark />
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-4">
+        <Link
+          href="/"
+          onClick={onNavigate}
+          className="min-w-0 focus:outline-none"
+        >
+          <QmsBrandMark compact={collapsed} />
         </Link>
+        {onToggleCollapse ? (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#101729] text-[#94A3B8] transition-colors hover:border-[#8665F7]/40 hover:text-[#F1F5FC] lg:flex"
+          >
+            {collapsed ? (
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+        ) : null}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3.5 py-5">
-        <nav className="space-y-2" aria-label="Main navigation">
+      <div className="flex-1 overflow-y-auto px-3 py-4">
+        <nav className="space-y-1.5" aria-label="Main navigation">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const isActive =
               item.href === "/"
@@ -91,32 +101,44 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
                 key={item.id}
                 href={item.href}
                 onClick={onNavigate}
+                title={collapsed ? `${item.label} — ${item.description}` : undefined}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "group flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-sm font-medium transition-all duration-150",
+                  "group flex items-start gap-3 rounded-xl border px-3 py-2.5 transition-all duration-150",
+                  collapsed && "justify-center px-2",
                   isActive
-                    ? "border border-blue-200 bg-blue-50/90 text-[#0B1120] shadow-xs"
-                    : "border border-transparent text-[#475569] hover:bg-slate-50 hover:text-[#0B1120]"
+                    ? "border-[#8665F7]/40 bg-gradient-to-r from-[#0E57EB]/20 via-[#15203B] to-[#8665F7]/15 text-[#F1F5FC] shadow-sm"
+                    : "border-transparent text-[#94A3B8] hover:border-white/[0.06] hover:bg-[#101729] hover:text-[#F1F5FC]"
                 )}
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    className={cn(
-                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all",
-                      isActive
-                        ? "bg-gradient-to-br from-[#0E57EB] to-[#7C3AED] text-white shadow-[0_6px_16px_-4px_rgba(14,87,235,0.65)]"
-                        : "bg-slate-100 text-[#64748B] group-hover:bg-blue-50 group-hover:text-[#0E57EB]"
-                    )}
-                  >
-                    <NavIcon icon={item.icon} className="h-4 w-4" />
-                  </span>
-                  <span className="truncate">{item.label}</span>
-                </div>
-                {isActive ? (
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full bg-[#0E57EB]"
-                  />
+                <span
+                  className={cn(
+                    "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+                    isActive
+                      ? "bg-gradient-to-br from-[#0E57EB] to-[#8665F7] text-white"
+                      : "bg-[#101729] text-[#94A3B8] group-hover:bg-[#151F35] group-hover:text-[#36C5D9]"
+                  )}
+                >
+                  <NavIcon icon={item.icon} className="h-4 w-4" />
+                </span>
+
+                {!collapsed ? (
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-medium leading-tight">
+                        {item.label}
+                      </span>
+                      {isActive ? (
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#36C5D9]"
+                        />
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-[#64748B] group-hover:text-[#94A3B8]">
+                      {item.description}
+                    </p>
+                  </div>
                 ) : null}
               </Link>
             );
@@ -124,33 +146,42 @@ export function SidebarNav({ onNavigate, className }: SidebarNavProps) {
         </nav>
       </div>
 
-      <div className="shrink-0 space-y-2.5 border-t border-slate-200/80 p-3.5">
-        <div className="rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2.5">
-          <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="shrink-0 space-y-2.5 border-t border-white/[0.07] p-3">
+        <div className="rounded-xl border border-white/[0.07] bg-[#101729] px-3 py-2.5">
+          <div
+            className={cn(
+              "flex items-center text-[11px]",
+              collapsed ? "justify-center" : "justify-between gap-2"
+            )}
+          >
             <div className="flex items-center gap-1.5">
               <span
                 className={cn(
                   "h-2 w-2 rounded-full",
                   rpcStatus === "connected"
-                    ? "bg-emerald-500"
+                    ? "bg-emerald-400"
                     : rpcStatus === "degraded"
-                      ? "bg-amber-500"
-                      : "bg-[#0E57EB]"
+                      ? "bg-amber-400"
+                      : "bg-[#36C5D9]"
                 )}
               />
-              <span className="font-semibold uppercase tracking-wider text-[#0B1120]">
-                {QMS_TESTNET.name}
-              </span>
+              {!collapsed ? (
+                <span className="font-semibold uppercase tracking-wider text-[#E7ECF5]">
+                  {QMS_TESTNET.name}
+                </span>
+              ) : null}
             </div>
-            <span className="font-mono text-[#475569]">
-              {head
-                ? `#${head.latestBlockNumber.toLocaleString("en-US")}`
-                : `#${QMS_TESTNET.chainId}`}
-            </span>
+            {!collapsed ? (
+              <span className="font-mono text-[#94A3B8]">
+                {head
+                  ? `#${head.latestBlockNumber.toLocaleString("en-US")}`
+                  : `#${QMS_TESTNET.chainId}`}
+              </span>
+            ) : null}
           </div>
         </div>
 
-        {!isConnected ? (
+        {!isConnected && !collapsed ? (
           <div className="[&>div]:w-full [&_button]:w-full [&_button]:justify-center">
             <WalletControls />
           </div>

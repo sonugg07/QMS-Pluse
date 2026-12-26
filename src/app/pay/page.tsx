@@ -2,37 +2,34 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Link2, QrCode, Send, Users } from "lucide-react";
+import { FileText, Lock, Send, Wallet } from "lucide-react";
 import { QMS_TESTNET } from "@/config/network";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SendQmsTab } from "@/components/pay/send-qms-tab";
 import { ReceiveQmsTab } from "@/components/pay/receive-qms-tab";
-import { PaymentLinksTab } from "@/components/pay/payment-links-tab";
-import { GroupSplitTab } from "@/components/pay/group-split-tab";
+import { EncryptedMemoTab } from "@/components/pay/encrypted-memo-tab";
+import { PrivateInvoicesTab } from "@/components/pay/private-invoices-tab";
 
-type PayTabValue = "send" | "receive" | "links" | "split";
+type PayTabValue = "send" | "receive" | "memo" | "invoices";
 
 function PayWorkspaceInner() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
-  const requestParam = searchParams.get("request") ?? undefined;
-  const splitParam = searchParams.get("split") ?? undefined;
+  const invoiceParam = searchParams.get("invoice") ?? undefined;
   const toParam = searchParams.get("to") ?? "";
   const amountParam = searchParams.get("amount") ?? "";
   const noteParam = searchParams.get("note") ?? "";
 
   const resolvedInitialTab: PayTabValue =
     tabParam === "receive" ||
-    tabParam === "links" ||
-    tabParam === "split" ||
+    tabParam === "memo" ||
+    tabParam === "invoices" ||
     tabParam === "send"
       ? tabParam
-      : requestParam
-        ? "links"
-        : splitParam
-          ? "split"
-          : "send";
+      : invoiceParam
+        ? "invoices"
+        : "send";
 
   const [activeTab, setActiveTab] = useState<PayTabValue>(resolvedInitialTab);
 
@@ -44,12 +41,12 @@ function PayWorkspaceInner() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+          <h2 className="text-lg font-semibold tracking-tight text-[#F1F5FC]">
             QMS Pay
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Native {QMS_TESTNET.nativeCurrency.symbol} transfers, QR payment
-            requests, shareable links, and Group Split bills.
+          <p className="text-sm text-[#94A3B8]">
+            Send and receive native {QMS_TESTNET.nativeCurrency.symbol}, attach
+            client-side encrypted memos, and manage private invoices.
           </p>
         </div>
         <Badge variant="cyan" className="w-fit font-mono text-[11px]">
@@ -68,16 +65,16 @@ function PayWorkspaceInner() {
             <span>Send QMS</span>
           </TabsTrigger>
           <TabsTrigger value="receive" className="gap-2">
-            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Receive</span>
           </TabsTrigger>
-          <TabsTrigger value="links" className="gap-2">
-            <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Payment Links</span>
+          <TabsTrigger value="memo" className="gap-2">
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Encrypted Memo</span>
           </TabsTrigger>
-          <TabsTrigger value="split" className="gap-2">
-            <Users className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Group Split</span>
+          <TabsTrigger value="invoices" className="gap-2">
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Private Invoices</span>
           </TabsTrigger>
         </TabsList>
 
@@ -93,12 +90,12 @@ function PayWorkspaceInner() {
           <ReceiveQmsTab />
         </TabsContent>
 
-        <TabsContent value="links">
-          <PaymentLinksTab selectedRequestId={requestParam} />
+        <TabsContent value="memo">
+          <EncryptedMemoTab />
         </TabsContent>
 
-        <TabsContent value="split">
-          <GroupSplitTab selectedSplitId={splitParam} />
+        <TabsContent value="invoices">
+          <PrivateInvoicesTab selectedInvoiceId={invoiceParam} />
         </TabsContent>
       </Tabs>
     </div>
@@ -109,7 +106,7 @@ export default function PayPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-white/[0.08] bg-[#101729] p-6 text-sm text-[#94A3B8]">
           Loading QMS Pay…
         </div>
       }

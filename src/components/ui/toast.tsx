@@ -67,20 +67,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-[#0B1120] shadow-xl backdrop-blur-md animate-qms-fade-in"
+            className="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-white/10 bg-[#151F35]/95 p-3.5 text-xs text-[#F1F5FC] shadow-xl backdrop-blur-md animate-qms-fade-in"
           >
             {t.variant === "success" ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
             ) : t.variant === "error" ? (
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
             ) : (
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0E57EB]" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#36C5D9]" />
             )}
 
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-[#0B1120]">{t.title}</p>
+              <p className="font-semibold text-[#F1F5FC]">{t.title}</p>
               {t.description ? (
-                <p className="mt-0.5 break-words text-[#475569]">
+                <p className="mt-0.5 break-words text-[#94A3B8]">
                   {t.description}
                 </p>
               ) : null}
@@ -90,7 +90,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Dismiss notification"
-              className="rounded p-0.5 text-[#64748B] transition-colors hover:text-[#0B1120]"
+              className="rounded p-0.5 text-[#94A3B8] transition-colors hover:text-[#F1F5FC]"
             >
               <X className="h-3.5 w-3.5" />
             </button>

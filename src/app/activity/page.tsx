@@ -16,8 +16,11 @@ import { getExplorerTxUrl } from "@/config/network";
 import type { ExplorerTxItem } from "@/lib/explorer";
 import { formatQms, formatRelativeTime } from "@/lib/format";
 import type {
+  GovernanceActivityRecord,
   GroupBillRecord,
   PaymentRequestRecord,
+  PrivateInvoiceRecord,
+  StrategyRecord,
   VerifiedTransactionRecord,
 } from "@/lib/persistence";
 import { isValidTxHash } from "@/lib/validation";
@@ -37,20 +40,30 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { useToast } from "@/components/ui/toast";
 
-type ActivityFilter = "all" | "payments" | "requests" | "splits" | "network";
+type ActivityFilter =
+  | "all"
+  | "payments"
+  | "invoices"
+  | "strategy"
+  | "governance"
+  | "network";
 
 const FILTER_LABELS: Record<ActivityFilter, string> = {
   all: "All Activity",
-  payments: "Personal Payments",
-  requests: "Payment Requests",
-  splits: "Group Splits",
+  payments: "QMS Payments",
+  invoices: "Private Invoices",
+  strategy: "Strategy Lab",
+  governance: "Governance & Rewards",
   network: "Network Events",
 };
 
 interface ActivityApiResponse {
   verifiedTransactions: VerifiedTransactionRecord[];
-  paymentRequests: PaymentRequestRecord[];
-  groupBills: GroupBillRecord[];
+  privateInvoices?: PrivateInvoiceRecord[];
+  strategyRecords?: StrategyRecord[];
+  governanceActivity?: GovernanceActivityRecord[];
+  legacyPaymentRequests?: PaymentRequestRecord[];
+  legacyGroupBills?: GroupBillRecord[];
   explorerAddressTransactions: ExplorerTxItem[];
   networkTransactions: ExplorerTxItem[];
   backend: "supabase" | "local-file";
@@ -65,7 +78,7 @@ interface UnifiedActivityRow {
   amountLabel: string;
   status: string;
   statusVariant: "success" | "warning" | "destructive" | "cyan" | "outline";
-  provenanceLabel: "On-Chain Verified" | "App Record";
+  provenanceLabel: "On-Chain Verified" | "Encrypted Invoice" | "Legacy Record";
   timestamp: string | null;
   txHash: string | null;
   internalHref: string | null;
@@ -82,6 +95,7 @@ function ActivityPageInner() {
   useEffect(() => {
     setQuery(initialQuery);
   }, [initialQuery]);
+
   const [data, setData] = useState<ActivityApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [verifyHashInput, setVerifyHashInput] = useState("");
@@ -122,20 +136,33 @@ function ActivityPageInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ txHash: verifyHashInput.trim(), category: "send" }),
       });
-      const json = (await res.json()) as { error?: string };
+      const json = (await res.json()) as {
+        error?: string;
+        onChain?: { finalityStatus?: string };
+      };
       if (!res.ok) {
         throw new Error(json.error || "Verification failed.");
       }
       setVerifyHashInput("");
-      const okMsg = "Transaction verified on QMS Testnet and recorded.";
+      const okMsg = `Transaction verified on QMS Testnet (${
+        json.onChain?.finalityStatus ?? "confirmed"
+      }).`;
       setVerifyFeedback(okMsg);
-      pushToast({ title: "Receipt verified", description: okMsg, variant: "success" });
+      pushToast({
+        title: "Receipt verified",
+        description: okMsg,
+        variant: "success",
+      });
       await loadActivity();
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Could not verify transaction.";
       setVerifyFeedback(msg);
-      pushToast({ title: "Verification failed", description: msg, variant: "error" });
+      pushToast({
+        title: "Verification failed",
+        description: msg,
+        variant: "error",
+      });
     } finally {
       setVerifying(false);
     }
@@ -148,15 +175,19 @@ function ActivityPageInner() {
 
     for (const tx of data.verifiedTransactions) {
       seenHashes.add(tx.tx_hash.toLowerCase());
+      const category: Exclude<ActivityFilter, "all"> =
+        tx.category === "private_invoice"
+          ? "invoices"
+          : tx.category === "strategy_deposit" || tx.category === "strategy_withdraw"
+            ? "strategy"
+            : tx.category === "governance_vote" || tx.category === "reward_claim"
+              ? "governance"
+              : "payments";
+
       list.push({
         id: `vtx-${tx.tx_hash}`,
-        category:
-          tx.category === "payment_request"
-            ? "requests"
-            : tx.category === "group_split"
-              ? "splits"
-              : "payments",
-        title: tx.note || "Verified QMS Transfer",
+        category,
+        title: tx.note || "Verified QMS Transaction",
         subtitle: `From ${truncateHex(tx.from_address)} → ${
           tx.to_address ? truncateHex(tx.to_address) : "Contract"
         }`,
@@ -175,6 +206,68 @@ function ActivityPageInner() {
       });
     }
 
+    for (const inv of data.privateInvoices ?? []) {
+      list.push({
+        id: `inv-${inv.id}`,
+        category: "invoices",
+        title: inv.public_summary || "Encrypted Private Invoice",
+        subtitle: `Recipient ${truncateHex(inv.recipient_address)}${
+          inv.payer_address ? ` · Payer ${truncateHex(inv.payer_address)}` : ""
+        }`,
+        amountLabel: `${formatQms(inv.amount_wei, 4)} QMS`,
+        status: inv.status,
+        statusVariant: inv.status === "paid" ? "success" : "warning",
+        provenanceLabel: inv.tx_hash ? "On-Chain Verified" : "Encrypted Invoice",
+        timestamp: inv.settled_at ?? inv.created_at,
+        txHash: inv.tx_hash,
+        internalHref: `/pay?tab=invoices&invoice=${inv.id}`,
+      });
+    }
+
+    for (const strat of data.strategyRecords ?? []) {
+      if (!seenHashes.has(strat.deposit_tx_hash.toLowerCase())) {
+        seenHashes.add(strat.deposit_tx_hash.toLowerCase());
+        list.push({
+          id: `strat-${strat.id}`,
+          category: "strategy",
+          title: strat.terms_summary,
+          subtitle: `Unlocks ${new Date(strat.unlock_at).toLocaleDateString("en-US")}`,
+          amountLabel: `${formatQms(strat.amount_wei, 4)} QMS`,
+          status: strat.status,
+          statusVariant: strat.status === "withdrawn" ? "success" : "cyan",
+          provenanceLabel: "On-Chain Verified",
+          timestamp: strat.withdrawn_at ?? strat.started_at,
+          txHash: strat.withdraw_tx_hash ?? strat.deposit_tx_hash,
+          internalHref: "/strategy",
+        });
+      }
+    }
+
+    for (const gov of data.governanceActivity ?? []) {
+      if (!seenHashes.has(gov.tx_hash.toLowerCase())) {
+        seenHashes.add(gov.tx_hash.toLowerCase());
+        list.push({
+          id: `gov-${gov.id}`,
+          category: "governance",
+          title:
+            gov.action_type === "vote"
+              ? `Governance Vote · Proposal #${gov.proposal_id ?? "—"}`
+              : "Participation Reward Claim",
+          subtitle: `Contract ${truncateHex(gov.contract_address)}`,
+          amountLabel:
+            gov.amount_wei !== "0"
+              ? `${formatQms(gov.amount_wei, 4)} QMS`
+              : "Vote",
+          status: "confirmed",
+          statusVariant: "success",
+          provenanceLabel: "On-Chain Verified",
+          timestamp: gov.created_at,
+          txHash: gov.tx_hash,
+          internalHref: "/governance",
+        });
+      }
+    }
+
     for (const tx of data.explorerAddressTransactions) {
       if (!tx.hash || seenHashes.has(tx.hash.toLowerCase())) continue;
       seenHashes.add(tx.hash.toLowerCase());
@@ -186,7 +279,7 @@ function ActivityPageInner() {
           tx.to ? truncateHex(tx.to) : "Contract Creation"
         }`,
         amountLabel: `${formatQms(tx.valueWei, 4)} QMS`,
-        status: tx.status ?? "confirmed",
+        status: tx.finality ?? tx.status ?? "confirmed",
         statusVariant: tx.status === "error" ? "destructive" : "success",
         provenanceLabel: "On-Chain Verified",
         timestamp: tx.timestamp,
@@ -195,47 +288,36 @@ function ActivityPageInner() {
       });
     }
 
-    for (const req of data.paymentRequests) {
+    // Preserve historical legacy records safely under All Activity (read-only)
+    for (const req of data.legacyPaymentRequests ?? []) {
       list.push({
-        id: `req-${req.id}`,
-        category: "requests",
-        title: req.description || "Payment Request",
-        subtitle: `Recipient ${truncateHex(req.recipient_address)} · Received ${formatQms(req.received_wei, 4)} QMS`,
+        id: `legacy-req-${req.id}`,
+        category: "payments",
+        title: req.description || "Historical Payment Record",
+        subtitle: `Recipient ${truncateHex(req.recipient_address)}`,
         amountLabel: `${formatQms(req.amount_wei, 4)} QMS`,
         status: req.status,
-        statusVariant:
-          req.status === "paid"
-            ? "success"
-            : req.status === "partial"
-              ? "warning"
-              : "cyan",
-        provenanceLabel: req.tx_hash ? "On-Chain Verified" : "App Record",
+        statusVariant: req.status === "paid" ? "success" : "outline",
+        provenanceLabel: "Legacy Record",
         timestamp: req.settled_at ?? req.created_at,
         txHash: req.tx_hash,
-        internalHref: `/pay?tab=links&request=${req.id}`,
+        internalHref: null,
       });
     }
 
-    for (const bill of data.groupBills) {
+    for (const bill of data.legacyGroupBills ?? []) {
       list.push({
-        id: `split-${bill.id}`,
-        category: "splits",
+        id: `legacy-bill-${bill.id}`,
+        category: "payments",
         title: bill.title,
-        subtitle: `${bill.participants.filter((p) => p.status === "paid").length}/${bill.participants.length} participants paid`,
+        subtitle: `Historical bill (${bill.participants.length} participants)`,
         amountLabel: `${formatQms(bill.total_amount_wei, 4)} QMS`,
         status: bill.status,
-        statusVariant:
-          bill.status === "settled"
-            ? "success"
-            : bill.status === "partial"
-              ? "warning"
-              : "cyan",
-        provenanceLabel: bill.creation_tx_hash
-          ? "On-Chain Verified"
-          : "App Record",
+        statusVariant: bill.status === "settled" ? "success" : "outline",
+        provenanceLabel: "Legacy Record",
         timestamp: bill.created_at,
         txHash: bill.creation_tx_hash,
-        internalHref: `/pay?tab=split&split=${bill.id}`,
+        internalHref: null,
       });
     }
 
@@ -279,12 +361,12 @@ function ActivityPageInner() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-[#0B1120]">
+          <h2 className="text-lg font-semibold tracking-tight text-[#F1F5FC]">
             Activity Center
           </h2>
-          <p className="text-sm text-[#475569]">
-            Unified ledger of personal QMS transfers, payment requests, Group
-            Splits, and recent network events.
+          <p className="text-sm text-[#94A3B8]">
+            Unified history of QMS payments, private invoices, strategy locks,
+            governance actions, and network events.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -312,8 +394,8 @@ function ActivityPageInner() {
         <CardHeader>
           <CardTitle className="text-sm">Verify Transaction Receipt</CardTitle>
           <CardDescription>
-            Check any QMS Testnet transaction hash against the live RPC and
-            persist its verified receipt.
+            Check any QMS Testnet transaction hash against the live RPC, inspect
+            finality status, and persist its verified receipt.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -403,19 +485,19 @@ function ActivityPageInner() {
               description={
                 query.trim()
                   ? `No records matching "${query.trim()}".`
-                  : "Connect your wallet and send QMS, create a payment request, or join a Group Split to track activity here."
+                  : "Connect your wallet to track QMS payments, private invoices, strategy locks, and governance actions."
               }
             />
           ) : (
-            <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/60">
+            <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#090E1B]/70">
               {filteredRows.map((row) => (
                 <div
                   key={row.id}
-                  className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-blue-50/40 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-[#151F35]/50 sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-[#0B1120]">
+                      <span className="text-sm font-medium text-[#F1F5FC]">
                         {row.title}
                       </span>
                       <Badge variant={row.statusVariant} className="text-[10px]">
@@ -425,13 +507,13 @@ function ActivityPageInner() {
                         {row.provenanceLabel}
                       </Badge>
                     </div>
-                    <p className="truncate font-mono text-xs text-[#475569]">
+                    <p className="truncate font-mono text-xs text-[#94A3B8]">
                       {row.subtitle} · {formatRelativeTime(row.timestamp)}
                     </p>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="font-mono text-xs font-semibold text-[#0B1120]">
+                    <span className="font-mono text-xs font-semibold text-[#F1F5FC]">
                       {row.amountLabel}
                     </span>
 
@@ -446,7 +528,7 @@ function ActivityPageInner() {
                         href={getExplorerTxUrl(row.txHash)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-xs text-[#0E57EB] hover:underline"
+                        className="inline-flex items-center gap-1 font-mono text-xs text-[#36C5D9] hover:underline"
                       >
                         <span>{truncateHex(row.txHash, 6, 4)}</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -467,7 +549,7 @@ export default function ActivityPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-[#475569]">
+        <div className="rounded-xl border border-white/[0.08] bg-[#101729] p-6 text-sm text-[#94A3B8]">
           Loading Activity Center…
         </div>
       }

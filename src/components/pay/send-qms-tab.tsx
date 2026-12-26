@@ -5,8 +5,11 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
+  KeyRound,
   Loader2,
+  Lock,
   Send,
+  ShieldCheck,
 } from "lucide-react";
 import { isAddress, parseEther, type Address } from "viem";
 import {
@@ -19,6 +22,7 @@ import {
 } from "wagmi";
 import { getExplorerTxUrl, QMS_TESTNET } from "@/config/network";
 import { formatQms } from "@/lib/format";
+import { encryptPrivateContent, generateShareSecret } from "@/lib/privacy-crypto";
 import { parseQmsAmountWei } from "@/lib/validation";
 import { truncateHex } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -56,11 +60,21 @@ export function SendQmsTab({
   const [recipient, setRecipient] = useState(initialTo);
   const [amount, setAmount] = useState(initialAmount);
   const [note, setNote] = useState(initialNote);
+
+  // Optional client-side encrypted memo attached off-chain to txHash
+  const [attachEncryptedMemo, setAttachEncryptedMemo] = useState(false);
+  const [memoPlaintext, setMemoPlaintext] = useState("");
+  const [memoSecret, setMemoSecret] = useState("");
+
   const [showPreview, setShowPreview] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [verifiedRecord, setVerifiedRecord] = useState<{
     txHash: string;
     blockNumber: number | null;
+    confirmations: number;
+    finalityStatus: "finalized" | "confirming" | "pending" | "reverted";
+    finalizedBlockNumber: string | null;
+    memoSaved: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -126,7 +140,40 @@ export function SendQmsTab({
   useEffect(() => {
     if (!txHash || !isConfirmed || !receipt) return;
     let active = true;
+
     async function persistVerifiedTx() {
+      let memoSaved = false;
+
+      if (
+        attachEncryptedMemo &&
+        memoPlaintext.trim() &&
+        memoSecret.trim().length >= 6 &&
+        address &&
+        parsedRecipient
+      ) {
+        try {
+          const envelope = await encryptPrivateContent({
+            plaintext: memoPlaintext,
+            secret: memoSecret,
+            senderAddress: address,
+            recipientAddress: parsedRecipient,
+          });
+          const memoRes = await fetch("/api/memos", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              senderAddress: address,
+              recipientAddress: parsedRecipient,
+              txHash,
+              ...envelope,
+            }),
+          });
+          memoSaved = memoRes.ok;
+        } catch {
+          memoSaved = false;
+        }
+      }
+
       try {
         const res = await fetch("/api/payments/verify", {
           method: "POST",
@@ -137,10 +184,21 @@ export function SendQmsTab({
             note: note.trim() || undefined,
           }),
         });
+        const json = (await res.json()) as {
+          onChain?: {
+            confirmations?: number;
+            finalityStatus?: "finalized" | "confirming" | "pending" | "reverted";
+            finalizedBlockNumber?: string | null;
+          };
+        };
         if (res.ok && active) {
           setVerifiedRecord({
             txHash: txHash!,
             blockNumber: Number(receipt!.blockNumber),
+            confirmations: json.onChain?.confirmations ?? 1,
+            finalityStatus: json.onChain?.finalityStatus ?? "confirming",
+            finalizedBlockNumber: json.onChain?.finalizedBlockNumber ?? null,
+            memoSaved,
           });
           void refetchBalance();
           pushToast({
@@ -153,11 +211,24 @@ export function SendQmsTab({
         // Non-blocking; tx itself is confirmed on-chain
       }
     }
+
     void persistVerifiedTx();
     return () => {
       active = false;
     };
-  }, [txHash, isConfirmed, receipt, note, refetchBalance, pushToast]);
+  }, [
+    txHash,
+    isConfirmed,
+    receipt,
+    note,
+    attachEncryptedMemo,
+    memoPlaintext,
+    memoSecret,
+    address,
+    parsedRecipient,
+    refetchBalance,
+    pushToast,
+  ]);
 
   function validateBeforePreview(): boolean {
     setFormError(null);
@@ -188,6 +259,16 @@ export function SendQmsTab({
       );
       return false;
     }
+    if (attachEncryptedMemo) {
+      if (!memoPlaintext.trim()) {
+        setFormError("Enter an encrypted memo message or turn off Encrypted Memo.");
+        return false;
+      }
+      if (memoSecret.trim().length < 6) {
+        setFormError("Memo encryption passphrase must be at least 6 characters.");
+        return false;
+      }
+    }
     return true;
   }
 
@@ -202,6 +283,7 @@ export function SendQmsTab({
 
   function handleConfirmSend() {
     if (!validateBeforePreview() || !parsedRecipient || !parsedValueWei) return;
+    // Public on-chain calldata intentionally remains empty; encrypted memo stays strictly off-chain
     sendTransaction({
       to: parsedRecipient,
       value: parsedValueWei,
@@ -217,7 +299,6 @@ export function SendQmsTab({
       setAmount("0");
       return;
     }
-    // Format cleanly up to 6 decimals to avoid dust/gas overrun
     const whole = spendable / 10n ** 18n;
     const frac = (spendable % 10n ** 18n) / 10n ** 12n;
     setAmount(
@@ -251,7 +332,7 @@ export function SendQmsTab({
           <div className="space-y-1.5">
             <label
               htmlFor="send-recipient"
-              className="text-xs font-medium text-foreground"
+              className="text-xs font-medium text-[#F1F5FC]"
             >
               Recipient Address
             </label>
@@ -266,7 +347,7 @@ export function SendQmsTab({
               className="font-mono text-xs"
             />
             {recipient.trim() && !isAddress(recipient.trim()) ? (
-              <p className="text-xs text-red-600">
+              <p className="text-xs text-red-300">
                 Enter a valid 42-character EVM address.
               </p>
             ) : null}
@@ -276,7 +357,7 @@ export function SendQmsTab({
             <div className="flex items-center justify-between">
               <label
                 htmlFor="send-amount"
-                className="text-xs font-medium text-foreground"
+                className="text-xs font-medium text-[#F1F5FC]"
               >
                 Amount (QMS)
               </label>
@@ -284,7 +365,7 @@ export function SendQmsTab({
                 <button
                   type="button"
                   onClick={handleSetMax}
-                  className="font-mono text-[11px] text-accent hover:underline"
+                  className="font-mono text-[11px] text-[#36C5D9] hover:underline"
                 >
                   Use Max
                 </button>
@@ -302,16 +383,16 @@ export function SendQmsTab({
               className="font-mono text-sm"
             />
             {amountValidationError ? (
-              <p className="text-xs text-red-600">{amountValidationError}</p>
+              <p className="text-xs text-red-300">{amountValidationError}</p>
             ) : null}
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="send-note"
-              className="text-xs font-medium text-foreground"
+              className="text-xs font-medium text-[#F1F5FC]"
             >
-              Reference Note (optional, stored off-chain with verified tx)
+              Local Activity Label (optional)
             </label>
             <Input
               id="send-note"
@@ -323,10 +404,80 @@ export function SendQmsTab({
             />
           </div>
 
+          {/* Optional Off-Chain AES-256-GCM Encrypted Memo */}
+          <div className="rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Lock className="h-4 w-4 text-[#36C5D9]" aria-hidden="true" />
+                <div>
+                  <p className="text-xs font-semibold text-[#F1F5FC]">
+                    Attach Encrypted Payment Memo
+                  </p>
+                  <p className="text-[11px] text-[#94A3B8]">
+                    Encrypted locally with AES-256-GCM. Never stored on-chain.
+                  </p>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={attachEncryptedMemo}
+                onChange={(e) => setAttachEncryptedMemo(e.target.checked)}
+                aria-label="Attach Encrypted Payment Memo"
+                className="h-4 w-4 accent-[#8665F7]"
+              />
+            </div>
+
+            {attachEncryptedMemo ? (
+              <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="send-encrypted-memo"
+                    className="text-xs font-medium text-[#CBD5E1]"
+                  >
+                    Private Memo Message
+                  </label>
+                  <Input
+                    id="send-encrypted-memo"
+                    maxLength={500}
+                    value={memoPlaintext}
+                    onChange={(e) => setMemoPlaintext(e.target.value)}
+                    placeholder="Confidential payment note for recipient only…"
+                    className="text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="send-memo-secret"
+                      className="text-xs font-medium text-[#CBD5E1]"
+                    >
+                      Shared Decryption Passphrase
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setMemoSecret(generateShareSecret())}
+                      className="inline-flex items-center gap-1 text-[11px] text-[#36C5D9] hover:underline"
+                    >
+                      <KeyRound className="h-3 w-3" aria-hidden="true" />
+                      <span>Generate Key</span>
+                    </button>
+                  </div>
+                  <Input
+                    id="send-memo-secret"
+                    value={memoSecret}
+                    onChange={(e) => setMemoSecret(e.target.value)}
+                    placeholder="Share privately with recipient (min 6 chars)"
+                    className="font-mono text-xs"
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
+
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+              className="flex items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{formError}</span>
@@ -342,9 +493,9 @@ export function SendQmsTab({
         </form>
 
         {showPreview && parsedRecipient && parsedValueWei ? (
-          <div className="space-y-4 rounded-lg border border-border bg-background/70 p-4">
+          <div className="space-y-4 rounded-xl border border-white/[0.1] bg-[#090E1B]/80 p-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-foreground">
+              <h4 className="text-sm font-semibold text-[#F1F5FC]">
                 Transaction Preview
               </h4>
               <Badge variant="cyan" className="font-mono text-[11px]">
@@ -354,29 +505,37 @@ export function SendQmsTab({
 
             <dl className="space-y-2 text-xs">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">From</dt>
-                <dd className="font-mono text-foreground">
+                <dt className="text-[#94A3B8]">From</dt>
+                <dd className="font-mono text-[#F1F5FC]">
                   {address ? truncateHex(address) : "—"}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">To</dt>
-                <dd className="font-mono text-foreground">
+                <dt className="text-[#94A3B8]">To</dt>
+                <dd className="font-mono text-[#F1F5FC]">
                   {truncateHex(parsedRecipient)}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Amount</dt>
-                <dd className="font-mono font-semibold text-foreground">
+                <dt className="text-[#94A3B8]">Amount</dt>
+                <dd className="font-mono font-semibold text-[#F1F5FC]">
                   {formatQms(parseEther(amount.trim()), 6)} QMS
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Estimated Network Fee</dt>
-                <dd className="font-mono text-muted-foreground">
+                <dt className="text-[#94A3B8]">Estimated Network Fee</dt>
+                <dd className="font-mono text-[#94A3B8]">
                   ~{formatQms(estimatedFeeWei, 8)} QMS
                 </dd>
               </div>
+              {attachEncryptedMemo ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#94A3B8]">Privacy Memo</dt>
+                  <dd className="font-mono text-[#36C5D9]">
+                    Off-chain AES-256-GCM
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
             <div className="flex flex-wrap gap-2">
@@ -423,7 +582,7 @@ export function SendQmsTab({
         {sendError || isReceiptError ? (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+            className="flex items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
@@ -435,35 +594,76 @@ export function SendQmsTab({
         ) : null}
 
         {txHash ? (
-          <div className="rounded-lg border border-border bg-background/80 p-4 text-xs">
+          <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#101729] p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium text-[#F1F5FC]">
+                Transaction Status &amp; Finality
+              </span>
               <div className="flex items-center gap-2">
                 {isConfirmed ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  <Badge variant="success">Confirmed</Badge>
+                ) : isConfirming ? (
+                  <Badge variant="warning">Pending</Badge>
                 ) : (
-                  <Loader2 className="h-4 w-4 animate-spin text-accent" />
+                  <Badge variant="cyan">Submitted</Badge>
                 )}
-                <span className="font-medium text-foreground">
-                  {isConfirmed
-                    ? `Confirmed on ${QMS_TESTNET.name}${
-                        verifiedRecord?.blockNumber
-                          ? ` (Block #${verifiedRecord.blockNumber.toLocaleString("en-US")})`
-                          : ""
-                      }`
-                    : "Pending on-chain confirmation…"}
-                </span>
+                {verifiedRecord ? (
+                  <Badge
+                    variant={
+                      verifiedRecord.finalityStatus === "finalized"
+                        ? "success"
+                        : "cyan"
+                    }
+                  >
+                    {verifiedRecord.finalityStatus === "finalized"
+                      ? "Finalized on QMS"
+                      : "Confirming Finality"}
+                  </Badge>
+                ) : null}
               </div>
+            </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[#94A3B8]">
+                Hash: {truncateHex(txHash, 10, 8)}
+              </span>
               <a
                 href={getExplorerTxUrl(txHash)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-accent hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-[#36C5D9] hover:underline"
               >
-                <span>{truncateHex(txHash, 10, 8)}</span>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <span>View on QMS Scan</span>
+                <ExternalLink className="h-3 w-3" />
               </a>
             </div>
+
+            {verifiedRecord ? (
+              <div className="space-y-1 border-t border-white/[0.06] pt-2 text-[11px] text-[#94A3B8]">
+                <div className="flex items-center gap-1.5 text-[#CBD5E1]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#36C5D9]" />
+                  <span>
+                    Block #{verifiedRecord.blockNumber?.toLocaleString("en-US")}{" "}
+                    · {verifiedRecord.confirmations} confirmation(s)
+                    {verifiedRecord.finalizedBlockNumber
+                      ? ` · Finalized head #${Number(
+                          verifiedRecord.finalizedBlockNumber
+                        ).toLocaleString("en-US")}`
+                      : ""}
+                  </span>
+                </div>
+                {verifiedRecord.memoSaved ? (
+                  <p className="text-emerald-300">
+                    Encrypted memo saved off-chain for recipient decryption.
+                  </p>
+                ) : null}
+                <p>
+                  Note: Finality status reflects QMS Testnet RPC block
+                  inclusion; standard EVM wallet signatures use ECDSA and are
+                  not labeled as quantum-proof verification.
+                </p>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </CardContent>

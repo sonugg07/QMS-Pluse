@@ -167,10 +167,10 @@ export default function IntelligencePage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-[#0B1120]">
+          <h2 className="text-lg font-semibold tracking-tight text-[#F1F5FC]">
             Block Intelligence
           </h2>
-          <p className="text-sm text-[#475569]">
+          <p className="text-sm text-[#94A3B8]">
             Live {QMS_TESTNET.name} telemetry, rewards, difficulty history,
             finality analytics, and consensus details.
           </p>
@@ -199,7 +199,7 @@ export default function IntelligencePage() {
       {errorMsg || data?.rpcError || data?.explorerError ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
+          className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMsg || data?.rpcError || data?.explorerError}</span>
@@ -402,30 +402,30 @@ export default function IntelligencePage() {
               </p>
             ) : (
               <>
-                <dl className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs">
+                <dl className="space-y-2 rounded-xl border border-white/[0.08] bg-[#090E1B]/65 p-3 text-xs">
                   <div className="flex justify-between gap-2">
-                    <dt className="text-[#475569]">Validator / Miner</dt>
-                    <dd className="font-mono text-[#0B1120]">
+                    <dt className="text-[#94A3B8]">Validator / Miner</dt>
+                    <dd className="font-mono text-[#F1F5FC]">
                       {latestBlock.minerAddress
                         ? truncateHex(latestBlock.minerAddress)
                         : "—"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-[#475569]">Nonce</dt>
-                    <dd className="font-mono text-[#0B1120]">
+                    <dt className="text-[#94A3B8]">Nonce</dt>
+                    <dd className="font-mono text-[#F1F5FC]">
                       {latestBlock.nonce ?? "—"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-[#475569]">Difficulty</dt>
-                    <dd className="font-mono text-[#0B1120]">
+                    <dt className="text-[#94A3B8]">Difficulty</dt>
+                    <dd className="font-mono text-[#F1F5FC]">
                       {latestBlock.difficulty ?? "—"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-[#475569]">Gas Used</dt>
-                    <dd className="font-mono text-[#0B1120]">
+                    <dt className="text-[#94A3B8]">Gas Used</dt>
+                    <dd className="font-mono text-[#F1F5FC]">
                       {latestBlock.gasUsedPct !== null
                         ? `${latestBlock.gasUsedPct.toFixed(1)}%`
                         : "—"}
@@ -434,20 +434,20 @@ export default function IntelligencePage() {
                 </dl>
 
                 <div className="space-y-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
                     Reward Distribution
                   </h4>
                   {latestBlock.rewardBreakdown ? (
-                    <dl className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs">
+                    <dl className="space-y-1.5 rounded-xl border border-white/[0.08] bg-[#090E1B]/65 p-3 text-xs">
                       <div className="flex justify-between">
-                        <dt className="text-[#475569]">Miner Reward</dt>
-                        <dd className="font-mono text-[#0B1120]">
+                        <dt className="text-[#94A3B8]">Miner Reward</dt>
+                        <dd className="font-mono text-[#F1F5FC]">
                           {formatQms(latestBlock.rewardBreakdown.miner, 4)} QMS
                         </dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-[#475569]">Finalization Proof</dt>
-                        <dd className="font-mono text-[#0B1120]">
+                        <dt className="text-[#94A3B8]">Finalization Proof</dt>
+                        <dd className="font-mono text-[#F1F5FC]">
                           {formatQms(
                             latestBlock.rewardBreakdown.finalizationProof,
                             4
@@ -456,8 +456,8 @@ export default function IntelligencePage() {
                         </dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-[#475569]">Finalization</dt>
-                        <dd className="font-mono text-[#0B1120]">
+                        <dt className="text-[#94A3B8]">Finalization</dt>
+                        <dd className="font-mono text-[#F1F5FC]">
                           {formatQms(
                             latestBlock.rewardBreakdown.finalization,
                             4
@@ -466,24 +466,24 @@ export default function IntelligencePage() {
                         </dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-[#475569]">Burnt Share</dt>
-                        <dd className="font-mono text-[#0B1120]">
+                        <dt className="text-[#94A3B8]">Burnt Share</dt>
+                        <dd className="font-mono text-[#F1F5FC]">
                           {formatQms(latestBlock.rewardBreakdown.burnt, 4)} QMS
                         </dd>
                       </div>
                     </dl>
                   ) : (
-                    <p className="text-xs text-[#475569]">
+                    <p className="text-xs text-[#94A3B8]">
                       Reward breakdown not reported for this block.
                     </p>
                   )}
                 </div>
 
-                <div className="space-y-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3">
-                  <h4 className="text-xs font-semibold text-[#0B1120]">
+                <div className="space-y-1.5 rounded-xl border border-dashed border-white/[0.12] bg-[#090E1B]/45 p-3">
+                  <h4 className="text-xs font-semibold text-[#F1F5FC]">
                     Useful-Work Problem &amp; Winning Solution
                   </h4>
-                  <p className="text-xs leading-relaxed text-[#475569]">
+                  <p className="text-xs leading-relaxed text-[#94A3B8]">
                     Public QMS Testnet RPC (<code>eth_*</code>) and QMS Scan v2
                     APIs expose block difficulty, nonce, miner, and
                     finalization-proof rewards shown above, but do not publish

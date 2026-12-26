@@ -39,6 +39,8 @@ export interface VerifiedTransactionResult {
   to: Address | null;
   valueWei: bigint;
   blockNumber: bigint | null;
+  finalizedBlockNumber: bigint | null;
+  finalityStatus: "finalized" | "confirming" | "pending" | "reverted";
   confirmations: number;
   gasUsed: bigint | null;
   effectiveGasPrice: bigint | null;
@@ -251,6 +253,8 @@ export async function verifyTransactionOnChain(
         to: tx.to,
         valueWei: tx.value,
         blockNumber: null,
+        finalizedBlockNumber: null,
+        finalityStatus: "pending" as const,
         confirmations: 0,
         gasUsed: null,
         effectiveGasPrice: null,
@@ -258,15 +262,24 @@ export async function verifyTransactionOnChain(
       };
     }
 
-    const [headBlock, txBlock] = await Promise.all([
+    const [headBlock, txBlock, finalizedBlock] = await Promise.all([
       client.getBlockNumber(),
       client.getBlock({ blockNumber: receipt.blockNumber }).catch(() => null),
+      client.getBlock({ blockTag: "finalized" }).catch(() => null),
     ]);
 
     const confirmations =
       headBlock >= receipt.blockNumber
         ? Number(headBlock - receipt.blockNumber + 1n)
         : 1;
+
+    const finalizedNum = finalizedBlock?.number ?? null;
+    const finalityStatus: "finalized" | "confirming" | "reverted" =
+      receipt.status !== "success"
+        ? "reverted"
+        : finalizedNum !== null && receipt.blockNumber <= finalizedNum
+          ? "finalized"
+          : "confirming";
 
     return {
       hash: txHash,
@@ -275,6 +288,8 @@ export async function verifyTransactionOnChain(
       to: tx.to,
       valueWei: tx.value,
       blockNumber: receipt.blockNumber,
+      finalizedBlockNumber: finalizedNum,
+      finalityStatus,
       confirmations,
       gasUsed: receipt.gasUsed,
       effectiveGasPrice: receipt.effectiveGasPrice ?? null,
@@ -283,4 +298,26 @@ export async function verifyTransactionOnChain(
   }, backupRpcOverride);
 
   return data;
+}
+
+/**
+ * Checks whether a contract address has non-empty deployed bytecode on QMS Testnet (19480).
+ */
+export async function checkContractDeployed(
+  contractAddress: Address,
+  backupRpcOverride?: string | null
+): Promise<boolean> {
+  try {
+    const { data } = await executeWithRpcFailover(async (client) => {
+      const chainId = await client.getChainId();
+      if (chainId !== QMS_TESTNET.chainId) {
+        return false;
+      }
+      const code = await client.getCode({ address: contractAddress });
+      return Boolean(code && code !== "0x");
+    }, backupRpcOverride);
+    return data;
+  } catch {
+    return false;
+  }
 }

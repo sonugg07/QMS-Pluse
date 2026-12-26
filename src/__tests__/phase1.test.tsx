@@ -14,8 +14,11 @@ import { SidebarNav } from "@/components/layout/sidebar-nav";
 import HomePage from "@/app/page";
 import DashboardOverviewPage from "@/app/dashboard/page";
 import PayPage from "@/app/pay/page";
+import StrategyLabPage from "@/app/strategy/page";
+import GovernanceRewardsPage from "@/app/governance/page";
 import IntelligencePage from "@/app/intelligence/page";
 import ActivityPage from "@/app/activity/page";
+import SettingsPage from "@/app/settings/page";
 
 vi.mock("wagmi", () => ({
   useAccount: () => ({
@@ -52,7 +55,12 @@ vi.mock("wagmi", () => ({
     error: null,
   }),
   usePublicClient: () => undefined,
-  useWriteContract: () => ({ writeContractAsync: vi.fn() }),
+  useWriteContract: () => ({
+    data: undefined,
+    isPending: false,
+    error: null,
+    writeContractAsync: vi.fn(),
+  }),
   useSignMessage: () => ({ signMessageAsync: vi.fn() }),
 }));
 
@@ -129,35 +137,61 @@ describe("QMS Testnet configuration and official resources", () => {
   });
 });
 
-describe("Navigation, Footer, Overview, Pay, Intelligence, and Activity UI", () => {
+describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
   beforeEach(() => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(
-      async () =>
-        new Response(
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/api/strategy") || url.includes("/api/governance")) {
+        return new Response(
           JSON.stringify({
-            verifiedTransactions: [],
-            paymentRequests: [],
-            groupBills: [],
-            explorerAddressTransactions: [],
-            networkTransactions: [],
-            blocks: [],
-            dailyTransactions: [],
-            backend: "local-file",
-            fetchedAt: new Date().toISOString(),
+            contractAddress: null,
+            contractDeployed: false,
+            records: [],
+            history: [],
           }),
           { status: 200, headers: { "content-type": "application/json" } }
-        )
-    );
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          verifiedTransactions: [],
+          privateInvoices: [],
+          strategyRecords: [],
+          governanceActivity: [],
+          explorerAddressTransactions: [],
+          networkTransactions: [],
+          blocks: [],
+          dailyTransactions: [],
+          backend: "local-file",
+          fetchedAt: new Date().toISOString(),
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    });
   });
 
-  it("renders AppShell navigation, official resources, footer disclaimer, and mobile menu", () => {
+  it("exposes exact 7-item navigation structure with one-line descriptions", () => {
     expect(PRIMARY_NAV_ITEMS.map((i) => i.href)).toEqual([
       "/dashboard",
       "/pay",
+      "/strategy",
+      "/governance",
       "/intelligence",
       "/activity",
+      "/settings",
     ]);
+    expect(PRIMARY_NAV_ITEMS.map((i) => i.label)).toEqual([
+      "Overview",
+      "QMS Pay",
+      "Strategy Lab",
+      "Governance & Rewards",
+      "Block Intelligence",
+      "Activity Center",
+      "Settings",
+    ]);
+  });
 
+  it("renders AppShell navigation, official resources, footer disclaimer, and mobile menu", () => {
     render(
       <AppShell>
         <div>Shell Content</div>
@@ -165,18 +199,15 @@ describe("Navigation, Footer, Overview, Pay, Intelligence, and Activity UI", () 
     );
 
     expect(screen.getByText("Shell Content")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Connect Wallet/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Connect Wallet/i })
+    ).toBeInTheDocument();
     expect(screen.getByText(/WS Live/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Official QMS Resources/i).length).toBeGreaterThan(0);
     expect(
       screen.getByText(/not an official QMS product or endorsed by QMS/i)
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/may be reset by network operators/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/Source Repository on GitHub/i)
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Group Split/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Payment Links/i)).not.toBeInTheDocument();
 
     for (const resource of QMS_OFFICIAL_RESOURCES) {
       const links = screen.getAllByRole("link", {
@@ -188,56 +219,50 @@ describe("Navigation, Footer, Overview, Pay, Intelligence, and Activity UI", () 
     }
 
     fireEvent.click(screen.getByRole("button", { name: /Connect Wallet/i }));
-    expect(
-      screen.getByText(/Connect to QMS Pulse/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Works With EVM Wallets/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Connect to QMS Pulse/i)).toBeInTheDocument();
+    expect(screen.getByText(/Works With EVM Wallets/i)).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: /Close connect wallet modal/i })
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Open navigation menu/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Open navigation menu/i })
+    );
     expect(
       screen.getByRole("button", { name: /Close navigation menu/i })
     ).toBeInTheDocument();
   });
 
-  it("keeps Official QMS Resources out of the inside workspace SidebarNav", () => {
+  it("renders SidebarNav with 7 items and keeps Official QMS Resources out", () => {
     render(<SidebarNav />);
-    expect(screen.getByText("Overview")).toBeInTheDocument();
-    expect(screen.getByText("QMS Pay")).toBeInTheDocument();
-    expect(screen.getByText("Block Intelligence")).toBeInTheDocument();
-    expect(screen.getByText("Activity Center")).toBeInTheDocument();
+    for (const item of PRIMARY_NAV_ITEMS) {
+      expect(screen.getByText(item.label)).toBeInTheDocument();
+      expect(screen.getByText(item.description)).toBeInTheDocument();
+    }
     expect(
       screen.queryByText(/Official QMS Resources/i)
     ).not.toBeInTheDocument();
   });
 
-  it("renders Landing Home matching the video-inspired hero, bento, 3-tab showcase, and CTA", async () => {
+  it("renders focused Landing Page without Group Split or QR Payment Links", async () => {
     render(<HomePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      /The future of QMS payments is here/i
+      /One Pulse\. Everything QMS\./i
     );
-    expect(screen.getByText(/Next-gen QMS payments/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Evolving beyond traditional systems/i)
+      screen.getByText(
+        /Pay, build strategies, participate in governance, and explore the QMS network/i
+      )
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Our Solution streamlines QMS transactions/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Unlock the future of QMS payments/i)
-    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Launch App/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Explore Network/i)).toBeInTheDocument();
+    expect(screen.getByText(/Block Intelligence Preview/i)).toBeInTheDocument();
     expect(screen.getAllByText("#147,400").length).toBeGreaterThan(0);
-
-    // Switch interactive showcase tab
-    fireEvent.click(screen.getByRole("button", { name: /Show Payment Links & QR/i }));
-    expect(screen.getByText(/QMS Links & QR/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Group Split/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/QR Payment/i)).not.toBeInTheDocument();
   });
 
-  it("renders Dashboard Overview with holdings card, live tiles, and RPC block height", async () => {
+  it("renders Dashboard Overview with live QMS metrics", async () => {
     render(<DashboardOverviewPage />);
     expect(screen.getByText("Welcome to QMS Pulse")).toBeInTheDocument();
     expect(screen.getByText("Real QMS Testnet Balance")).toBeInTheDocument();
@@ -249,8 +274,11 @@ describe("Navigation, Footer, Overview, Pay, Intelligence, and Activity UI", () 
     expect(await screen.findByText("Live Block Feed")).toBeInTheDocument();
   });
 
-  it("validates Send QMS form and switches QMS Pay tabs cleanly", () => {
+  it("renders upgraded QMS Pay tabs without Group Split or Payment Links", () => {
     render(<PayPage />);
+
+    expect(screen.queryByRole("tab", { name: /Group Split/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Payment Links/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Review Transfer/i }));
     expect(
@@ -264,13 +292,34 @@ describe("Navigation, Footer, Overview, Pay, Intelligence, and Activity UI", () 
       screen.getByText(/Connect your wallet to receive QMS/i)
     ).toBeInTheDocument();
 
-    const splitTab = screen.getByRole("tab", { name: /Group Split/i });
-    fireEvent.mouseDown(splitTab);
-    fireEvent.click(splitTab);
-    expect(screen.getByText(/Create Group Split/i)).toBeInTheDocument();
+    const memoTab = screen.getByRole("tab", { name: /Encrypted Memo/i });
+    fireEvent.mouseDown(memoTab);
+    fireEvent.click(memoTab);
+    expect(
+      screen.getByText(/Encryption & Key Management/i)
+    ).toBeInTheDocument();
+
+    const invoiceTab = screen.getByRole("tab", { name: /Private Invoices/i });
+    fireEvent.mouseDown(invoiceTab);
+    fireEvent.click(invoiceTab);
+    expect(
+      screen.getByRole("button", { name: /Create Private Invoice/i })
+    ).toBeInTheDocument();
   });
 
-  it("renders Block Intelligence charts and Activity Center filter controls", async () => {
+  it("renders Strategy Lab and Governance & Rewards with honest not-deployed boundary", async () => {
+    render(<StrategyLabPage />);
+    expect(
+      await screen.findByText(/Strategy Vault Contract Not Deployed/i)
+    ).toBeInTheDocument();
+
+    render(<GovernanceRewardsPage />);
+    expect(
+      await screen.findByText(/Governance & Rewards Contract Not Deployed/i)
+    ).toBeInTheDocument();
+  });
+
+  it("renders Block Intelligence, Activity Center, and Settings", async () => {
     render(<IntelligencePage />);
     expect(await screen.findByText("Difficulty History")).toBeInTheDocument();
     expect(screen.getByText("Latest Blocks")).toBeInTheDocument();
@@ -280,6 +329,11 @@ describe("Navigation, Footer, Overview, Pay, Intelligence, and Activity UI", () 
     fireEvent.change(input, { target: { value: "0xdeadbeef" } });
     expect(
       await screen.findByText(/No records matching "0xdeadbeef"/i)
+    ).toBeInTheDocument();
+
+    render(<SettingsPage />);
+    expect(
+      screen.getByText(/Application & RPC Preferences/i)
     ).toBeInTheDocument();
   });
 });

@@ -1,11 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
-import { Check, Copy, QrCode, Share2 } from "lucide-react";
-import { useAccount } from "wagmi";
-import { QMS_TESTNET } from "@/config/network";
-import { parseQmsAmountWei } from "@/lib/validation";
+import { useState } from "react";
+import { Check, Copy, Droplets, ExternalLink, Wallet } from "lucide-react";
+import { useAccount, useBalance } from "wagmi";
+import { getExplorerAddressUrl, QMS_TESTNET } from "@/config/network";
+import { formatQms } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,68 +19,25 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { useToast } from "@/components/ui/toast";
 
 export function ReceiveQmsTab() {
-  const { address, isConnected } = useAccount();
+  const { address, chainId, isConnected } = useAccount();
+  const { data: balance } = useBalance({
+    address,
+    chainId: QMS_TESTNET.chainId,
+    query: { enabled: Boolean(address && chainId === QMS_TESTNET.chainId) },
+  });
   const { pushToast } = useToast();
-  const [amount, setAmount] = useState("");
-  const [description, setDescription] = useState("");
-  const [copiedMode, setCopiedMode] = useState<"address" | "link" | null>(null);
-  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  const amountError = useMemo(() => {
-    if (!amount.trim()) return null;
-    try {
-      parseQmsAmountWei(amount);
-      return null;
-    } catch (err) {
-      return err instanceof Error ? err.message : "Invalid amount.";
-    }
-  }, [amount]);
-
-  const paymentUrl = useMemo(() => {
-    if (!address) return "";
-    const origin =
-      typeof window !== "undefined"
-        ? window.location.origin
-        : "https://qmspulse.app";
-    const url = new URL("/pay", origin);
-    url.searchParams.set("tab", "send");
-    url.searchParams.set("to", address);
-    if (amount.trim() && !amountError) {
-      url.searchParams.set("amount", amount.trim());
-    }
-    if (description.trim()) {
-      url.searchParams.set("note", description.trim());
-    }
-    return url.toString();
-  }, [address, amount, amountError, description]);
-
-  async function copyText(text: string, mode: "address" | "link") {
-    await navigator.clipboard.writeText(text);
-    setCopiedMode(mode);
+  async function handleCopyAddress() {
+    if (!address) return;
+    await navigator.clipboard.writeText(address);
+    setCopied(true);
     pushToast({
-      title: mode === "address" ? "Address copied" : "Payment link copied",
+      title: "Address copied",
+      description: "Your QMS Testnet wallet address is in the clipboard.",
       variant: "info",
     });
-    setTimeout(() => setCopiedMode(null), 1800);
-  }
-
-  async function handleShare() {
-    if (!paymentUrl) return;
-    setShareFeedback(null);
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-      try {
-        await navigator.share({
-          title: `QMS Payment Request${amount ? ` (${amount} QMS)` : ""}`,
-          text: description || "Send QMS on QMS Testnet",
-          url: paymentUrl,
-        });
-        return;
-      } catch {
-        // Fall through to clipboard copy if user dismissed native share
-      }
-    }
-    await copyText(paymentUrl, "link");
-    setShareFeedback("Payment link copied to clipboard.");
+    setTimeout(() => setCopied(false), 1800);
   }
 
   return (
@@ -91,8 +47,8 @@ export function ReceiveQmsTab() {
           <div>
             <CardTitle>Receive QMS</CardTitle>
             <CardDescription>
-              Share your {QMS_TESTNET.name} wallet QR code or pre-filled payment
-              request link.
+              Use your connected {QMS_TESTNET.name} wallet address to receive
+              native {QMS_TESTNET.nativeCurrency.symbol}.
             </CardDescription>
           </div>
           <Badge variant="outline" className="font-mono text-[11px]">
@@ -104,128 +60,75 @@ export function ReceiveQmsTab() {
       <CardContent>
         {!isConnected || !address ? (
           <EmptyState
-            icon={<QrCode className="h-5 w-5" aria-hidden="true" />}
+            icon={<Wallet className="h-5 w-5" aria-hidden="true" />}
             title="Connect your wallet to receive QMS"
-            description="Connect MetaMask or Rabby from the top bar to display your QMS Testnet QR code and generate shareable payment links."
+            description="Connect MetaMask or Rabby from the top bar to view your QMS Testnet receiving address, live balance, and explorer link."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-[240px_1fr]">
-            <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-white p-4">
-              <QRCodeSVG
-                value={paymentUrl || address}
-                size={196}
-                bgColor="#FFFFFF"
-                fgColor="#101729"
-                level="M"
-              />
-              <span className="mt-2 font-mono text-[10px] font-medium text-[#101729]">
-                QMS Testnet ({QMS_TESTNET.chainId})
+          <div className="space-y-5">
+            <div className="space-y-1.5">
+              <span className="text-xs font-medium text-[#F1F5FC]">
+                Your Receiving Wallet Address
               </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  readOnly
+                  value={address}
+                  className="flex-1 font-mono text-xs"
+                  aria-label="Connected wallet address"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void handleCopyAddress()}
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4 text-emerald-400" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  <span>{copied ? "Copied" : "Copy Address"}</span>
+                </Button>
+              </div>
             </div>
 
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <span className="text-xs font-medium text-foreground">
-                  Your Wallet Address
-                </span>
-                <div className="flex items-center gap-2">
-                  <Input
-                    readOnly
-                    value={address}
-                    className="font-mono text-xs"
-                    aria-label="Connected wallet address"
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void copyText(address, "address")}
-                  >
-                    {copiedMode === "address" ? (
-                      <Check className="h-4 w-4 text-emerald-400" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                    <span>Copy</span>
-                  </Button>
-                </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4">
+                <p className="text-xs text-[#94A3B8]">Current Wallet Balance</p>
+                <p className="mt-1 font-mono text-lg font-semibold text-[#F1F5FC]">
+                  {chainId === QMS_TESTNET.chainId
+                    ? balance
+                      ? `${formatQms(balance.value, 4)} QMS`
+                      : "Loading…"
+                    : `Switch to Chain ${QMS_TESTNET.chainId}`}
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="receive-amount"
-                    className="text-xs font-medium text-foreground"
-                  >
-                    Optional Amount (QMS)
-                  </label>
-                  <Input
-                    id="receive-amount"
-                    inputMode="decimal"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="e.g. 5.0"
-                    className="font-mono text-xs"
-                  />
-                  {amountError ? (
-                    <p className="text-xs text-red-600">{amountError}</p>
-                  ) : null}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="receive-note"
-                    className="text-xs font-medium text-foreground"
-                  >
-                    Payment Description (optional)
-                  </label>
-                  <Input
-                    id="receive-note"
-                    maxLength={140}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="e.g. Coffee or invoice #12"
-                    className="text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="text-xs font-medium text-foreground">
-                  Shareable Payment Link
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input
-                    readOnly
-                    value={paymentUrl}
-                    className="flex-1 font-mono text-xs"
-                    aria-label="Shareable payment link"
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void copyText(paymentUrl, "link")}
-                  >
-                    {copiedMode === "link" ? (
-                      <Check className="h-4 w-4 text-emerald-400" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                    <span>Copy Link</span>
+              <div className="rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4">
+                <p className="text-xs text-[#94A3B8]">Network &amp; Faucet</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button asChild variant="outline" size="sm">
+                    <a
+                      href={getExplorerAddressUrl(address)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>QMS Scan</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => void handleShare()}
-                  >
-                    <Share2 className="h-4 w-4" />
-                    <span>Share</span>
+                  <Button asChild variant="secondary" size="sm">
+                    <a
+                      href={QMS_TESTNET.faucetUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Droplets className="h-3.5 w-3.5 text-[#36C5D9]" />
+                      <span>Testnet Faucet</span>
+                    </a>
                   </Button>
                 </div>
-                {shareFeedback ? (
-                  <p className="text-xs text-emerald-700">{shareFeedback}</p>
-                ) : null}
               </div>
             </div>
           </div>

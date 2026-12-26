@@ -5,8 +5,12 @@ import {
 } from "@/lib/explorer";
 import {
   getActivePersistenceBackend,
+  listEncryptedMemosForAddress,
+  listGovernanceActivityForAddress,
   listGroupBillsForAddress,
   listPaymentRequestsForAddress,
+  listPrivateInvoicesForAddress,
+  listStrategyRecordsForAddress,
   listVerifiedTransactionsForAddress,
 } from "@/lib/persistence";
 import { normalizeAddress } from "@/lib/validation";
@@ -30,26 +34,44 @@ export async function GET(request: NextRequest) {
   }
 
   if (summaryOnly && normalizedAddress) {
-    const [requests, splits] = await Promise.all([
-      listPaymentRequestsForAddress(normalizedAddress),
-      listGroupBillsForAddress(normalizedAddress),
+    const [invoices, strategies, governance] = await Promise.all([
+      listPrivateInvoicesForAddress(normalizedAddress),
+      listStrategyRecordsForAddress(normalizedAddress),
+      listGovernanceActivityForAddress(normalizedAddress),
     ]);
     return NextResponse.json({
-      paymentRequestsCount: requests.length,
-      groupSplitsCount: splits.length,
+      privateInvoicesCount: invoices.length,
+      strategiesCount: strategies.length,
+      governanceCount: governance.length,
       backend: getActivePersistenceBackend(),
     });
   }
 
   const [
     verifiedTxs,
-    paymentRequests,
-    groupBills,
+    privateInvoices,
+    encryptedMemos,
+    strategyRecords,
+    governanceActivity,
+    legacyPaymentRequests,
+    legacyGroupBills,
     explorerAddressTxs,
     recentNetworkTxs,
   ] = await Promise.all([
     normalizedAddress
       ? listVerifiedTransactionsForAddress(normalizedAddress)
+      : Promise.resolve([]),
+    normalizedAddress
+      ? listPrivateInvoicesForAddress(normalizedAddress)
+      : Promise.resolve([]),
+    normalizedAddress
+      ? listEncryptedMemosForAddress(normalizedAddress)
+      : Promise.resolve([]),
+    normalizedAddress
+      ? listStrategyRecordsForAddress(normalizedAddress)
+      : Promise.resolve([]),
+    normalizedAddress
+      ? listGovernanceActivityForAddress(normalizedAddress)
       : Promise.resolve([]),
     normalizedAddress
       ? listPaymentRequestsForAddress(normalizedAddress)
@@ -65,8 +87,13 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     verifiedTransactions: verifiedTxs,
-    paymentRequests,
-    groupBills,
+    privateInvoices,
+    encryptedMemosCount: encryptedMemos.length,
+    strategyRecords,
+    governanceActivity,
+    // Read-only preservation of historical records (never shown as active creation features)
+    legacyPaymentRequests,
+    legacyGroupBills,
     explorerAddressTransactions: explorerAddressTxs,
     networkTransactions: recentNetworkTxs,
     backend: getActivePersistenceBackend(),

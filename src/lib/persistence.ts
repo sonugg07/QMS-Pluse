@@ -46,6 +46,17 @@ export interface GroupBillRecord {
   participants: GroupParticipantRecord[];
 }
 
+export type VerifiedTxCategory =
+  | "send"
+  | "receive"
+  | "payment_request"
+  | "group_split"
+  | "private_invoice"
+  | "strategy_deposit"
+  | "strategy_withdraw"
+  | "governance_vote"
+  | "reward_claim";
+
 export interface VerifiedTransactionRecord {
   tx_hash: string;
   chain_id: number;
@@ -55,10 +66,80 @@ export interface VerifiedTransactionRecord {
   status: "pending" | "confirmed" | "failed";
   block_number: number | null;
   confirmations: number;
-  category: "send" | "receive" | "payment_request" | "group_split";
+  category: VerifiedTxCategory;
   reference_id: string | null;
   note: string | null;
   verified_at: string;
+}
+
+export interface UserPreferencesRecord {
+  wallet_address: string;
+  display_name: string | null;
+  backup_rpc_url: string | null;
+  compact_addresses: boolean;
+  strategy_alerts: boolean;
+  updated_at: string;
+}
+
+export interface EncryptedMemoRecord {
+  id: string;
+  sender_address: string;
+  recipient_address: string;
+  tx_hash: string | null;
+  algorithm: "AES-GCM-256";
+  ciphertext: string;
+  iv: string;
+  salt: string;
+  key_id: string;
+  created_at: string;
+}
+
+export interface PrivateInvoiceRecord {
+  id: string;
+  creator_address: string;
+  payer_address: string | null;
+  recipient_address: string;
+  amount_wei: string;
+  encrypted_payload: string;
+  iv: string;
+  salt: string;
+  public_summary: string;
+  status: "pending" | "paid" | "cancelled";
+  tx_hash: string | null;
+  paid_by: string | null;
+  block_number: number | null;
+  created_at: string;
+  settled_at: string | null;
+}
+
+export interface StrategyRecord {
+  id: string;
+  wallet_address: string;
+  contract_address: string;
+  strategy_id: string | null;
+  amount_wei: string;
+  lock_duration_seconds: number;
+  terms_summary: string;
+  status: "active" | "withdrawn" | "cancelled";
+  deposit_tx_hash: string;
+  withdraw_tx_hash: string | null;
+  reward_wei: string;
+  started_at: string;
+  unlock_at: string;
+  withdrawn_at: string | null;
+}
+
+export interface GovernanceActivityRecord {
+  id: string;
+  wallet_address: string;
+  contract_address: string;
+  action_type: "vote" | "claim";
+  proposal_id: string | null;
+  support: number | null;
+  amount_wei: string;
+  tx_hash: string;
+  block_number: number | null;
+  created_at: string;
 }
 
 interface AuthNonceRow {
@@ -70,7 +151,11 @@ interface AuthNonceRow {
 
 interface PaymentReferenceRow {
   id: string;
-  reference_type: "payment_request" | "group_split" | "direct_transfer";
+  reference_type:
+    | "payment_request"
+    | "group_split"
+    | "direct_transfer"
+    | "private_invoice";
   reference_id: string;
   tx_hash: string;
   from_address: string;
@@ -87,12 +172,23 @@ interface LocalStoreData {
     created_at: string;
     last_seen_at: string;
   }>;
+  user_preferences?: Array<{
+    wallet_address: string;
+    backup_rpc_url: string | null;
+    compact_addresses: boolean;
+    strategy_alerts: boolean;
+    updated_at: string;
+  }>;
   auth_nonces: AuthNonceRow[];
   payment_requests: PaymentRequestRecord[];
   group_bills: Array<Omit<GroupBillRecord, "participants">>;
   group_participants: GroupParticipantRecord[];
   payment_references: PaymentReferenceRow[];
   verified_transactions: VerifiedTransactionRecord[];
+  encrypted_memos?: EncryptedMemoRecord[];
+  private_invoices?: PrivateInvoiceRecord[];
+  strategy_records?: StrategyRecord[];
+  governance_activity?: GovernanceActivityRecord[];
 }
 
 const DEFAULT_STORE_PATH =
@@ -107,12 +203,17 @@ const globalForStore = globalThis as unknown as {
 function createEmptyStore(): LocalStoreData {
   return {
     user_profiles: [],
+    user_preferences: [],
     auth_nonces: [],
     payment_requests: [],
     group_bills: [],
     group_participants: [],
     payment_references: [],
     verified_transactions: [],
+    encrypted_memos: [],
+    private_invoices: [],
+    strategy_records: [],
+    governance_activity: [],
   };
 }
 
@@ -826,4 +927,546 @@ export async function listVerifiedTransactionsForAddress(
   return store.verified_transactions
     .filter((tx) => tx.from_address === addr || tx.to_address === addr)
     .sort((a, b) => b.verified_at.localeCompare(a.verified_at));
+}
+
+export async function getUserPreferences(
+  address: string
+): Promise<UserPreferencesRecord> {
+  const addr = address.toLowerCase();
+  const nowIso = new Date().toISOString();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const [{ data: profile }, { data: prefs }] = await Promise.all([
+      supabase
+        .from("user_profiles")
+        .select("display_name")
+        .eq("wallet_address", addr)
+        .maybeSingle(),
+      supabase
+        .from("user_preferences")
+        .select("*")
+        .eq("wallet_address", addr)
+        .maybeSingle(),
+    ]);
+
+    return {
+      wallet_address: addr,
+      display_name:
+        (profile as { display_name?: string | null } | null)?.display_name ??
+        null,
+      backup_rpc_url:
+        (prefs as { backup_rpc_url?: string | null } | null)?.backup_rpc_url ??
+        null,
+      compact_addresses:
+        (prefs as { compact_addresses?: boolean } | null)?.compact_addresses ??
+        true,
+      strategy_alerts:
+        (prefs as { strategy_alerts?: boolean } | null)?.strategy_alerts ?? true,
+      updated_at:
+        (prefs as { updated_at?: string } | null)?.updated_at ?? nowIso,
+    };
+  }
+
+  const store = readLocalStore();
+  const profile = store.user_profiles.find((p) => p.wallet_address === addr);
+  const prefs = (store.user_preferences ?? []).find(
+    (p) => p.wallet_address === addr
+  );
+
+  return {
+    wallet_address: addr,
+    display_name: profile?.display_name ?? null,
+    backup_rpc_url: prefs?.backup_rpc_url ?? null,
+    compact_addresses: prefs?.compact_addresses ?? true,
+    strategy_alerts: prefs?.strategy_alerts ?? true,
+    updated_at: prefs?.updated_at ?? nowIso,
+  };
+}
+
+export async function saveUserPreferences(input: {
+  walletAddress: string;
+  displayName: string | null;
+  backupRpcUrl: string | null;
+  compactAddresses: boolean;
+  strategyAlerts: boolean;
+}): Promise<UserPreferencesRecord> {
+  const addr = input.walletAddress.toLowerCase();
+  const nowIso = new Date().toISOString();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    await supabase.from("user_profiles").upsert(
+      {
+        wallet_address: addr,
+        display_name: input.displayName,
+        last_seen_at: nowIso,
+      },
+      { onConflict: "wallet_address" }
+    );
+
+    const { error } = await supabase.from("user_preferences").upsert(
+      {
+        wallet_address: addr,
+        backup_rpc_url: input.backupRpcUrl,
+        compact_addresses: input.compactAddresses,
+        strategy_alerts: input.strategyAlerts,
+        updated_at: nowIso,
+      },
+      { onConflict: "wallet_address" }
+    );
+    if (error) throw new Error(error.message);
+
+    return {
+      wallet_address: addr,
+      display_name: input.displayName,
+      backup_rpc_url: input.backupRpcUrl,
+      compact_addresses: input.compactAddresses,
+      strategy_alerts: input.strategyAlerts,
+      updated_at: nowIso,
+    };
+  }
+
+  const store = readLocalStore();
+  const profile = store.user_profiles.find((p) => p.wallet_address === addr);
+  if (profile) {
+    profile.display_name = input.displayName;
+    profile.last_seen_at = nowIso;
+  } else {
+    store.user_profiles.push({
+      wallet_address: addr,
+      display_name: input.displayName,
+      created_at: nowIso,
+      last_seen_at: nowIso,
+    });
+  }
+
+  store.user_preferences = store.user_preferences ?? [];
+  const existingIdx = store.user_preferences.findIndex(
+    (p) => p.wallet_address === addr
+  );
+  const nextPref = {
+    wallet_address: addr,
+    backup_rpc_url: input.backupRpcUrl,
+    compact_addresses: input.compactAddresses,
+    strategy_alerts: input.strategyAlerts,
+    updated_at: nowIso,
+  };
+  if (existingIdx >= 0) {
+    store.user_preferences[existingIdx] = nextPref;
+  } else {
+    store.user_preferences.push(nextPref);
+  }
+  writeLocalStore(store);
+
+  return {
+    ...nextPref,
+    display_name: input.displayName,
+  };
+}
+
+export async function createEncryptedMemo(input: {
+  senderAddress: string;
+  recipientAddress: string;
+  txHash: string | null;
+  ciphertext: string;
+  iv: string;
+  salt: string;
+  keyId: string;
+}): Promise<EncryptedMemoRecord> {
+  const payload = {
+    sender_address: input.senderAddress.toLowerCase(),
+    recipient_address: input.recipientAddress.toLowerCase(),
+    tx_hash: input.txHash?.toLowerCase() ?? null,
+    algorithm: "AES-GCM-256" as const,
+    ciphertext: input.ciphertext,
+    iv: input.iv,
+    salt: input.salt,
+    key_id: input.keyId,
+  };
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("encrypted_memos")
+      .insert(payload)
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    return data as EncryptedMemoRecord;
+  }
+
+  const store = readLocalStore();
+  store.encrypted_memos = store.encrypted_memos ?? [];
+  const record: EncryptedMemoRecord = {
+    id: crypto.randomUUID(),
+    ...payload,
+    created_at: new Date().toISOString(),
+  };
+  store.encrypted_memos.unshift(record);
+  writeLocalStore(store);
+  return record;
+}
+
+export async function listEncryptedMemosForAddress(
+  address: string
+): Promise<EncryptedMemoRecord[]> {
+  const addr = address.toLowerCase();
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("encrypted_memos")
+      .select("*")
+      .or(`sender_address.eq.${addr},recipient_address.eq.${addr}`)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return (data as EncryptedMemoRecord[]) ?? [];
+  }
+
+  const store = readLocalStore();
+  return (store.encrypted_memos ?? [])
+    .filter((m) => m.sender_address === addr || m.recipient_address === addr)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function createPrivateInvoice(input: {
+  creatorAddress: string;
+  payerAddress: string | null;
+  recipientAddress: string;
+  amountWei: string;
+  encryptedPayload: string;
+  iv: string;
+  salt: string;
+  publicSummary?: string;
+}): Promise<PrivateInvoiceRecord> {
+  const payload = {
+    creator_address: input.creatorAddress.toLowerCase(),
+    payer_address: input.payerAddress?.toLowerCase() ?? null,
+    recipient_address: input.recipientAddress.toLowerCase(),
+    amount_wei: input.amountWei,
+    encrypted_payload: input.encryptedPayload,
+    iv: input.iv,
+    salt: input.salt,
+    public_summary: input.publicSummary?.trim() || "Encrypted Private Invoice",
+    status: "pending" as const,
+    tx_hash: null,
+    paid_by: null,
+    block_number: null,
+  };
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("private_invoices")
+      .insert(payload)
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    return data as PrivateInvoiceRecord;
+  }
+
+  const store = readLocalStore();
+  store.private_invoices = store.private_invoices ?? [];
+  const record: PrivateInvoiceRecord = {
+    id: crypto.randomUUID(),
+    ...payload,
+    created_at: new Date().toISOString(),
+    settled_at: null,
+  };
+  store.private_invoices.unshift(record);
+  writeLocalStore(store);
+  return record;
+}
+
+export async function getPrivateInvoiceById(
+  id: string
+): Promise<PrivateInvoiceRecord | null> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("private_invoices")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as PrivateInvoiceRecord | null) ?? null;
+  }
+
+  const store = readLocalStore();
+  return (store.private_invoices ?? []).find((inv) => inv.id === id) ?? null;
+}
+
+export async function listPrivateInvoicesForAddress(
+  address: string
+): Promise<PrivateInvoiceRecord[]> {
+  const addr = address.toLowerCase();
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("private_invoices")
+      .select("*")
+      .or(
+        `creator_address.eq.${addr},recipient_address.eq.${addr},payer_address.eq.${addr}`
+      )
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return (data as PrivateInvoiceRecord[]) ?? [];
+  }
+
+  const store = readLocalStore();
+  return (store.private_invoices ?? [])
+    .filter(
+      (inv) =>
+        inv.creator_address === addr ||
+        inv.recipient_address === addr ||
+        inv.payer_address === addr
+    )
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function recordPrivateInvoiceSettlement(input: {
+  id: string;
+  txHash: string;
+  fromAddress: string;
+  toAddress: string;
+  amountWei: string;
+  blockNumber: number;
+}): Promise<PrivateInvoiceRecord> {
+  const txHashLower = input.txHash.toLowerCase();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const { data: existingRef } = await supabase
+      .from("payment_references")
+      .select("id")
+      .eq("tx_hash", txHashLower)
+      .maybeSingle();
+    if (existingRef) {
+      throw new DuplicatePaymentError(
+        "This transaction hash has already been processed."
+      );
+    }
+
+    const invoice = await getPrivateInvoiceById(input.id);
+    if (!invoice) throw new Error("Private invoice not found.");
+    if (invoice.status === "paid") {
+      throw new DuplicatePaymentError("Private invoice has already been paid.");
+    }
+
+    const { error: refErr } = await supabase.from("payment_references").insert({
+      reference_type: "private_invoice",
+      reference_id: input.id,
+      tx_hash: txHashLower,
+      from_address: input.fromAddress.toLowerCase(),
+      to_address: input.toAddress.toLowerCase(),
+      amount_wei: input.amountWei,
+      block_number: input.blockNumber,
+    });
+    if (refErr) {
+      throw new DuplicatePaymentError(
+        "Duplicate transaction hash rejected by database constraint."
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    const { data: updated, error: updErr } = await supabase
+      .from("private_invoices")
+      .update({
+        status: "paid",
+        tx_hash: txHashLower,
+        paid_by: input.fromAddress.toLowerCase(),
+        block_number: input.blockNumber,
+        settled_at: nowIso,
+      })
+      .eq("id", input.id)
+      .select("*")
+      .single();
+    if (updErr) throw new Error(updErr.message);
+    return updated as PrivateInvoiceRecord;
+  }
+
+  const store = readLocalStore();
+  if (store.payment_references.some((r) => r.tx_hash === txHashLower)) {
+    throw new DuplicatePaymentError(
+      "This transaction hash has already been processed."
+    );
+  }
+  store.private_invoices = store.private_invoices ?? [];
+  const invoice = store.private_invoices.find((i) => i.id === input.id);
+  if (!invoice) throw new Error("Private invoice not found.");
+  if (invoice.status === "paid") {
+    throw new DuplicatePaymentError("Private invoice has already been paid.");
+  }
+
+  const nowIso = new Date().toISOString();
+  store.payment_references.push({
+    id: crypto.randomUUID(),
+    reference_type: "private_invoice",
+    reference_id: input.id,
+    tx_hash: txHashLower,
+    from_address: input.fromAddress.toLowerCase(),
+    to_address: input.toAddress.toLowerCase(),
+    amount_wei: input.amountWei,
+    block_number: input.blockNumber,
+    verified_at: nowIso,
+  });
+
+  invoice.status = "paid";
+  invoice.tx_hash = txHashLower;
+  invoice.paid_by = input.fromAddress.toLowerCase();
+  invoice.block_number = input.blockNumber;
+  invoice.settled_at = nowIso;
+  writeLocalStore(store);
+  return invoice;
+}
+
+export async function recordStrategyEntry(input: {
+  walletAddress: string;
+  contractAddress: string;
+  strategyId: string | null;
+  amountWei: string;
+  lockDurationSeconds: number;
+  termsSummary: string;
+  depositTxHash: string;
+  rewardWei: string;
+  unlockAtIso: string;
+}): Promise<StrategyRecord> {
+  const txLower = input.depositTxHash.toLowerCase();
+  const payload = {
+    wallet_address: input.walletAddress.toLowerCase(),
+    contract_address: input.contractAddress.toLowerCase(),
+    strategy_id: input.strategyId,
+    amount_wei: input.amountWei,
+    lock_duration_seconds: input.lockDurationSeconds,
+    terms_summary: input.termsSummary,
+    status: "active" as const,
+    deposit_tx_hash: txLower,
+    withdraw_tx_hash: null,
+    reward_wei: input.rewardWei,
+    unlock_at: input.unlockAtIso,
+  };
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("strategy_records")
+      .upsert(payload, { onConflict: "deposit_tx_hash" })
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    return data as StrategyRecord;
+  }
+
+  const store = readLocalStore();
+  store.strategy_records = store.strategy_records ?? [];
+  const existing = store.strategy_records.find(
+    (s) => s.deposit_tx_hash === txLower
+  );
+  if (existing) return existing;
+
+  const record: StrategyRecord = {
+    id: crypto.randomUUID(),
+    ...payload,
+    started_at: new Date().toISOString(),
+    withdrawn_at: null,
+  };
+  store.strategy_records.unshift(record);
+  writeLocalStore(store);
+  return record;
+}
+
+export async function listStrategyRecordsForAddress(
+  address: string
+): Promise<StrategyRecord[]> {
+  const addr = address.toLowerCase();
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("strategy_records")
+      .select("*")
+      .eq("wallet_address", addr)
+      .order("started_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return (data as StrategyRecord[]) ?? [];
+  }
+
+  const store = readLocalStore();
+  return (store.strategy_records ?? [])
+    .filter((s) => s.wallet_address === addr)
+    .sort((a, b) => b.started_at.localeCompare(a.started_at));
+}
+
+export async function recordGovernanceEntry(input: {
+  walletAddress: string;
+  contractAddress: string;
+  actionType: "vote" | "claim";
+  proposalId: string | null;
+  support: number | null;
+  amountWei: string;
+  txHash: string;
+  blockNumber: number | null;
+}): Promise<GovernanceActivityRecord> {
+  const txLower = input.txHash.toLowerCase();
+  const payload = {
+    wallet_address: input.walletAddress.toLowerCase(),
+    contract_address: input.contractAddress.toLowerCase(),
+    action_type: input.actionType,
+    proposal_id: input.proposalId,
+    support: input.support,
+    amount_wei: input.amountWei,
+    tx_hash: txLower,
+    block_number: input.blockNumber,
+  };
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("governance_activity")
+      .upsert(payload, { onConflict: "tx_hash" })
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    return data as GovernanceActivityRecord;
+  }
+
+  const store = readLocalStore();
+  store.governance_activity = store.governance_activity ?? [];
+  const existing = store.governance_activity.find(
+    (g) => g.tx_hash === txLower
+  );
+  if (existing) return existing;
+
+  const record: GovernanceActivityRecord = {
+    id: crypto.randomUUID(),
+    ...payload,
+    created_at: new Date().toISOString(),
+  };
+  store.governance_activity.unshift(record);
+  writeLocalStore(store);
+  return record;
+}
+
+export async function listGovernanceActivityForAddress(
+  address: string
+): Promise<GovernanceActivityRecord[]> {
+  const addr = address.toLowerCase();
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("governance_activity")
+      .select("*")
+      .eq("wallet_address", addr)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return (data as GovernanceActivityRecord[]) ?? [];
+  }
+
+  const store = readLocalStore();
+  return (store.governance_activity ?? [])
+    .filter((g) => g.wallet_address === addr)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }

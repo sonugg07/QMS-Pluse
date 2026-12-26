@@ -28,12 +28,11 @@ interface BlockChartsProps {
 }
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "#FFFFFF",
-  border: "1px solid #E2E8F0",
-  borderRadius: "10px",
-  color: "#0B1120",
+  backgroundColor: "rgba(16, 23, 41, 0.96)",
+  border: "1px solid rgba(134, 101, 247, 0.35)",
+  borderRadius: "8px",
+  color: "#F1F5FC",
   fontSize: "12px",
-  boxShadow: "0 10px 25px -8px rgba(15, 23, 42, 0.15)",
 };
 
 export function BlockCharts({ blocks, dailyTransactions }: BlockChartsProps) {
@@ -75,23 +74,23 @@ export function BlockCharts({ blocks, dailyTransactions }: BlockChartsProps) {
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={recentBlockSeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1E2942" />
                   <XAxis
                     dataKey="height"
-                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    tick={{ fill: "#94A3B8", fontSize: 10 }}
                     tickLine={false}
-                    axisLine={{ stroke: "#CBD5E1" }}
+                    axisLine={{ stroke: "#24324F" }}
                   />
                   <YAxis
-                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    tick={{ fill: "#94A3B8", fontSize: 10 }}
                     tickLine={false}
-                    axisLine={{ stroke: "#CBD5E1" }}
+                    axisLine={{ stroke: "#24324F" }}
                   />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Bar
                     dataKey="txs"
                     name="Transactions"
-                    fill="#0E57EB"
+                    fill="#36C5D9"
                     radius={[4, 4, 0, 0]}
                     animationDuration={450}
                   />
@@ -118,27 +117,27 @@ export function BlockCharts({ blocks, dailyTransactions }: BlockChartsProps) {
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={difficultySeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1E2942" />
                   <XAxis
                     dataKey="height"
-                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    tick={{ fill: "#94A3B8", fontSize: 10 }}
                     tickLine={false}
-                    axisLine={{ stroke: "#CBD5E1" }}
+                    axisLine={{ stroke: "#24324F" }}
                   />
                   <YAxis
                     domain={["auto", "auto"]}
-                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    tick={{ fill: "#94A3B8", fontSize: 10 }}
                     tickLine={false}
-                    axisLine={{ stroke: "#CBD5E1" }}
+                    axisLine={{ stroke: "#24324F" }}
                   />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Line
                     type="monotone"
                     dataKey="difficulty"
                     name="Difficulty"
-                    stroke="#7C3AED"
+                    stroke="#A78BFA"
                     strokeWidth={2}
-                    dot={{ r: 2.5, fill: "#7C3AED" }}
+                    dot={{ r: 2.5, fill: "#A78BFA" }}
                     activeDot={{ r: 4 }}
                     animationDuration={450}
                   />
@@ -165,26 +164,26 @@ export function BlockCharts({ blocks, dailyTransactions }: BlockChartsProps) {
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={dailySeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1E2942" />
                   <XAxis
                     dataKey="date"
-                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    tick={{ fill: "#94A3B8", fontSize: 10 }}
                     tickLine={false}
-                    axisLine={{ stroke: "#CBD5E1" }}
+                    axisLine={{ stroke: "#24324F" }}
                   />
                   <YAxis
-                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    tick={{ fill: "#94A3B8", fontSize: 10 }}
                     tickLine={false}
-                    axisLine={{ stroke: "#CBD5E1" }}
+                    axisLine={{ stroke: "#24324F" }}
                   />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Area
                     type="monotone"
                     dataKey="txs"
                     name="Daily Txs"
-                    stroke="#0E57EB"
-                    fill="#0E57EB"
-                    fillOpacity={0.14}
+                    stroke="#8665F7"
+                    fill="#8665F7"
+                    fillOpacity={0.2}
                     strokeWidth={2}
                     animationDuration={450}
                   />
