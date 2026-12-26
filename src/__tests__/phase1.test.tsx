@@ -250,7 +250,7 @@ describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
   it("renders focused Landing Page without Group Split or QR Payment Links", async () => {
     render(<HomePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      /One Pulse\. Everything QMS\./i
+      /Payments\. Privacy\. Powered by QMS\./i
     );
     expect(
       screen.getByText(

@@ -253,9 +253,9 @@ export function LandingPage() {
           </div>
 
           <h1 className="mt-5 text-4xl font-bold tracking-tight text-[#0F172A] sm:text-5xl lg:text-6xl">
-            One Pulse.{" "}
+            Payments. Privacy.{" "}
             <span className="bg-gradient-to-r from-[#0D58F2] via-[#4F5CF5] to-[#6D5DF6] bg-clip-text text-transparent">
-              Everything QMS.
+              Powered by QMS.
             </span>
           </h1>
 
@@ -553,11 +553,11 @@ export function LandingPage() {
           4. DEDICATED QUANTUM + PRIVACY SECTION (Landing Showcase Only)
          ===================================================================== */}
       <section className="px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="qms-bento-light mx-auto max-w-6xl overflow-hidden rounded-3xl border border-slate-200/90 p-6 sm:p-8">
+        <div className="qms-gradient-border qms-bento-light mx-auto max-w-6xl overflow-hidden rounded-3xl border border-slate-200/90 p-6 sm:p-9">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-6">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#6D5DF6]/25 bg-[#6D5DF6]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#6D5DF6]">
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#6D5DF6]/25 bg-gradient-to-r from-[#0D58F2]/10 to-[#6D5DF6]/12 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#5B4CE6]">
+                <Lock className="h-3.5 w-3.5 text-[#0D58F2]" aria-hidden="true" />
                 <span>Quantum + Privacy</span>
               </div>
 
@@ -566,24 +566,24 @@ export function LandingPage() {
               </h2>
 
               <p className="text-sm leading-relaxed text-slate-600">
-                Inside the app, Quantum + Privacy stays seamlessly integrated
-                directly inside <strong>QMS Pay</strong> so every transfer and
-                invoice can stay confidential without leaving your payment flow.
+                Dedicated privacy protection without extra navigation clutter—<strong>Quantum + Privacy</strong>{" "}
+                remains integrated directly inside <strong>QMS Pay</strong> in the app
+                for private memos, encrypted invoices, and real RPC finality checks.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Button
                   asChild
                   size="sm"
-                  className="rounded-full bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-5 text-xs font-semibold text-white hover:opacity-95"
+                  className="rounded-full bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-5 text-xs font-semibold text-white shadow-sm hover:opacity-95"
                 >
                   <Link href="/pay?tab=memo">
                     <span>Open Privacy Inside QMS Pay</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </Button>
-                <span className="font-mono text-xs text-slate-500">
-                  Integrated in /pay tabs
+                <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-mono text-[11px] text-slate-600">
+                  Integrated inside QMS Pay
                 </span>
               </div>
             </div>
