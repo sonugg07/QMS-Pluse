@@ -254,7 +254,7 @@ describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
     );
     expect(
       screen.getByText(
-        /Pay, build strategies, participate in governance, and explore the QMS network/i
+        /Explore the QMS ecosystem in one place\. Make payments, manage strategies, participate in governance/i
       )
     ).toBeInTheDocument();
     expect(screen.getAllByText(/Launch App/i).length).toBeGreaterThan(0);
@@ -342,6 +342,9 @@ describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
 
   it("renders How It Works guide and all 12 FAQs cleanly on Landing Page and /help", () => {
     const { unmount } = render(<HomePage />);
+    expect(
+      screen.getByText(/Client-side payment privacy and honest finality verification/i)
+    ).toBeInTheDocument();
     expect(screen.getByText(/How It Works/i)).toBeInTheDocument();
     expect(
       screen.getByText(/Frequently asked questions/i)

@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ExternalLink,
   FlaskConical,
+  KeyRound,
   Lock,
   ShieldCheck,
   Vote,
@@ -24,7 +25,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useQmsPulse } from "@/components/providers/web3-provider";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { FaqSection } from "@/components/help/faq-section";
@@ -85,6 +85,29 @@ const SOLUTION_ITEMS: readonly {
   },
 ];
 
+const ORBITING_COINS = [
+  {
+    symbol: "USDC",
+    src: "/logos/tokens/usdc.png",
+    positionClass: "-top-5 left-1/2 -translate-x-1/2",
+  },
+  {
+    symbol: "BTC",
+    src: "/logos/tokens/btc.png",
+    positionClass: "top-1/2 -right-5 -translate-y-1/2",
+  },
+  {
+    symbol: "USDT",
+    src: "/logos/tokens/usdt.png",
+    positionClass: "-bottom-5 left-1/2 -translate-x-1/2",
+  },
+  {
+    symbol: "WETH",
+    src: "/logos/tokens/weth.png",
+    positionClass: "top-1/2 -left-5 -translate-y-1/2",
+  },
+] as const;
+
 export function LandingPage() {
   const { head, rpcStatus, wsConnected } = useQmsPulse();
   const [stats, setStats] = useState<ExplorerStats | null>(null);
@@ -142,45 +165,50 @@ export function LandingPage() {
     SOLUTION_ITEMS.find((s) => s.id === activeSolution) ?? SOLUTION_ITEMS[0]!;
 
   return (
-    <div className="w-full overflow-x-hidden">
+    <div className="w-full overflow-x-hidden bg-[#F8FAFF] text-[#0F172A]">
       {/* =====================================================================
-          1. HERO WAVE SECTION (Royal Blue Wave + Floating Coins + Crisp White)
+          1. HERO WAVE SECTION + REVOLVING QMS / TOKEN ORBIT ANIMATION
          ===================================================================== */}
-      <section className="relative bg-[#F8FAFF] text-[#0F172A]">
-        {/* Blue Sky Wave Backdrop */}
-        <div className="relative overflow-hidden bg-gradient-to-b from-[#0D58F2] via-[#2773FA] to-[#5D9BFF] pb-20 pt-10 sm:pb-24 sm:pt-14">
+      <section className="relative">
+        <div className="relative overflow-hidden bg-gradient-to-b from-[#0D58F2] via-[#2773FA] to-[#5E9DFF] pb-20 pt-10 sm:pb-24 sm:pt-12">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_15%,rgba(255,255,255,0.22),transparent_62%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(255,255,255,0.22),transparent_60%)]"
           />
 
-          {/* Floating Token Medallions Arc (Matching Video 00:00) */}
-          <div className="relative z-10 mx-auto flex max-w-4xl items-center justify-center gap-3 px-4 sm:gap-7">
-            {/* USDC */}
-            <div className="animate-qms-float flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/60 bg-white/25 p-1.5 shadow-lg backdrop-blur-md sm:h-16 sm:w-16">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logos/tokens/usdc.png"
-                alt="USDC"
-                className="h-full w-full rounded-full object-cover"
-              />
-            </div>
-
-            {/* BTC */}
+          {/* Orbital Coin Ring Around Center QMS Logo */}
+          <div className="relative z-10 mx-auto flex h-56 w-56 items-center justify-center sm:h-64 sm:w-64">
+            {/* Outer Orbital Track */}
             <div
-              className="animate-qms-float-tilt flex h-14 w-14 -translate-y-2 items-center justify-center rounded-full border-2 border-white/70 bg-white/30 p-1.5 shadow-xl backdrop-blur-md sm:h-20 sm:w-20"
-              style={{ animationDelay: "0.4s" }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logos/tokens/btc.png"
-                alt="BTC"
-                className="h-full w-full rounded-full object-cover"
-              />
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full border border-dashed border-white/35"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-5 rounded-full border border-white/20"
+            />
+
+            {/* Rotating Orbit Container (Coins stay upright via counter-rotation) */}
+            <div className="animate-qms-orbit-slow absolute inset-0">
+              {ORBITING_COINS.map((coin) => (
+                <div
+                  key={coin.symbol}
+                  className={cn("absolute", coin.positionClass)}
+                >
+                  <div className="animate-qms-orbit-reverse flex h-11 w-11 items-center justify-center rounded-full border-2 border-white/80 bg-white/35 p-1 shadow-xl backdrop-blur-md sm:h-13 sm:w-13">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={coin.src}
+                      alt={coin.symbol}
+                      className="h-full w-full rounded-full object-cover"
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
 
-            {/* Center QMS Hero Coin */}
-            <div className="relative flex h-20 w-20 -translate-y-4 items-center justify-center rounded-full border-[3px] border-white bg-[#6D5DF6] p-2.5 shadow-[0_20px_50px_rgba(9,14,27,0.35)] sm:h-28 sm:w-28 sm:p-3">
+            {/* Stationary Center QMS Focal Medallion */}
+            <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-full border-[3px] border-white bg-[#6D5DF6] p-2.5 shadow-[0_18px_46px_rgba(9,14,27,0.38)] sm:h-24 sm:w-24 sm:p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/qms-logo.png"
@@ -188,35 +216,9 @@ export function LandingPage() {
                 className="h-full w-full rounded-2xl object-cover"
               />
             </div>
-
-            {/* USDT */}
-            <div
-              className="animate-qms-float flex h-14 w-14 -translate-y-2 items-center justify-center rounded-full border-2 border-white/70 bg-white/30 p-1.5 shadow-xl backdrop-blur-md sm:h-20 sm:w-20"
-              style={{ animationDelay: "0.8s" }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logos/tokens/usdt.png"
-                alt="USDT"
-                className="h-full w-full rounded-full object-cover"
-              />
-            </div>
-
-            {/* WETH */}
-            <div
-              className="animate-qms-float-tilt flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/60 bg-white/25 p-1.5 shadow-lg backdrop-blur-md sm:h-16 sm:w-16"
-              style={{ animationDelay: "1.1s" }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logos/tokens/weth.png"
-                alt="WETH"
-                className="h-full w-full rounded-full object-cover"
-              />
-            </div>
           </div>
 
-          {/* Crisp Translucent Bottom Wave Into White Section */}
+          {/* Smooth Translucent Wave Transition Into Crisp #F8FAFF */}
           <svg
             aria-hidden="true"
             viewBox="0 0 1440 120"
@@ -226,7 +228,7 @@ export function LandingPage() {
             <path
               d="M0,64 C320,120 560,12 960,64 C1180,92 1340,76 1440,56 L1440,120 L0,120 Z"
               fill="#FFFFFF"
-              fillOpacity="0.35"
+              fillOpacity="0.38"
             />
             <path
               d="M0,84 C360,28 720,118 1120,66 C1280,46 1380,68 1440,78 L1440,120 L0,120 Z"
@@ -254,11 +256,11 @@ export function LandingPage() {
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Pay, build strategies, participate in governance, and explore the QMS
-            network — all in one place.
+            Explore the QMS ecosystem in one place. Make payments, manage
+            strategies, participate in governance, and track network activity —
+            all through one simple platform.
           </p>
 
-          {/* Pill CTA Bar Matching Video Hero */}
           <div className="mx-auto mt-7 flex w-fit flex-wrap items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-white p-1.5 shadow-[0_12px_36px_-14px_rgba(13,88,242,0.22)]">
             <Button
               asChild
@@ -287,9 +289,9 @@ export function LandingPage() {
       </section>
 
       {/* =====================================================================
-          2. CRISP BENTO TELEMETRY & FEATURE CARDS (Matching Video 00:02 - 00:05)
+          2. LIVE TELEMETRY & CORE PRODUCT BENTO CARDS
          ===================================================================== */}
-      <section className="bg-[#F8FAFF] px-4 pb-20 text-[#0F172A] sm:px-6 lg:px-8">
+      <section className="px-4 pb-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span className="font-semibold uppercase tracking-wider text-slate-700">
@@ -313,7 +315,6 @@ export function LandingPage() {
             </span>
           </div>
 
-          {/* 4 Real Telemetry Bento Pills */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="qms-bento-light rounded-2xl border border-slate-200/80 p-5">
               <p className="text-xs font-medium text-slate-500">
@@ -371,9 +372,7 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* 3 Product Bento Introductions + Centered QMS Identity Card */}
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {/* QMS Pay */}
             <div className="qms-bento-light flex flex-col justify-between rounded-3xl border border-slate-200/80 p-6">
               <div>
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0D58F2]/10 text-[#0D58F2]">
@@ -387,10 +386,6 @@ export function LandingPage() {
                   off-chain payment memos, private invoices, and network
                   finality status.
                 </p>
-                <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-700">
-                  <Lock className="h-3.5 w-3.5 text-[#0D58F2]" aria-hidden="true" />
-                  <span>Client-side AES-256-GCM privacy</span>
-                </div>
               </div>
               <Link
                 href="/pay"
@@ -401,7 +396,6 @@ export function LandingPage() {
               </Link>
             </div>
 
-            {/* Strategy Lab */}
             <div className="qms-bento-light flex flex-col justify-between rounded-3xl border border-slate-200/80 p-6">
               <div>
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6D5DF6]/12 text-[#6D5DF6]">
@@ -425,7 +419,6 @@ export function LandingPage() {
               </Link>
             </div>
 
-            {/* Governance & Rewards */}
             <div className="qms-bento-light flex flex-col justify-between rounded-3xl border border-slate-200/80 p-6">
               <div>
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0F172A]/8 text-[#0F172A]">
@@ -453,7 +446,80 @@ export function LandingPage() {
       </section>
 
       {/* =====================================================================
-          3. ROYAL BLUE "OUR SOLUTION" SHOWCASE (Matching Video 00:06 - 00:14)
+          3. DEDICATED QUANTUM + PRIVACY SECTION (Landing Showcase Only)
+         ===================================================================== */}
+      <section className="px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="qms-bento-light mx-auto max-w-6xl overflow-hidden rounded-3xl border border-slate-200/90 p-6 sm:p-8">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-6">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#6D5DF6]/25 bg-[#6D5DF6]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#6D5DF6]">
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Quantum + Privacy</span>
+              </div>
+
+              <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                Client-side payment privacy and honest finality verification
+              </h2>
+
+              <p className="text-sm leading-relaxed text-slate-600">
+                Inside the app, Quantum + Privacy stays seamlessly integrated
+                directly inside <strong>QMS Pay</strong> so every transfer and
+                invoice can stay confidential without leaving your payment flow.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button
+                  asChild
+                  size="sm"
+                  className="rounded-full bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-5 text-xs font-semibold text-white hover:opacity-95"
+                >
+                  <Link href="/pay?tab=memo">
+                    <span>Open Privacy Inside QMS Pay</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <span className="font-mono text-xs text-slate-500">
+                  Integrated in /pay tabs
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-6">
+              <div className="rounded-2xl border border-slate-200/90 bg-[#F8FAFF] p-5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0D58F2]/12 text-[#0D58F2]">
+                  <KeyRound className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <h3 className="mt-3 text-sm font-bold text-[#0F172A]">
+                  AES-256-GCM Memos &amp; Invoices
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  Memos and private invoice notes are encrypted locally with
+                  PBKDF2-SHA256 before saving off-chain. Invoice secrets sit in
+                  the <code className="text-[#0D58F2]">#key=</code> URL fragment
+                  and never touch public calldata.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200/90 bg-[#F8FAFF] p-5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#6D5DF6]/12 text-[#6D5DF6]">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <h3 className="mt-3 text-sm font-bold text-[#0F172A]">
+                  Transparent Finality Boundaries
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  Real block confirmations and finalized head status are queried
+                  from QMS Testnet RPC, while standard EVM ECDSA wallet
+                  signatures are honestly disclosed without fake quantum claims.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          4. ROYAL BLUE "OUR SOLUTION" SHOWCASE (Video Centerpiece)
          ===================================================================== */}
       <section className="qms-royal-surface relative px-4 py-20 text-white sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
@@ -497,12 +563,10 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Dual-Pane Interactive Showcase */}
           <div
             id="solution-showcase"
             className="mt-14 grid grid-cols-1 gap-6 rounded-3xl border border-white/20 bg-white/[0.08] p-5 shadow-2xl backdrop-blur-md lg:grid-cols-12 lg:p-7"
           >
-            {/* Left Interactive Accordion Items */}
             <div className="space-y-3 lg:col-span-5">
               {SOLUTION_ITEMS.map((item) => {
                 const isActive = item.id === activeSolution;
@@ -550,7 +614,6 @@ export function LandingPage() {
               })}
             </div>
 
-            {/* Right Dark Glass Showcase Stage (Matching Video 00:09 - 00:13) */}
             <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#080E1E] p-6 text-center shadow-inner lg:col-span-7">
               <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
                 <span className="font-mono text-[#36C5D9]">
@@ -606,79 +669,80 @@ export function LandingPage() {
       </section>
 
       {/* =====================================================================
-          4. DEEP NAVY NETWORK PREVIEW + HOW IT WORKS + FAQ
+          5. UNIFIED LIGHT BAND: BLOCK INTELLIGENCE PREVIEW + HOW IT WORKS + FAQ
          ===================================================================== */}
-      <div className="bg-[#090E1B] text-[#F1F5FC]">
-        {/* Block Intelligence Preview */}
+      <div className="bg-[#F8FAFF] text-[#0F172A]">
+        {/* Block Intelligence Preview (Light Bento Style Matching Upper Page) */}
         <section className="px-4 pb-16 pt-16 sm:px-6 lg:px-8">
-          <div className="qms-glass mx-auto max-w-6xl rounded-2xl border border-white/[0.08] p-6">
+          <div className="qms-bento-light mx-auto max-w-6xl rounded-3xl border border-slate-200/90 p-6 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="flex items-center gap-2 text-lg font-semibold text-[#F1F5FC]">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-[#0F172A]">
                   <ShieldCheck
-                    className="h-5 w-5 text-[#36C5D9]"
+                    className="h-5 w-5 text-[#0D58F2]"
                     aria-hidden="true"
                   />
                   <span>Block Intelligence Preview</span>
                 </h2>
-                <p className="mt-1 text-xs text-[#94A3B8]">
-                  Recent verified blocks streamed directly from {QMS_TESTNET.name}.
+                <p className="mt-1 text-xs text-slate-600">
+                  Recent verified blocks streamed directly from{" "}
+                  {QMS_TESTNET.name}.
                 </p>
               </div>
               <Link
                 href="/intelligence"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36C5D9] hover:text-[#A78BFA]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0D58F2] hover:border-[#0D58F2]/40 hover:text-[#6D5DF6]"
               >
                 <span>Open Full Explorer</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-5">
               {loadingIntel ? (
-                <p className="py-4 text-xs text-[#94A3B8]">
+                <p className="py-4 text-xs text-slate-500">
                   Fetching latest QMS Testnet blocks…
                 </p>
               ) : intelUnavailable || recentBlocks.length === 0 ? (
-                <p className="py-4 text-xs text-[#94A3B8]">
+                <p className="py-4 text-xs text-slate-500">
                   Live block preview temporarily unavailable from QMS Scan API.
                 </p>
               ) : (
-                <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#090E1B]/65">
+                <div className="divide-y divide-slate-200/75 overflow-hidden rounded-2xl border border-slate-200/90 bg-white">
                   {recentBlocks.map((block) => (
                     <div
                       key={block.hash || block.height}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-xs transition-colors hover:bg-slate-50/80"
                     >
                       <div className="flex items-center gap-3">
                         <a
                           href={getExplorerBlockUrl(block.height)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-mono font-semibold text-[#36C5D9] hover:underline"
+                          className="inline-flex items-center gap-1 font-mono font-semibold text-[#0D58F2] hover:underline"
                         >
                           <span>#{block.height.toLocaleString("en-US")}</span>
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
                         </a>
-                        <span className="text-[#94A3B8]">
+                        <span className="text-slate-500">
                           {formatRelativeTime(block.timestamp)}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-[#F1F5FC]">
+                        <span className="font-mono font-semibold text-[#0F172A]">
                           {block.transactionsCount} txs
                         </span>
-                        <Badge
-                          variant={
+                        <span
+                          className={cn(
+                            "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
                             block.finality === "finalized"
-                              ? "success"
-                              : "outline"
-                          }
-                          className="text-[10px]"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-slate-200 bg-slate-100 text-slate-600"
+                          )}
                         >
                           {block.finality}
-                        </Badge>
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -688,25 +752,32 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* How It Works Guide */}
+        {/* How It Works — Clean Split Layout Matching Light/Royal Blue Theme */}
         <section className="px-4 pb-16 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl">
             <HowItWorksSection
               id="how-it-works"
+              variant="light"
+              layout="split"
               defaultOpenId="pay"
               showFeatureFaqs
             />
           </div>
         </section>
 
-        {/* FAQ Accordion */}
+        {/* Frequently Asked Questions — Clean Split Accordion Layout */}
         <section className="px-4 pb-16 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl">
-            <FaqSection id="faq" showCategoryFilter />
+            <FaqSection
+              id="faq"
+              variant="light"
+              layout="split"
+              showCategoryFilter
+            />
           </div>
         </section>
 
-        {/* Final Launch App CTA (Royal Blue Finale Card Matching Video 00:15) */}
+        {/* Royal Blue Final CTA Card */}
         <section className="px-4 pb-20 sm:px-6 lg:px-8">
           <div className="qms-royal-surface relative mx-auto max-w-6xl overflow-hidden rounded-3xl px-6 py-14 text-center text-white shadow-2xl">
             <div className="relative z-10 mx-auto flex max-w-xl flex-col items-center space-y-4">
