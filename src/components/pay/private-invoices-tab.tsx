@@ -349,7 +349,7 @@ export function PrivateInvoicesTab({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-[#A78BFA]" aria-hidden="true" />
+            <FileText className="h-4 w-4 text-[#6D5DF6]" aria-hidden="true" />
             <span>Create Private Invoice</span>
           </CardTitle>
           <CardDescription>
@@ -365,7 +365,7 @@ export function PrivateInvoicesTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-recipient"
-                  className="text-xs font-medium text-[#F1F5FC]"
+                  className="text-xs font-medium text-[#0F172A]"
                 >
                   Recipient Address (Receives QMS)
                 </label>
@@ -381,7 +381,7 @@ export function PrivateInvoicesTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-payer"
-                  className="text-xs font-medium text-[#F1F5FC]"
+                  className="text-xs font-medium text-[#0F172A]"
                 >
                   Intended Payer Address (optional restriction)
                 </label>
@@ -399,7 +399,7 @@ export function PrivateInvoicesTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-amount"
-                  className="text-xs font-medium text-[#F1F5FC]"
+                  className="text-xs font-medium text-[#0F172A]"
                 >
                   Invoice Amount (QMS)
                 </label>
@@ -417,14 +417,14 @@ export function PrivateInvoicesTab({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="inv-secret"
-                    className="text-xs font-medium text-[#F1F5FC]"
+                    className="text-xs font-medium text-[#0F172A]"
                   >
                     Encryption Secret
                   </label>
                   <button
                     type="button"
                     onClick={() => setSecret(generateShareSecret())}
-                    className="inline-flex items-center gap-1 text-[11px] text-[#36C5D9] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D58F2] hover:underline"
                   >
                     <KeyRound className="h-3 w-3" aria-hidden="true" />
                     <span>Auto-Generate</span>
@@ -443,7 +443,7 @@ export function PrivateInvoicesTab({
             <div className="space-y-1.5">
               <label
                 htmlFor="inv-details"
-                className="text-xs font-medium text-[#F1F5FC]"
+                className="text-xs font-medium text-[#0F172A]"
               >
                 Private Description / Line Items (Encrypted Client-Side)
               </label>
@@ -460,7 +460,7 @@ export function PrivateInvoicesTab({
             {formError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300"
+                className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{formError}</span>
@@ -476,11 +476,11 @@ export function PrivateInvoicesTab({
           </form>
 
           {lastShareLink ? (
-            <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs">
-              <p className="font-semibold text-emerald-300">
+            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs">
+              <p className="font-semibold text-emerald-800">
                 Private Invoice Ready — Share Securely
               </p>
-              <p className="text-[#CBD5E1]">
+              <p className="text-slate-600">
                 The `#key=` fragment decrypts the invoice locally for the
                 recipient and is never sent to the server.
               </p>
@@ -537,11 +537,11 @@ export function PrivateInvoicesTab({
                 return (
                   <div
                     key={inv.id}
-                    className="space-y-3 rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4 text-xs"
+                    className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFF] p-4 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-semibold text-[#F1F5FC]">
+                        <span className="font-mono text-sm font-semibold text-[#0F172A]">
                           {formatQms(inv.amount_wei, 4)} QMS
                         </span>
                         <Badge
@@ -556,12 +556,12 @@ export function PrivateInvoicesTab({
                           </Badge>
                         ) : null}
                       </div>
-                      <span className="text-[#94A3B8]">
+                      <span className="text-slate-500">
                         {formatRelativeTime(inv.created_at)}
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-[#94A3B8]">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-slate-500">
                       <span>Recipient: {truncateHex(inv.recipient_address)}</span>
                       {inv.payer_address ? (
                         <span>Payer: {truncateHex(inv.payer_address)}</span>
@@ -569,11 +569,11 @@ export function PrivateInvoicesTab({
                     </div>
 
                     {decrypted ? (
-                      <div className="rounded-lg border border-[#36C5D9]/30 bg-[#101729] p-3">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#36C5D9]">
+                      <div className="rounded-lg border border-blue-200 bg-white p-3">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#0D58F2]">
                           Decrypted Invoice Details
                         </p>
-                        <p className="mt-1 text-xs text-[#F1F5FC]">
+                        <p className="mt-1 text-xs text-[#0F172A]">
                           {decrypted.description}
                         </p>
                       </div>
@@ -604,23 +604,23 @@ export function PrivateInvoicesTab({
                     )}
 
                     {errText ? (
-                      <p className="text-[11px] text-red-300">{errText}</p>
+                      <p className="text-[11px] text-red-600">{errText}</p>
                     ) : null}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5">
                       {inv.tx_hash ? (
                         <a
                           href={getExplorerTxUrl(inv.tx_hash)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-300 hover:underline"
+                          className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700 hover:underline"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Paid Tx {truncateHex(inv.tx_hash, 8, 6)}</span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       ) : (
-                        <span className="text-[#94A3B8]">
+                        <span className="text-slate-500">
                           Awaiting verified on-chain payment
                         </span>
                       )}

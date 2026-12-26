@@ -67,7 +67,7 @@ export function ReceiveQmsTab() {
         ) : (
           <div className="space-y-5">
             <div className="space-y-1.5">
-              <span className="text-xs font-medium text-[#F1F5FC]">
+              <span className="text-xs font-medium text-[#0F172A]">
                 Your Receiving Wallet Address
               </span>
               <div className="flex flex-wrap items-center gap-2">
@@ -84,7 +84,7 @@ export function ReceiveQmsTab() {
                   onClick={() => void handleCopyAddress()}
                 >
                   {copied ? (
-                    <Check className="h-4 w-4 text-emerald-400" />
+                    <Check className="h-4 w-4 text-emerald-600" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}
@@ -94,9 +94,9 @@ export function ReceiveQmsTab() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4">
-                <p className="text-xs text-[#94A3B8]">Current Wallet Balance</p>
-                <p className="mt-1 font-mono text-lg font-semibold text-[#F1F5FC]">
+              <div className="rounded-xl border border-slate-200 bg-[#F8FAFF] p-4">
+                <p className="text-xs text-slate-500">Current Wallet Balance</p>
+                <p className="mt-1 font-mono text-lg font-semibold text-[#0F172A]">
                   {chainId === QMS_TESTNET.chainId
                     ? balance
                       ? `${formatQms(balance.value, 4)} QMS`
@@ -105,8 +105,8 @@ export function ReceiveQmsTab() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4">
-                <p className="text-xs text-[#94A3B8]">Network &amp; Faucet</p>
+              <div className="rounded-xl border border-slate-200 bg-[#F8FAFF] p-4">
+                <p className="text-xs text-slate-500">Network &amp; Faucet</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button asChild variant="outline" size="sm">
                     <a
@@ -124,7 +124,7 @@ export function ReceiveQmsTab() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <Droplets className="h-3.5 w-3.5 text-[#36C5D9]" />
+                      <Droplets className="h-3.5 w-3.5 text-[#0D58F2]" />
                       <span>Testnet Faucet</span>
                     </a>
                   </Button>

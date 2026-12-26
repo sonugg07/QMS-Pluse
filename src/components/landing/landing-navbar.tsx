@@ -21,15 +21,15 @@ export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/[0.12] bg-[#0A132C]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-white/15 bg-[#0D58F2]/95 text-white backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex shrink-0 items-center gap-3">
           <Link
             href="/"
             className="flex shrink-0 items-center gap-2.5 whitespace-nowrap focus:outline-none"
           >
-            <QmsLogoMark className="h-9 w-9 shrink-0 shadow-sm" />
-            <span className="whitespace-nowrap text-sm font-bold tracking-tight text-[#F1F5FC] sm:text-base">
+            <QmsLogoMark className="h-9 w-9 shrink-0 rounded-xl border border-white/25 shadow-sm" />
+            <span className="whitespace-nowrap text-sm font-bold tracking-tight text-white sm:text-base">
               QMS Pulse
             </span>
           </Link>
@@ -41,13 +41,13 @@ export function LandingNavbar() {
 
         <nav
           aria-label="Landing navigation"
-          className="hidden shrink-0 items-center gap-1 rounded-full border border-white/[0.1] bg-[#0F1B3A]/90 px-2 py-1 lg:flex"
+          className="hidden shrink-0 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2 py-1 lg:flex"
         >
           {LANDING_NAV.map((item) => (
             <Link
               key={item.label}
               href={item.href}
-              className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium text-[#CBD5E1] transition-colors hover:bg-white/[0.08] hover:text-white"
+              className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium text-white/90 transition-colors hover:bg-white/15 hover:text-white"
             >
               {item.label}
             </Link>
@@ -62,7 +62,7 @@ export function LandingNavbar() {
           <Button
             asChild
             size="sm"
-            className="shrink-0 whitespace-nowrap rounded-full bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-4 text-xs font-semibold text-white shadow-sm hover:opacity-95"
+            className="shrink-0 whitespace-nowrap rounded-full bg-[#090E1B] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#151F35]"
           >
             <Link href="/dashboard">
               <span>Launch App</span>
@@ -76,20 +76,20 @@ export function LandingNavbar() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="text-[#F1F5FC] hover:bg-white/[0.08] lg:hidden"
+                className="text-white hover:bg-white/15 lg:hidden"
                 aria-label="Open navigation menu"
               >
                 <Menu className="h-5 w-5" />
               </Button>
             </Dialog.Trigger>
             <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm lg:hidden" />
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm lg:hidden" />
               <Dialog.Content
                 aria-describedby={undefined}
-                className="fixed inset-y-0 right-0 z-50 flex w-72 flex-col border-l border-white/[0.08] bg-[#0B1120] p-5 text-[#F1F5FC] shadow-2xl focus:outline-none lg:hidden"
+                className="fixed inset-y-0 right-0 z-50 flex w-72 flex-col border-l border-slate-200 bg-white p-5 text-[#0F172A] shadow-2xl focus:outline-none lg:hidden"
               >
                 <div className="flex items-center justify-between">
-                  <Dialog.Title className="text-sm font-semibold text-[#F1F5FC]">
+                  <Dialog.Title className="text-sm font-semibold text-[#0F172A]">
                     QMS Pulse Menu
                   </Dialog.Title>
                   <Dialog.Close asChild>
@@ -115,7 +115,7 @@ export function LandingNavbar() {
                       key={item.label}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#CBD5E1] hover:bg-[#151F35] hover:text-[#F1F5FC]"
+                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-[#0D58F2]"
                     >
                       {item.label}
                     </Link>
@@ -123,21 +123,21 @@ export function LandingNavbar() {
                   <Link
                     href="/activity"
                     onClick={() => setMobileOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#CBD5E1] hover:bg-[#151F35] hover:text-[#F1F5FC]"
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-[#0D58F2]"
                   >
                     Activity Center
                   </Link>
                   <Link
                     href="/settings"
                     onClick={() => setMobileOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#CBD5E1] hover:bg-[#151F35] hover:text-[#F1F5FC]"
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-[#0D58F2]"
                   >
                     Settings
                   </Link>
                   <Link
                     href="/help"
                     onClick={() => setMobileOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#36C5D9] hover:bg-[#151F35]"
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#0D58F2] hover:bg-blue-50"
                   >
                     Help Center
                   </Link>

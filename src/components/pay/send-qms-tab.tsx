@@ -332,7 +332,7 @@ export function SendQmsTab({
           <div className="space-y-1.5">
             <label
               htmlFor="send-recipient"
-              className="text-xs font-medium text-[#F1F5FC]"
+              className="text-xs font-medium text-[#0F172A]"
             >
               Recipient Address
             </label>
@@ -347,7 +347,7 @@ export function SendQmsTab({
               className="font-mono text-xs"
             />
             {recipient.trim() && !isAddress(recipient.trim()) ? (
-              <p className="text-xs text-red-300">
+              <p className="text-xs text-red-600">
                 Enter a valid 42-character EVM address.
               </p>
             ) : null}
@@ -357,7 +357,7 @@ export function SendQmsTab({
             <div className="flex items-center justify-between">
               <label
                 htmlFor="send-amount"
-                className="text-xs font-medium text-[#F1F5FC]"
+                className="text-xs font-medium text-[#0F172A]"
               >
                 Amount (QMS)
               </label>
@@ -365,7 +365,7 @@ export function SendQmsTab({
                 <button
                   type="button"
                   onClick={handleSetMax}
-                  className="font-mono text-[11px] text-[#36C5D9] hover:underline"
+                  className="font-mono text-[11px] font-medium text-[#0D58F2] hover:underline"
                 >
                   Use Max
                 </button>
@@ -383,14 +383,14 @@ export function SendQmsTab({
               className="font-mono text-sm"
             />
             {amountValidationError ? (
-              <p className="text-xs text-red-300">{amountValidationError}</p>
+              <p className="text-xs text-red-600">{amountValidationError}</p>
             ) : null}
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="send-note"
-              className="text-xs font-medium text-[#F1F5FC]"
+              className="text-xs font-medium text-[#0F172A]"
             >
               Local Activity Label (optional)
             </label>
@@ -405,15 +405,15 @@ export function SendQmsTab({
           </div>
 
           {/* Optional Off-Chain AES-256-GCM Encrypted Memo */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4">
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFF] p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-[#36C5D9]" aria-hidden="true" />
+                <Lock className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
                 <div>
-                  <p className="text-xs font-semibold text-[#F1F5FC]">
+                  <p className="text-xs font-semibold text-[#0F172A]">
                     Attach Encrypted Payment Memo
                   </p>
-                  <p className="text-[11px] text-[#94A3B8]">
+                  <p className="text-[11px] text-slate-500">
                     Encrypted locally with AES-256-GCM. Never stored on-chain.
                   </p>
                 </div>
@@ -423,16 +423,16 @@ export function SendQmsTab({
                 checked={attachEncryptedMemo}
                 onChange={(e) => setAttachEncryptedMemo(e.target.checked)}
                 aria-label="Attach Encrypted Payment Memo"
-                className="h-4 w-4 accent-[#8665F7]"
+                className="h-4 w-4 accent-[#0D58F2]"
               />
             </div>
 
             {attachEncryptedMemo ? (
-              <div className="mt-3 space-y-3 border-t border-white/[0.06] pt-3">
+              <div className="mt-3 space-y-3 border-t border-slate-200 pt-3">
                 <div className="space-y-1">
                   <label
                     htmlFor="send-encrypted-memo"
-                    className="text-xs font-medium text-[#CBD5E1]"
+                    className="text-xs font-medium text-[#0F172A]"
                   >
                     Private Memo Message
                   </label>
@@ -449,14 +449,14 @@ export function SendQmsTab({
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="send-memo-secret"
-                      className="text-xs font-medium text-[#CBD5E1]"
+                      className="text-xs font-medium text-[#0F172A]"
                     >
                       Shared Decryption Passphrase
                     </label>
                     <button
                       type="button"
                       onClick={() => setMemoSecret(generateShareSecret())}
-                      className="inline-flex items-center gap-1 text-[11px] text-[#36C5D9] hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D58F2] hover:underline"
                     >
                       <KeyRound className="h-3 w-3" aria-hidden="true" />
                       <span>Generate Key</span>
@@ -477,7 +477,7 @@ export function SendQmsTab({
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300"
+              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{formError}</span>
@@ -493,9 +493,9 @@ export function SendQmsTab({
         </form>
 
         {showPreview && parsedRecipient && parsedValueWei ? (
-          <div className="space-y-4 rounded-xl border border-white/[0.1] bg-[#090E1B]/80 p-4">
+          <div className="space-y-4 rounded-xl border border-slate-200 bg-[#F8FAFF] p-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-[#F1F5FC]">
+              <h4 className="text-sm font-semibold text-[#0F172A]">
                 Transaction Preview
               </h4>
               <Badge variant="cyan" className="font-mono text-[11px]">
@@ -505,33 +505,33 @@ export function SendQmsTab({
 
             <dl className="space-y-2 text-xs">
               <div className="flex justify-between gap-4">
-                <dt className="text-[#94A3B8]">From</dt>
-                <dd className="font-mono text-[#F1F5FC]">
+                <dt className="text-slate-500">From</dt>
+                <dd className="font-mono text-[#0F172A]">
                   {address ? truncateHex(address) : "—"}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#94A3B8]">To</dt>
-                <dd className="font-mono text-[#F1F5FC]">
+                <dt className="text-slate-500">To</dt>
+                <dd className="font-mono text-[#0F172A]">
                   {truncateHex(parsedRecipient)}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#94A3B8]">Amount</dt>
-                <dd className="font-mono font-semibold text-[#F1F5FC]">
+                <dt className="text-slate-500">Amount</dt>
+                <dd className="font-mono font-semibold text-[#0F172A]">
                   {formatQms(parseEther(amount.trim()), 6)} QMS
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#94A3B8]">Estimated Network Fee</dt>
-                <dd className="font-mono text-[#94A3B8]">
+                <dt className="text-slate-500">Estimated Network Fee</dt>
+                <dd className="font-mono text-slate-600">
                   ~{formatQms(estimatedFeeWei, 8)} QMS
                 </dd>
               </div>
               {attachEncryptedMemo ? (
                 <div className="flex justify-between gap-4">
-                  <dt className="text-[#94A3B8]">Privacy Memo</dt>
-                  <dd className="font-mono text-[#36C5D9]">
+                  <dt className="text-slate-500">Privacy Memo</dt>
+                  <dd className="font-mono text-[#0D58F2]">
                     Off-chain AES-256-GCM
                   </dd>
                 </div>
@@ -582,7 +582,7 @@ export function SendQmsTab({
         {sendError || isReceiptError ? (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300"
+            className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
@@ -594,9 +594,9 @@ export function SendQmsTab({
         ) : null}
 
         {txHash ? (
-          <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#101729] p-4 text-xs">
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFF] p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium text-[#F1F5FC]">
+              <span className="font-medium text-[#0F172A]">
                 Transaction Status &amp; Finality
               </span>
               <div className="flex items-center gap-2">
@@ -624,14 +624,14 @@ export function SendQmsTab({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[#94A3B8]">
+              <span className="font-mono text-slate-600">
                 Hash: {truncateHex(txHash, 10, 8)}
               </span>
               <a
                 href={getExplorerTxUrl(txHash)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-[#36C5D9] hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-[#0D58F2] hover:underline"
               >
                 <span>View on QMS Scan</span>
                 <ExternalLink className="h-3 w-3" />
@@ -639,9 +639,9 @@ export function SendQmsTab({
             </div>
 
             {verifiedRecord ? (
-              <div className="space-y-1 border-t border-white/[0.06] pt-2 text-[11px] text-[#94A3B8]">
-                <div className="flex items-center gap-1.5 text-[#CBD5E1]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#36C5D9]" />
+              <div className="space-y-1 border-t border-slate-200 pt-2 text-[11px] text-slate-600">
+                <div className="flex items-center gap-1.5 text-[#0F172A]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#0D58F2]" />
                   <span>
                     Block #{verifiedRecord.blockNumber?.toLocaleString("en-US")}{" "}
                     · {verifiedRecord.confirmations} confirmation(s)
@@ -653,7 +653,7 @@ export function SendQmsTab({
                   </span>
                 </div>
                 {verifiedRecord.memoSaved ? (
-                  <p className="text-emerald-300">
+                  <p className="font-medium text-emerald-700">
                     Encrypted memo saved off-chain for recipient decryption.
                   </p>
                 ) : null}

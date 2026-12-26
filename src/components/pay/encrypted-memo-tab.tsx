@@ -164,7 +164,7 @@ export function EncryptedMemoTab() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-[#36C5D9]" aria-hidden="true" />
+            <Lock className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
             <span>Encrypted Payment Memo</span>
           </CardTitle>
           <CardDescription>
@@ -175,13 +175,13 @@ export function EncryptedMemoTab() {
         </CardHeader>
 
         <CardContent className="space-y-5">
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#36C5D9]/25 bg-[#36C5D9]/10 p-3.5 text-xs text-[#CBD5E1]">
-            <Shield className="mt-0.5 h-4 w-4 shrink-0 text-[#36C5D9]" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-slate-700">
+            <Shield className="mt-0.5 h-4 w-4 shrink-0 text-[#0D58F2]" />
             <div>
-              <p className="font-semibold text-[#F1F5FC]">
+              <p className="font-semibold text-[#0F172A]">
                 Encryption &amp; Key Management
               </p>
-              <p className="mt-1 text-[#94A3B8]">
+              <p className="mt-1 text-slate-600">
                 Only AES-GCM ciphertext, random IV, and salt are stored off-chain.
                 Your decryption passphrase is bound to the sender and recipient
                 addresses in your browser and is never sent to our servers.
@@ -194,7 +194,7 @@ export function EncryptedMemoTab() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="memo-recipient"
-                  className="text-xs font-medium text-[#F1F5FC]"
+                  className="text-xs font-medium text-[#0F172A]"
                 >
                   Authorized Recipient Address
                 </label>
@@ -210,7 +210,7 @@ export function EncryptedMemoTab() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="memo-txhash"
-                  className="text-xs font-medium text-[#F1F5FC]"
+                  className="text-xs font-medium text-[#0F172A]"
                 >
                   Linked Tx Hash (optional)
                 </label>
@@ -227,7 +227,7 @@ export function EncryptedMemoTab() {
             <div className="space-y-1.5">
               <label
                 htmlFor="memo-plaintext"
-                className="text-xs font-medium text-[#F1F5FC]"
+                className="text-xs font-medium text-[#0F172A]"
               >
                 Memo Message (Encrypted Locally)
               </label>
@@ -245,14 +245,14 @@ export function EncryptedMemoTab() {
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="memo-passphrase"
-                  className="text-xs font-medium text-[#F1F5FC]"
+                  className="text-xs font-medium text-[#0F172A]"
                 >
                   Shared Secret Passphrase
                 </label>
                 <button
                   type="button"
                   onClick={() => setSecret(generateShareSecret())}
-                  className="inline-flex items-center gap-1 text-[11px] text-[#36C5D9] hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D58F2] hover:underline"
                 >
                   <KeyRound className="h-3 w-3" aria-hidden="true" />
                   <span>Generate Secret</span>
@@ -270,7 +270,7 @@ export function EncryptedMemoTab() {
             {formError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300"
+                className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{formError}</span>
@@ -301,9 +301,9 @@ export function EncryptedMemoTab() {
               description="Only the authorized sender and recipient can decrypt stored ciphertext in the browser."
             />
           ) : loading ? (
-            <p className="py-4 text-xs text-[#94A3B8]">Loading memos…</p>
+            <p className="py-4 text-xs text-slate-500">Loading memos…</p>
           ) : memos.length === 0 ? (
-            <p className="py-4 text-xs text-[#94A3B8]">
+            <p className="py-4 text-xs text-slate-500">
               No encrypted memos found for {truncateHex(address)}.
             </p>
           ) : (
@@ -314,19 +314,19 @@ export function EncryptedMemoTab() {
                 return (
                   <div
                     key={memo.id}
-                    className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4 text-xs"
+                    className="space-y-2.5 rounded-xl border border-slate-200 bg-[#F8FAFF] p-4 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="cyan" className="text-[10px]">
                           {memo.algorithm}
                         </Badge>
-                        <span className="font-mono text-[#CBD5E1]">
+                        <span className="font-mono text-slate-700">
                           {truncateHex(memo.sender_address)} →{" "}
                           {truncateHex(memo.recipient_address)}
                         </span>
                       </div>
-                      <span className="text-[#94A3B8]">
+                      <span className="text-slate-500">
                         {formatRelativeTime(memo.created_at)}
                       </span>
                     </div>
@@ -336,7 +336,7 @@ export function EncryptedMemoTab() {
                         href={getExplorerTxUrl(memo.tx_hash)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[#36C5D9] hover:underline"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[#0D58F2] hover:underline"
                       >
                         <span>Tx {truncateHex(memo.tx_hash, 8, 6)}</span>
                         <ExternalLink className="h-3 w-3" />
@@ -344,8 +344,8 @@ export function EncryptedMemoTab() {
                     ) : null}
 
                     {decrypted ? (
-                      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-[#F1F5FC]">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-[#0F172A]">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
                           Decrypted Message
                         </p>
                         <p className="mt-1 break-words text-xs">{decrypted}</p>
@@ -377,7 +377,7 @@ export function EncryptedMemoTab() {
                     )}
 
                     {errText ? (
-                      <p className="text-[11px] text-red-300">{errText}</p>
+                      <p className="text-[11px] text-red-600">{errText}</p>
                     ) : null}
                   </div>
                 );

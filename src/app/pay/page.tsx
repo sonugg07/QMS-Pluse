@@ -42,10 +42,10 @@ function PayWorkspaceInner() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-[#F1F5FC]">
+          <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
             QMS Pay
           </h2>
-          <p className="text-sm text-[#94A3B8]">
+          <p className="text-sm text-slate-600">
             Send and receive native {QMS_TESTNET.nativeCurrency.symbol}, attach
             client-side encrypted memos, and manage private invoices.
           </p>
@@ -112,7 +112,7 @@ export default function PayPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-xl border border-white/[0.08] bg-[#101729] p-6 text-sm text-[#94A3B8]">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
           Loading QMS Pay…
         </div>
       }

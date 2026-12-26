@@ -362,10 +362,10 @@ function ActivityPageInner() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-[#F1F5FC]">
+          <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
             Activity Center
           </h2>
-          <p className="text-sm text-[#94A3B8]">
+          <p className="text-sm text-slate-600">
             Unified history of QMS payments, private invoices, strategy locks,
             governance actions, and network events.
           </p>
@@ -426,7 +426,7 @@ function ActivityPageInner() {
             </Button>
           </form>
           {verifyFeedback ? (
-            <p className="mt-2 text-xs text-[#36C5D9]">{verifyFeedback}</p>
+            <p className="mt-2 text-xs text-[#0D58F2]">{verifyFeedback}</p>
           ) : null}
         </CardContent>
       </Card>
@@ -445,7 +445,7 @@ function ActivityPageInner() {
 
             <div className="relative w-full md:w-72">
               <Search
-                className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#94A3B8]"
+                className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
                 aria-hidden="true"
               />
               <Input
@@ -490,15 +490,15 @@ function ActivityPageInner() {
               }
             />
           ) : (
-            <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#090E1B]/70">
+            <div className="divide-y divide-slate-200/80 rounded-xl border border-slate-200 bg-[#F8FAFF]">
               {filteredRows.map((row) => (
                 <div
                   key={row.id}
-                  className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-[#151F35]/50 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-white sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-[#F1F5FC]">
+                      <span className="text-sm font-medium text-[#0F172A]">
                         {row.title}
                       </span>
                       <Badge variant={row.statusVariant} className="text-[10px]">
@@ -508,13 +508,13 @@ function ActivityPageInner() {
                         {row.provenanceLabel}
                       </Badge>
                     </div>
-                    <p className="truncate font-mono text-xs text-[#94A3B8]">
+                    <p className="truncate font-mono text-xs text-slate-500">
                       {row.subtitle} · {formatRelativeTime(row.timestamp)}
                     </p>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="font-mono text-xs font-semibold text-[#F1F5FC]">
+                    <span className="font-mono text-xs font-semibold text-[#0F172A]">
                       {row.amountLabel}
                     </span>
 
@@ -529,7 +529,7 @@ function ActivityPageInner() {
                         href={getExplorerTxUrl(row.txHash)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-xs text-[#36C5D9] hover:underline"
+                        className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[#0D58F2] hover:underline"
                       >
                         <span>{truncateHex(row.txHash, 6, 4)}</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -552,7 +552,7 @@ export default function ActivityPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-xl border border-white/[0.08] bg-[#101729] p-6 text-sm text-[#94A3B8]">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
           Loading Activity Center…
         </div>
       }

@@ -152,10 +152,10 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-[#F1F5FC]">
+        <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
           Settings
         </h2>
-        <p className="text-sm text-[#94A3B8]">
+        <p className="text-sm text-slate-600">
           Manage wallet authentication, backup RPC failover, and application
           preferences.
         </p>
@@ -166,7 +166,7 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Wallet className="h-4 w-4 text-[#36C5D9]" aria-hidden="true" />
+              <Wallet className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
               <span>Wallet &amp; Session Authentication</span>
             </CardTitle>
             <CardDescription>
@@ -175,10 +175,10 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#090E1B]/75 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFF] p-3.5">
               <div>
-                <p className="font-medium text-[#F1F5FC]">Connection Status</p>
-                <p className="mt-0.5 font-mono text-[#94A3B8]">
+                <p className="font-medium text-[#0F172A]">Connection Status</p>
+                <p className="mt-0.5 font-mono text-slate-500">
                   {isConnected && address
                     ? `${address} · Chain ${chainId ?? "—"}`
                     : "Wallet disconnected"}
@@ -187,12 +187,12 @@ export default function SettingsPage() {
               <WalletControls />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#090E1B]/75 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFF] p-3.5">
               <div>
-                <p className="font-medium text-[#F1F5FC]">
+                <p className="font-medium text-[#0F172A]">
                   Cross-Session Auth Status
                 </p>
-                <p className="mt-0.5 text-[#94A3B8]">
+                <p className="mt-0.5 text-slate-500">
                   {isSessionVerified
                     ? "Verified via EIP-191 wallet signature."
                     : "Sign a gasless message to sync profile preferences."}
@@ -234,7 +234,7 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Settings className="h-4 w-4 text-[#A78BFA]" aria-hidden="true" />
+              <Settings className="h-4 w-4 text-[#6D5DF6]" aria-hidden="true" />
               <span>Application &amp; RPC Preferences</span>
             </CardTitle>
             <CardDescription>
@@ -246,7 +246,7 @@ export default function SettingsPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="settings-display-name"
-                  className="font-medium text-[#F1F5FC]"
+                  className="font-medium text-[#0F172A]"
                 >
                   Profile Label (optional)
                 </label>
@@ -264,11 +264,11 @@ export default function SettingsPage() {
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="settings-backup-rpc"
-                    className="font-medium text-[#F1F5FC]"
+                    className="font-medium text-[#0F172A]"
                   >
                     Backup HTTPS RPC URL
                   </label>
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#36C5D9]">
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0D58F2]">
                     <Radio className="h-3 w-3" />
                     {rpcStatus} ({transportMode})
                   </span>
@@ -282,23 +282,23 @@ export default function SettingsPage() {
                 />
               </div>
 
-              <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-3">
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFF] p-3">
                 <label className="flex items-center justify-between gap-2">
-                  <span className="text-[#CBD5E1]">Compact wallet addresses</span>
+                  <span className="text-slate-700">Compact wallet addresses</span>
                   <input
                     type="checkbox"
                     checked={compactAddresses}
                     onChange={(e) => setCompactAddresses(e.target.checked)}
-                    className="h-4 w-4 accent-[#8665F7]"
+                    className="h-4 w-4 accent-[#0D58F2]"
                   />
                 </label>
                 <label className="flex items-center justify-between gap-2">
-                  <span className="text-[#CBD5E1]">Strategy unlock reminders</span>
+                  <span className="text-slate-700">Strategy unlock reminders</span>
                   <input
                     type="checkbox"
                     checked={strategyAlerts}
                     onChange={(e) => setStrategyAlerts(e.target.checked)}
-                    className="h-4 w-4 accent-[#8665F7]"
+                    className="h-4 w-4 accent-[#0D58F2]"
                   />
                 </label>
               </div>

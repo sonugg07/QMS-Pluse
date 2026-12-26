@@ -21,6 +21,7 @@ interface SidebarNavProps {
 
 export function QmsBrandMark({
   compact = false,
+  inverted = false,
 }: {
   compact?: boolean;
   inverted?: boolean;
@@ -30,13 +31,29 @@ export function QmsBrandMark({
       <QmsLogoMark className="h-9 w-9 shadow-sm" />
       {!compact ? (
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold tracking-wide text-[#F1F5FC]">
+          <p
+            className={cn(
+              "truncate text-sm font-bold tracking-wide",
+              inverted ? "text-white" : "text-[#0F172A]"
+            )}
+          >
             QMS{" "}
-            <span className="bg-gradient-to-r from-[#36C5D9] to-[#A78BFA] bg-clip-text text-transparent">
+            <span
+              className={
+                inverted
+                  ? "text-[#A5F3FC]"
+                  : "bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] bg-clip-text text-transparent"
+              }
+            >
               PULSE
             </span>
           </p>
-          <p className="truncate text-[10px] font-medium uppercase tracking-widest text-[#94A3B8]">
+          <p
+            className={cn(
+              "truncate text-[10px] font-medium uppercase tracking-widest",
+              inverted ? "text-white/75" : "text-slate-500"
+            )}
+          >
             QMS Testnet
           </p>
         </div>
@@ -59,12 +76,12 @@ export function SidebarNav({
     <aside
       aria-label="Primary sidebar"
       className={cn(
-        "flex h-full flex-col border-r border-white/[0.07] bg-[#0B1120]/95 backdrop-blur-md transition-all duration-200",
+        "flex h-full flex-col border-r border-slate-200/90 bg-white/95 text-[#0F172A] backdrop-blur-md transition-all duration-200",
         collapsed ? "w-20" : "w-72",
         className
       )}
     >
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.06] px-4">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 px-4">
         <Link
           href="/"
           onClick={onNavigate}
@@ -77,7 +94,7 @@ export function SidebarNav({
             type="button"
             onClick={onToggleCollapse}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#101729] text-[#94A3B8] transition-colors hover:border-[#8665F7]/40 hover:text-[#F1F5FC] lg:flex"
+            className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFF] text-slate-500 transition-colors hover:border-[#0D58F2]/40 hover:text-[#0D58F2] lg:flex"
           >
             {collapsed ? (
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -107,16 +124,16 @@ export function SidebarNav({
                   "group flex items-start gap-3 rounded-xl border px-3 py-2.5 transition-all duration-150",
                   collapsed && "justify-center px-2",
                   isActive
-                    ? "border-[#6D5DF6]/45 bg-gradient-to-r from-[#0D58F2]/22 via-[#15203B] to-[#6D5DF6]/18 text-[#F1F5FC] shadow-sm"
-                    : "border-transparent text-[#94A3B8] hover:border-white/[0.06] hover:bg-[#101729] hover:text-[#F1F5FC]"
+                    ? "border-[#0D58F2]/25 bg-gradient-to-r from-[#0D58F2]/[0.08] via-[#EEF2FF]/70 to-[#6D5DF6]/[0.08] text-[#0F172A] shadow-xs"
+                    : "border-transparent text-slate-600 hover:border-slate-200/80 hover:bg-[#F8FAFF] hover:text-[#0F172A]"
                 )}
               >
                 <span
                   className={cn(
                     "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
                     isActive
-                      ? "bg-gradient-to-br from-[#0D58F2] to-[#6D5DF6] text-white"
-                      : "bg-[#101729] text-[#94A3B8] group-hover:bg-[#151F35] group-hover:text-[#36C5D9]"
+                      ? "bg-gradient-to-br from-[#0D58F2] to-[#6D5DF6] text-white shadow-sm"
+                      : "bg-slate-100 text-slate-500 group-hover:bg-[#0D58F2]/10 group-hover:text-[#0D58F2]"
                   )}
                 >
                   <NavIcon icon={item.icon} className="h-4 w-4" />
@@ -125,17 +142,17 @@ export function SidebarNav({
                 {!collapsed ? (
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium leading-tight">
+                      <span className="truncate text-sm font-semibold leading-tight">
                         {item.label}
                       </span>
                       {isActive ? (
                         <span
                           aria-hidden="true"
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#36C5D9]"
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0D58F2]"
                         />
                       ) : null}
                     </div>
-                    <p className="mt-0.5 truncate text-[11px] text-[#64748B] group-hover:text-[#94A3B8]">
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500 group-hover:text-slate-600">
                       {item.description}
                     </p>
                   </div>
@@ -146,8 +163,8 @@ export function SidebarNav({
         </nav>
       </div>
 
-      <div className="shrink-0 space-y-2.5 border-t border-white/[0.07] p-3">
-        <div className="rounded-xl border border-white/[0.07] bg-[#101729] px-3 py-2.5">
+      <div className="shrink-0 space-y-2.5 border-t border-slate-200/80 p-3">
+        <div className="rounded-xl border border-slate-200 bg-[#F8FAFF] px-3 py-2.5">
           <div
             className={cn(
               "flex items-center text-[11px]",
@@ -159,20 +176,20 @@ export function SidebarNav({
                 className={cn(
                   "h-2 w-2 rounded-full",
                   rpcStatus === "connected"
-                    ? "bg-emerald-400"
+                    ? "bg-emerald-500"
                     : rpcStatus === "degraded"
-                      ? "bg-amber-400"
-                      : "bg-[#36C5D9]"
+                      ? "bg-amber-500"
+                      : "bg-[#0D58F2]"
                 )}
               />
               {!collapsed ? (
-                <span className="font-semibold uppercase tracking-wider text-[#E7ECF5]">
+                <span className="font-semibold uppercase tracking-wider text-[#0F172A]">
                   {QMS_TESTNET.name}
                 </span>
               ) : null}
             </div>
             {!collapsed ? (
-              <span className="font-mono text-[#94A3B8]">
+              <span className="font-mono text-slate-600">
                 {head
                   ? `#${head.latestBlockNumber.toLocaleString("en-US")}`
                   : `#${QMS_TESTNET.chainId}`}

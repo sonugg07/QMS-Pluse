@@ -54,7 +54,7 @@ export function SidebarResourcesList({
 }) {
   return (
     <div className="space-y-1">
-      <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+      <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
         Official QMS Resources
       </p>
       {QMS_OFFICIAL_RESOURCES.map((item) => (
@@ -65,24 +65,24 @@ export function SidebarResourcesList({
           rel="noopener noreferrer"
           onClick={onNavigate}
           title={item.description}
-          className="group flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-[#151F35] hover:text-[#F1F5FC]"
+          className="group flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-[#F8FAFF] hover:text-[#0D58F2]"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <ResourceIcon
               kind={item.icon}
-              className="h-3.5 w-3.5 shrink-0 text-[#94A3B8] transition-colors group-hover:text-[#36C5D9]"
+              className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-colors group-hover:text-[#0D58F2]"
             />
             <div className="min-w-0">
-              <p className="truncate font-medium text-[#CBD5E1] group-hover:text-[#F1F5FC]">
+              <p className="truncate font-medium text-[#0F172A] group-hover:text-[#0D58F2]">
                 {item.label}
               </p>
-              <p className="truncate text-[10px] text-[#94A3B8]/80">
+              <p className="truncate text-[10px] text-slate-500">
                 {item.description}
               </p>
             </div>
           </div>
           <ExternalLink
-            className="h-3 w-3 shrink-0 text-[#94A3B8]/60 transition-colors group-hover:text-[#A78BFA]"
+            className="h-3 w-3 shrink-0 text-slate-400 transition-colors group-hover:text-[#6D5DF6]"
             aria-hidden="true"
           />
         </a>

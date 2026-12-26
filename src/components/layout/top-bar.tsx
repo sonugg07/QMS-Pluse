@@ -34,30 +34,30 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#090E1B]/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <Button
           type="button"
           variant="ghost"
           size="icon"
           onClick={onOpenMobileMenu}
-          className="lg:hidden"
+          className="text-slate-700 lg:hidden"
           aria-label="Open navigation menu"
         >
           <Menu className="h-5 w-5" />
         </Button>
 
-        <Link href="/" className="lg:hidden" aria-label="QMS Pulse Home">
+        <Link href="/" className="shrink-0 lg:hidden" aria-label="QMS Pulse Home">
           <QmsBrandMark compact />
         </Link>
 
-        <div className="hidden items-center gap-2.5 rounded-full border border-white/[0.08] bg-[#101729] py-1 pl-1.5 pr-3 xl:flex">
-          <QmsLogoMark className="h-7 w-7 rounded-lg" />
-          <div className="leading-tight">
-            <p className="text-[11px] font-semibold text-[#F1F5FC]">
+        <div className="hidden shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border border-slate-200 bg-[#F8FAFF] py-1 pl-1.5 pr-3.5 xl:flex">
+          <QmsLogoMark className="h-7 w-7 shrink-0 rounded-lg" />
+          <div className="leading-tight whitespace-nowrap">
+            <p className="text-[11px] font-semibold text-[#0F172A]">
               {QMS_TESTNET.name} · #{QMS_TESTNET.chainId}
             </p>
-            <p className="font-mono text-[10px] text-[#94A3B8]">
+            <p className="font-mono text-[10px] text-slate-500">
               {isConnected && address ? truncateHex(address) : "Wallet not connected"}
             </p>
           </div>
@@ -65,10 +65,10 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
         <form
           onSubmit={handleSearchSubmit}
-          className="relative hidden w-full max-w-xs sm:block lg:max-w-sm"
+          className="relative hidden min-w-[180px] flex-1 max-w-xs sm:block lg:max-w-sm"
         >
           <Search
-            className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#94A3B8]"
+            className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400"
             aria-hidden="true"
           />
           <Input
@@ -76,7 +76,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             onChange={(e) => setSearchValue(e.target.value)}
             placeholder="Search tx hash, address, or activity…"
             aria-label="Quick search activity"
-            className="h-9 rounded-full border-white/[0.08] bg-[#101729] pl-9 font-mono text-xs text-[#F1F5FC] placeholder:text-[#64748B]"
+            className="h-9 rounded-full border-slate-200 bg-[#F8FAFF] pl-9 font-mono text-xs text-[#0F172A] placeholder:text-slate-400"
           />
         </form>
       </div>
@@ -86,14 +86,14 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           asChild
           variant="outline"
           size="sm"
-          className="hidden rounded-full border-white/10 bg-[#101729] text-xs text-[#E7ECF5] hover:border-[#36C5D9]/40 xl:inline-flex"
+          className="hidden shrink-0 whitespace-nowrap rounded-full border-slate-200 bg-white text-xs text-[#0F172A] hover:border-[#0D58F2]/40 hover:text-[#0D58F2] xl:inline-flex"
         >
           <a
             href={QMS_TESTNET.faucetUrl}
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Droplets className="h-3.5 w-3.5 text-[#36C5D9]" aria-hidden="true" />
+            <Droplets className="h-3.5 w-3.5 text-[#0D58F2]" aria-hidden="true" />
             <span>Get Test QMS</span>
           </a>
         </Button>
@@ -102,10 +102,10 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           asChild
           variant="outline"
           size="sm"
-          className="hidden rounded-full border-white/10 bg-[#101729] text-xs text-[#E7ECF5] hover:border-[#8665F7]/40 md:inline-flex"
+          className="hidden shrink-0 whitespace-nowrap rounded-full border-slate-200 bg-white text-xs text-[#0F172A] hover:border-[#6D5DF6]/40 hover:text-[#6D5DF6] md:inline-flex"
         >
           <Link href="/pay">
-            <Send className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
+            <Send className="h-3.5 w-3.5 text-[#6D5DF6]" aria-hidden="true" />
             <span>Pay</span>
           </Link>
         </Button>
@@ -115,10 +115,10 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           variant="outline"
           size="sm"
           aria-label="Open Help Center"
-          className="rounded-full border-white/10 bg-[#101729] text-xs text-[#E7ECF5] hover:border-[#36C5D9]/40"
+          className="shrink-0 whitespace-nowrap rounded-full border-slate-200 bg-white text-xs text-[#0F172A] hover:border-[#0D58F2]/40 hover:text-[#0D58F2]"
         >
           <Link href="/help">
-            <HelpCircle className="h-3.5 w-3.5 text-[#36C5D9]" aria-hidden="true" />
+            <HelpCircle className="h-3.5 w-3.5 text-[#0D58F2]" aria-hidden="true" />
             <span className="hidden sm:inline">Help</span>
           </Link>
         </Button>

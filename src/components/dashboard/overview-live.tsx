@@ -60,11 +60,12 @@ import { FeatureHelpStrip } from "@/components/help/feature-help-strip";
 type ActivityChartMode = "daily" | "blocks";
 
 const CHART_TOOLTIP_STYLE = {
-  backgroundColor: "rgba(11, 17, 32, 0.96)",
-  border: "1px solid rgba(134, 101, 247, 0.35)",
+  backgroundColor: "#FFFFFF",
+  border: "1px solid #DCE3F0",
   borderRadius: "10px",
-  color: "#F1F5FC",
+  color: "#0F172A",
   fontSize: "12px",
+  boxShadow: "0 10px 25px -10px rgba(13, 88, 242, 0.18)",
 };
 
 export function OverviewLiveMetrics() {
@@ -210,36 +211,36 @@ export function OverviewLiveMetrics() {
       {/* Overview Header Row */}
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#36C5D9]">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#0D58F2]">
             <span
               className={cn(
                 "h-2 w-2 rounded-full",
                 rpcStatus === "connected"
-                  ? "bg-emerald-400"
+                  ? "bg-emerald-500"
                   : rpcStatus === "degraded"
-                    ? "bg-amber-400"
-                    : "bg-[#36C5D9]"
+                    ? "bg-amber-500"
+                    : "bg-[#0D58F2]"
               )}
             />
             <span>Welcome to QMS Pulse</span>
           </div>
-          <h2 className="mt-0.5 text-2xl font-bold tracking-tight text-[#F1F5FC] sm:text-3xl">
+          <h2 className="mt-0.5 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
             Overview
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#101729] px-3 py-1.5">
+          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-xs">
             <QmsLogoMark className="h-4 w-4 rounded" />
-            <span className="text-[#94A3B8]">Real QMS Testnet Balance</span>
-            <span className="font-mono font-semibold tabular-nums text-[#F1F5FC]">
+            <span className="text-slate-500">Real QMS Testnet Balance</span>
+            <span className="font-mono font-semibold tabular-nums text-[#0F172A]">
               {walletBalanceDisplay} QMS
             </span>
           </div>
 
-          <div className="hidden items-center gap-2 rounded-full border border-white/[0.08] bg-[#101729] px-3 py-1.5 sm:flex">
-            <span className="text-[#94A3B8]">Gas</span>
-            <span className="font-mono font-semibold text-[#36C5D9]">
+          <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-xs sm:flex">
+            <span className="text-slate-500">Gas</span>
+            <span className="font-mono font-semibold text-[#0D58F2]">
               {gasPriceLabel}
             </span>
           </div>
@@ -251,7 +252,7 @@ export function OverviewLiveMetrics() {
             onClick={() => void handleManualRefresh()}
             disabled={refreshing}
             aria-label="Refresh workspace telemetry"
-            className="h-8 w-8 rounded-full border-white/10 bg-[#101729]"
+            className="h-8 w-8 rounded-full border-slate-200 bg-white"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -268,11 +269,11 @@ export function OverviewLiveMetrics() {
         <Card className="flex flex-col justify-between p-5 lg:col-span-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-[#94A3B8]">
+              <p className="text-xs font-medium text-slate-500">
                 On-Chain Throughput
               </p>
               <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
-                <span className="font-mono text-3xl font-bold tracking-tight tabular-nums text-[#F1F5FC] sm:text-4xl">
+                <span className="font-mono text-3xl font-bold tracking-tight tabular-nums text-[#0F172A] sm:text-4xl">
                   {stats?.totalTransactions !== null &&
                   stats?.totalTransactions !== undefined
                     ? stats.totalTransactions.toLocaleString("en-US")
@@ -289,15 +290,15 @@ export function OverviewLiveMetrics() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#090E1B] p-1 text-[11px]">
+            <div className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100/90 p-1 text-[11px]">
               <button
                 type="button"
                 onClick={() => setChartMode("daily")}
                 className={cn(
                   "rounded-full px-3 py-1 font-medium transition-colors",
                   chartMode === "daily"
-                    ? "bg-[#8665F7] text-white"
-                    : "text-[#94A3B8] hover:text-[#F1F5FC]"
+                    ? "bg-[#0D58F2] text-white shadow-xs"
+                    : "text-slate-600 hover:text-[#0F172A]"
                 )}
               >
                 Daily Txs
@@ -308,8 +309,8 @@ export function OverviewLiveMetrics() {
                 className={cn(
                   "rounded-full px-3 py-1 font-medium transition-colors",
                   chartMode === "blocks"
-                    ? "bg-[#8665F7] text-white"
-                    : "text-[#94A3B8] hover:text-[#F1F5FC]"
+                    ? "bg-[#0D58F2] text-white shadow-xs"
+                    : "text-slate-600 hover:text-[#0F172A]"
                 )}
               >
                 Recent Blocks
@@ -321,14 +322,14 @@ export function OverviewLiveMetrics() {
             {loadingIntel && activeSeries.length === 0 ? (
               <Skeleton className="h-full w-full rounded-xl" />
             ) : activeSeries.length === 0 ? (
-              <div className="flex h-full items-center justify-center rounded-xl border border-white/[0.06] bg-[#090E1B]/60 text-xs text-[#94A3B8]">
+              <div className="flex h-full items-center justify-center rounded-xl border border-slate-200 bg-[#F8FAFF] text-xs text-slate-500">
                 Explorer chart telemetry temporarily unavailable.
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={activeSeries}
-                  margin={{ top: 10, right: 8, left: -18, bottom: 0 }}
+                  margin={{ top: 10, right: 12, left: 4, bottom: 0 }}
                 >
                   <defs>
                     <linearGradient
@@ -338,8 +339,8 @@ export function OverviewLiveMetrics() {
                       x2="0"
                       y2="1"
                     >
-                      <stop offset="5%" stopColor="#36C5D9" stopOpacity={0.32} />
-                      <stop offset="95%" stopColor="#0E57EB" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#0D58F2" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="#6D5DF6" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <XAxis
@@ -352,15 +353,18 @@ export function OverviewLiveMetrics() {
                     tick={{ fill: "#64748B", fontSize: 10 }}
                     axisLine={false}
                     tickLine={false}
-                    width={42}
+                    width={52}
+                    tickFormatter={(val: number) =>
+                      val >= 1000 ? `${Math.round(val / 1000)}k` : String(val)
+                    }
                   />
                   <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                   <Area
                     type="monotone"
                     dataKey="primary"
                     name="Transactions"
-                    stroke="#36C5D9"
-                    strokeWidth={2.2}
+                    stroke="#0D58F2"
+                    strokeWidth={2.4}
                     fill="url(#qmsWavePrimary)"
                   />
                 </AreaChart>
@@ -368,16 +372,16 @@ export function OverviewLiveMetrics() {
             )}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3 text-[11px] text-[#94A3B8]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-3 text-[11px] text-slate-500">
             <div className="flex items-center gap-2">
               <span
                 className={cn(
                   "h-2 w-2 rounded-full",
                   onCorrectChain
-                    ? "bg-emerald-400"
+                    ? "bg-emerald-500"
                     : isConnected
-                      ? "bg-amber-400"
-                      : "bg-[#36C5D9]"
+                      ? "bg-amber-500"
+                      : "bg-[#0D58F2]"
                 )}
               />
               <span>
@@ -388,7 +392,7 @@ export function OverviewLiveMetrics() {
                     : `Connected · ${truncateHex(address ?? "")}`}
               </span>
             </div>
-            <span className="font-mono text-[#CBD5E1]">
+            <span className="font-mono text-slate-700">
               {latestBlockTs
                 ? `Last block ${formatRelativeTime(latestBlockTs)}`
                 : "Syncing head…"}
@@ -400,16 +404,16 @@ export function OverviewLiveMetrics() {
         <Card className="qms-gradient-border flex flex-col justify-between p-5 lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-semibold text-[#F1F5FC]">
+              <h3 className="text-base font-semibold text-[#0F172A]">
                 Quick Send QMS
               </h3>
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-slate-500">
                 Direct transfer or encrypted invoice flow
               </p>
             </div>
             <Link
               href="/pay?tab=invoices"
-              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#090E1B] px-2.5 py-1 text-[11px] font-medium text-[#36C5D9] hover:border-[#36C5D9]/40"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-[#F8FAFF] px-2.5 py-1 text-[11px] font-medium text-[#0D58F2] hover:border-[#0D58F2]/40"
             >
               <FileText className="h-3 w-3" aria-hidden="true" />
               <span>Invoices</span>
@@ -417,15 +421,15 @@ export function OverviewLiveMetrics() {
           </div>
 
           <form onSubmit={handleQuickPaySubmit} className="mt-4 space-y-3">
-            <div className="rounded-xl border border-white/[0.08] bg-[#090E1B]/80 p-3">
-              <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+            <div className="rounded-xl border border-slate-200 bg-[#F8FAFF] p-3">
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>Amount</span>
                 <span className="font-mono">
                   Available: {walletBalanceDisplay} QMS
                 </span>
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-[#101729] px-2.5 py-1 text-xs font-semibold text-[#F1F5FC]">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] shadow-xs">
                   <QmsLogoMark className="h-4 w-4 rounded" />
                   <span>QMS</span>
                 </span>
@@ -436,13 +440,13 @@ export function OverviewLiveMetrics() {
                   onChange={(e) => setQuickAmount(e.target.value)}
                   aria-label="Quick Pay Amount in QMS"
                   placeholder="0.00"
-                  className="min-w-0 flex-1 bg-transparent text-right font-mono text-xl font-bold text-[#F1F5FC] placeholder:text-[#64748B] focus:outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-right font-mono text-xl font-bold text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="rounded-xl border border-white/[0.08] bg-[#090E1B]/80 p-3">
-              <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+            <div className="rounded-xl border border-slate-200 bg-[#F8FAFF] p-3">
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>Recipient Address</span>
                 <span className="font-mono">Chain #{QMS_TESTNET.chainId}</span>
               </div>
@@ -452,14 +456,14 @@ export function OverviewLiveMetrics() {
                 onChange={(e) => setQuickRecipient(e.target.value)}
                 aria-label="Quick Pay Recipient Address"
                 placeholder="0x recipient address…"
-                className="mt-2 w-full bg-transparent font-mono text-xs text-[#F1F5FC] placeholder:text-[#64748B] focus:outline-none"
+                className="mt-2 w-full bg-transparent font-mono text-xs text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Button
                 type="submit"
-                className="flex-1 bg-gradient-to-r from-[#0E57EB] to-[#8665F7] text-xs font-semibold text-white"
+                className="flex-1 rounded-full bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] text-xs font-semibold text-white"
               >
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
@@ -470,26 +474,26 @@ export function OverviewLiveMetrics() {
             </div>
           </form>
 
-          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/[0.06] pt-3 text-[11px]">
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-200/80 pt-3 text-[11px]">
             <Link
               href="/pay?tab=memo"
-              className="flex items-center justify-center gap-1 rounded-lg border border-white/[0.07] bg-[#090E1B]/60 py-1.5 text-[#CBD5E1] hover:border-[#36C5D9]/40 hover:text-white"
+              className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAFF] py-1.5 font-medium text-slate-700 hover:border-[#0D58F2]/40 hover:text-[#0D58F2]"
             >
-              <Lock className="h-3 w-3 text-[#36C5D9]" />
+              <Lock className="h-3 w-3 text-[#0D58F2]" />
               <span>Memo</span>
             </Link>
             <Link
               href="/strategy"
-              className="flex items-center justify-center gap-1 rounded-lg border border-white/[0.07] bg-[#090E1B]/60 py-1.5 text-[#CBD5E1] hover:border-[#8665F7]/40 hover:text-white"
+              className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAFF] py-1.5 font-medium text-slate-700 hover:border-[#6D5DF6]/40 hover:text-[#6D5DF6]"
             >
-              <FlaskConical className="h-3 w-3 text-[#A78BFA]" />
+              <FlaskConical className="h-3 w-3 text-[#6D5DF6]" />
               <span>Strategy</span>
             </Link>
             <Link
               href="/governance"
-              className="flex items-center justify-center gap-1 rounded-lg border border-white/[0.07] bg-[#090E1B]/60 py-1.5 text-[#CBD5E1] hover:border-[#8665F7]/40 hover:text-white"
+              className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAFF] py-1.5 font-medium text-slate-700 hover:border-[#6D5DF6]/40 hover:text-[#6D5DF6]"
             >
-              <Vote className="h-3 w-3 text-[#A78BFA]" />
+              <Vote className="h-3 w-3 text-[#6D5DF6]" />
               <span>Vote</span>
             </Link>
           </div>
@@ -501,11 +505,11 @@ export function OverviewLiveMetrics() {
          ===================================================================== */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Network Status</span>
-            <Radio className="h-4 w-4 text-[#36C5D9]" aria-hidden="true" />
+            <Radio className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-xl font-bold text-[#F1F5FC]">
+          <p className="mt-2 font-mono text-xl font-bold text-[#0F172A]">
             {networkLabel}
           </p>
           <Badge variant="outline" className="mt-2 text-[10px]">
@@ -514,11 +518,11 @@ export function OverviewLiveMetrics() {
         </Card>
 
         <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Latest Block Height</span>
-            <Blocks className="h-4 w-4 text-[#36C5D9]" aria-hidden="true" />
+            <Blocks className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#F1F5FC]">
+          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#0F172A]">
             <AnimatedNumber
               value={latestHeightNum}
               prefix="#"
@@ -531,16 +535,16 @@ export function OverviewLiveMetrics() {
         </Card>
 
         <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Transaction Activity</span>
-            <CheckCircle2 className="h-4 w-4 text-[#A78BFA]" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4 text-[#6D5DF6]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#F1F5FC]">
+          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#0F172A]">
             <AnimatedNumber
               value={stats?.transactionsToday ?? null}
               fallback="—"
             />{" "}
-            <span className="text-xs font-normal text-[#94A3B8]">today</span>
+            <span className="text-xs font-normal text-slate-500">today</span>
           </p>
           <Badge variant="outline" className="mt-2 text-[10px]">
             {stats?.totalTransactions !== null &&
@@ -551,11 +555,11 @@ export function OverviewLiveMetrics() {
         </Card>
 
         <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Finality Status</span>
-            <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+            <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#F1F5FC]">
+          <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#0F172A]">
             <AnimatedNumber value={finalizedNum} prefix="#" fallback="—" />
           </p>
           <Badge variant="success" className="mt-2 text-[10px]">
@@ -574,7 +578,7 @@ export function OverviewLiveMetrics() {
           <div>
             <CardTitle className="flex items-center gap-2 text-sm">
               <ShieldCheck
-                className="h-4 w-4 text-[#36C5D9]"
+                className="h-4 w-4 text-[#0D58F2]"
                 aria-hidden="true"
               />
               <span>Live Block Feed</span>
@@ -588,7 +592,7 @@ export function OverviewLiveMetrics() {
               asChild
               variant="outline"
               size="sm"
-              className="h-8 rounded-full border-white/10 bg-[#101729] text-xs"
+              className="h-8 rounded-full border-slate-200 bg-white text-xs text-[#0F172A]"
             >
               <a
                 href={QMS_TESTNET.faucetUrl}
@@ -596,7 +600,7 @@ export function OverviewLiveMetrics() {
                 rel="noopener noreferrer"
               >
                 <Droplets
-                  className="h-3.5 w-3.5 text-[#36C5D9]"
+                  className="h-3.5 w-3.5 text-[#0D58F2]"
                   aria-hidden="true"
                 />
                 <span>Get Test QMS</span>
@@ -604,7 +608,7 @@ export function OverviewLiveMetrics() {
             </Button>
             <Link
               href="/intelligence"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#36C5D9] hover:text-[#A78BFA]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#0D58F2] hover:text-[#6D5DF6]"
             >
               <span>Block Intelligence</span>
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -619,34 +623,34 @@ export function OverviewLiveMetrics() {
               <Skeleton className="h-10 w-full" />
             </div>
           ) : recentBlocks.length === 0 ? (
-            <p className="py-4 text-xs text-[#94A3B8]">
+            <p className="py-4 text-xs text-slate-500">
               Recent block stream temporarily unavailable. Check RPC status in
               the header.
             </p>
           ) : (
-            <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#090E1B]/70">
+            <div className="divide-y divide-slate-200/80 rounded-xl border border-slate-200 bg-[#F8FAFF]">
               {recentBlocks.slice(0, 6).map((b) => (
                 <div
                   key={b.hash || b.height}
-                  className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs transition-colors hover:bg-[#151F35]/60"
+                  className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs transition-colors hover:bg-white"
                 >
                   <div className="flex items-center gap-3">
                     <a
                       href={getExplorerBlockUrl(b.height)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono font-semibold text-[#36C5D9] hover:underline"
+                      className="inline-flex items-center gap-1 font-mono font-semibold text-[#0D58F2] hover:underline"
                     >
                       <span>#{b.height.toLocaleString("en-US")}</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
-                    <span className="text-[#94A3B8]">
+                    <span className="text-slate-500">
                       {formatRelativeTime(b.timestamp)}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-[#F1F5FC]">
+                    <span className="font-mono text-[#0F172A]">
                       {b.transactionsCount} txs
                     </span>
                     <Badge

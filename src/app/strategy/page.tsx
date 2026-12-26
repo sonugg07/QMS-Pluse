@@ -516,10 +516,10 @@ export default function StrategyLabPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-[#F1F5FC]">
+          <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
             Strategy Lab
           </h2>
-          <p className="text-sm text-[#94A3B8]">
+          <p className="text-sm text-slate-600">
             Create and track time-locked QMS strategies backed by verified
             smart contracts on {QMS_TESTNET.name}.
           </p>
@@ -541,15 +541,15 @@ export default function StrategyLabPage() {
       {!loading && !contractDeployed ? (
         <div
           role="status"
-          className="space-y-4 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 text-xs text-amber-200"
+          className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-xs text-amber-900"
         >
           <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <div className="space-y-1">
-              <p className="font-semibold text-[#F1F5FC]">
+              <p className="font-semibold text-[#0F172A]">
                 Strategy Vault Contract Not Deployed on QMS Testnet
               </p>
-              <p className="leading-relaxed text-[#CBD5E1]">
+              <p className="leading-relaxed text-slate-700">
                 On-chain strategy execution requires a verified{" "}
                 <code>QmsStrategyVault</code> contract on {QMS_TESTNET.name}{" "}
                 (Chain ID {QMS_TESTNET.chainId}). You can deploy it directly from
@@ -559,13 +559,13 @@ export default function StrategyLabPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 border-t border-amber-500/20 pt-4 md:grid-cols-2">
-            <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#090E1B]/80 p-4">
-              <p className="font-semibold text-[#F1F5FC]">
+          <div className="grid grid-cols-1 gap-4 border-t border-amber-200/80 pt-4 md:grid-cols-2">
+            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+              <p className="font-semibold text-[#0F172A]">
                 Deploy QmsStrategyVault with Connected Wallet
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="text-[11px] text-[#94A3B8]">
+                <label className="text-[11px] text-slate-500">
                   Reward Rate (bps / 30d):
                 </label>
                 <Input
@@ -573,7 +573,7 @@ export default function StrategyLabPage() {
                   onChange={(e) => setDeployRateBps(e.target.value)}
                   className="h-8 w-24 font-mono text-xs"
                 />
-                <span className="text-[11px] text-[#94A3B8]">
+                <span className="text-[11px] text-slate-500">
                   ({Number(deployRateBps || 0) / 100}%)
                 </span>
               </div>
@@ -602,9 +602,9 @@ export default function StrategyLabPage() {
 
             <form
               onSubmit={handleConnectExistingContract}
-              className="space-y-2.5 rounded-xl border border-white/10 bg-[#090E1B]/80 p-4"
+              className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4"
             >
-              <p className="font-semibold text-[#F1F5FC]">
+              <p className="font-semibold text-[#0F172A]">
                 Or Connect Existing Deployed Contract
               </p>
               <div className="flex gap-2">
@@ -629,7 +629,7 @@ export default function StrategyLabPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <FlaskConical
-                className="h-4 w-4 text-[#36C5D9]"
+                className="h-4 w-4 text-[#0D58F2]"
                 aria-hidden="true"
               />
               <span>Create QMS Lock Strategy</span>
@@ -645,12 +645,12 @@ export default function StrategyLabPage() {
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="strategy-amount"
-                  className="text-xs font-medium text-[#F1F5FC]"
+                  className="text-xs font-medium text-[#0F172A]"
                 >
                   Lock Amount (QMS)
                 </label>
                 {balance && chainId === QMS_TESTNET.chainId ? (
-                  <span className="font-mono text-[11px] text-[#94A3B8]">
+                  <span className="font-mono text-[11px] text-slate-500">
                     Available: {formatQms(balance.value, 4)} QMS
                   </span>
                 ) : null}
@@ -669,7 +669,7 @@ export default function StrategyLabPage() {
             </div>
 
             <div className="space-y-2">
-              <span className="text-xs font-medium text-[#F1F5FC]">
+              <span className="text-xs font-medium text-[#0F172A]">
                 Lock Duration
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -683,8 +683,8 @@ export default function StrategyLabPage() {
                     }}
                     className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
                       durationDays === preset.days
-                        ? "border-[#8665F7] bg-[#8665F7]/20 text-[#F1F5FC]"
-                        : "border-white/[0.08] bg-[#090E1B]/70 text-[#94A3B8] hover:text-[#F1F5FC]"
+                        ? "border-[#0D58F2] bg-[#0D58F2] text-white shadow-xs"
+                        : "border-slate-200 bg-[#F8FAFF] text-slate-600 hover:text-[#0F172A]"
                     }`}
                   >
                     {preset.label}
@@ -696,7 +696,7 @@ export default function StrategyLabPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="strategy-terms"
-                className="text-xs font-medium text-[#F1F5FC]"
+                className="text-xs font-medium text-[#0F172A]"
               >
                 Strategy Terms Note
               </label>
@@ -709,9 +709,9 @@ export default function StrategyLabPage() {
               />
             </div>
 
-            <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#090E1B]/75 p-4 text-xs">
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFF] p-4 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#F1F5FC]">
+                <span className="font-semibold text-[#0F172A]">
                   Strategy Terms Summary
                 </span>
                 <Badge variant="outline" className="text-[10px]">
@@ -720,28 +720,28 @@ export default function StrategyLabPage() {
               </div>
               <dl className="space-y-1.5 pt-1">
                 <div className="flex justify-between">
-                  <dt className="text-[#94A3B8]">Lock Period</dt>
-                  <dd className="font-mono text-[#F1F5FC]">
+                  <dt className="text-slate-500">Lock Period</dt>
+                  <dd className="font-mono text-[#0F172A]">
                     {durationDays} days (unlocks ~{unlockPreviewDate})
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[#94A3B8]">Withdrawal Rule</dt>
-                  <dd className="text-[#CBD5E1]">
+                  <dt className="text-slate-500">Withdrawal Rule</dt>
+                  <dd className="text-slate-700">
                     Principal unlocks strictly after unlock timestamp
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[#94A3B8]">Reward Budget Source</dt>
-                  <dd className="font-mono text-[#36C5D9]">
+                  <dt className="text-slate-500">Reward Budget Source</dt>
+                  <dd className="font-mono font-medium text-[#0D58F2]">
                     {contractDeployed && rewardPoolWei !== null
                       ? `${formatQms(rewardPoolWei, 4)} QMS funded`
                       : "Contract Not Deployed"}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-[#94A3B8]">Contract Reward Preview</dt>
-                  <dd className="font-mono text-[#F1F5FC]">
+                  <dt className="text-slate-500">Contract Reward Preview</dt>
+                  <dd className="font-mono text-[#0F172A]">
                     {contractDeployed && previewRewardWei !== null
                       ? `${formatQms(previewRewardWei, 6)} QMS (${
                           rewardBps30d
@@ -755,7 +755,7 @@ export default function StrategyLabPage() {
             </div>
 
             {writeError ? (
-              <p className="rounded-lg border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-300">
+              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
                 {writeError.message}
               </p>
             ) : null}
@@ -818,16 +818,16 @@ export default function StrategyLabPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
-            <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#090E1B]/75 p-3.5">
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFF] p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#94A3B8]">Contract Address</span>
+                <span className="text-slate-500">Contract Address</span>
                 {activeContractAddress ? (
                   <div className="flex items-center gap-1.5">
                     <a
                       href={getExplorerAddressUrl(activeContractAddress)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[#36C5D9] hover:underline"
+                      className="inline-flex items-center gap-1 font-mono font-medium text-[#0D58F2] hover:underline"
                     >
                       <span>{truncateHex(activeContractAddress)}</span>
                       <ExternalLink className="h-3 w-3" />
@@ -839,38 +839,38 @@ export default function StrategyLabPage() {
                         pushToast({ title: "Contract address copied", variant: "info" });
                       }}
                       aria-label="Copy contract address"
-                      className="text-[#94A3B8] hover:text-white"
+                      className="text-slate-400 hover:text-[#0F172A]"
                     >
                       <Copy className="h-3 w-3" />
                     </button>
                   </div>
                 ) : (
-                  <span className="font-mono text-[#F1F5FC]">Not Configured</span>
+                  <span className="font-mono text-[#0F172A]">Not Configured</span>
                 )}
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#94A3B8]">Bytecode Verified</span>
+                <span className="text-slate-500">Bytecode Verified</span>
                 <span
-                  className={`font-mono ${
-                    contractDeployed ? "text-emerald-400" : "text-amber-300"
+                  className={`font-mono font-medium ${
+                    contractDeployed ? "text-emerald-700" : "text-amber-700"
                   }`}
                 >
                   {contractDeployed ? "Yes (On-Chain)" : "No"}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#94A3B8]">Token Minting</span>
-                <span className="font-mono text-[#CBD5E1]">Disabled</span>
+                <span className="text-slate-500">Token Minting</span>
+                <span className="font-mono text-slate-700">Disabled</span>
               </div>
             </div>
 
             {contractDeployed ? (
-              <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#101729] p-3.5">
-                <p className="flex items-center gap-1.5 font-semibold text-[#F1F5FC]">
-                  <Coins className="h-3.5 w-3.5 text-[#36C5D9]" />
+              <div className="space-y-2.5 rounded-xl border border-slate-200 bg-[#F8FAFF] p-3.5">
+                <p className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                  <Coins className="h-3.5 w-3.5 text-[#0D58F2]" />
                   <span>Fund Strategy Reward Pool (Optional)</span>
                 </p>
-                <p className="text-[11px] text-[#94A3B8]">
+                <p className="text-[11px] text-slate-500">
                   Deposit QMS into the pre-funded pool so new locks receive real
                   contract-allocated rewards.
                 </p>
@@ -895,8 +895,8 @@ export default function StrategyLabPage() {
               </div>
             ) : null}
 
-            <div className="flex items-start gap-2 rounded-xl border border-white/[0.07] bg-[#101729] p-3.5 text-[#94A3B8]">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#36C5D9]" />
+            <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-[#F8FAFF] p-3.5 text-slate-600">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#0D58F2]" />
               <p className="leading-relaxed">
                 Rewards are strictly capped by the on-chain{" "}
                 <code>rewardPoolBalance</code>. QMS Pulse never fabricates APY
@@ -912,7 +912,7 @@ export default function StrategyLabPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <CalendarClock
-              className="h-4 w-4 text-[#A78BFA]"
+              className="h-4 w-4 text-[#6D5DF6]"
               aria-hidden="true"
             />
             <span>Strategy Performance Tracker</span>
@@ -950,11 +950,11 @@ export default function StrategyLabPage() {
                 return (
                   <div
                     key={item.strategyId}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#090E1B]/70 p-4 text-xs sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-[#F8FAFF] p-4 text-xs sm:flex-row sm:items-center"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-semibold text-[#F1F5FC]">
+                        <span className="font-mono text-sm font-semibold text-[#0F172A]">
                           {formatQms(item.principal, 4)} QMS
                         </span>
                         <Badge
@@ -974,8 +974,8 @@ export default function StrategyLabPage() {
                               : "locked"}
                         </Badge>
                       </div>
-                      <p className="text-[#CBD5E1]">{item.termsHash}</p>
-                      <p className="font-mono text-[11px] text-[#94A3B8]">
+                      <p className="text-slate-700">{item.termsHash}</p>
+                      <p className="font-mono text-[11px] text-slate-500">
                         Started {formatRelativeTime(item.startedAt)} · Unlocks{" "}
                         {new Date(item.unlockAt).toLocaleDateString("en-US")} ·
                         Allocated Reward:{" "}
@@ -989,7 +989,7 @@ export default function StrategyLabPage() {
                           href={getExplorerTxUrl(txLink)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-[#36C5D9] hover:underline"
+                          className="inline-flex items-center gap-1 font-mono font-medium text-[#0D58F2] hover:underline"
                         >
                           <span>{truncateHex(txLink, 6, 4)}</span>
                           <ExternalLink className="h-3 w-3" />

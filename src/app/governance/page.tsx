@@ -518,10 +518,10 @@ export default function GovernanceRewardsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-[#F1F5FC]">
+          <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
             Governance &amp; Rewards
           </h2>
-          <p className="text-sm text-[#94A3B8]">
+          <p className="text-sm text-slate-600">
             Snapshot-verified community voting and treasury-funded participation
             rewards on {QMS_TESTNET.name}.
           </p>
@@ -544,7 +544,7 @@ export default function GovernanceRewardsPage() {
                 href={getExplorerAddressUrl(activeContractAddress)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[#36C5D9] hover:underline"
+                className="inline-flex items-center gap-1 font-mono font-medium text-[#0D58F2] hover:underline"
               >
                 <span>Explorer</span>
                 <ExternalLink className="h-3 w-3" />
@@ -556,7 +556,7 @@ export default function GovernanceRewardsPage() {
                   pushToast({ title: "Contract address copied", variant: "info" });
                 }}
                 aria-label="Copy governance contract address"
-                className="text-[#94A3B8] hover:text-white"
+                className="text-slate-400 hover:text-[#0F172A]"
               >
                 <Copy className="h-3 w-3" />
               </button>
@@ -568,15 +568,15 @@ export default function GovernanceRewardsPage() {
       {!loading && !contractDeployed ? (
         <div
           role="status"
-          className="space-y-4 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 text-xs text-amber-200"
+          className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-xs text-amber-900"
         >
           <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <div className="space-y-1">
-              <p className="font-semibold text-[#F1F5FC]">
+              <p className="font-semibold text-[#0F172A]">
                 Governance &amp; Rewards Contract Not Deployed
               </p>
-              <p className="leading-relaxed text-[#CBD5E1]">
+              <p className="leading-relaxed text-slate-700">
                 Deploy <code>contracts/src/QmsGovernanceRewards.sol</code> on{" "}
                 {QMS_TESTNET.name} (Chain {QMS_TESTNET.chainId}) directly from
                 your connected wallet below, or paste an existing deployed
@@ -586,12 +586,12 @@ export default function GovernanceRewardsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 border-t border-amber-500/20 pt-4 md:grid-cols-2">
-            <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#090E1B]/80 p-4">
-              <p className="font-semibold text-[#F1F5FC]">
+          <div className="grid grid-cols-1 gap-4 border-t border-amber-200/80 pt-4 md:grid-cols-2">
+            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+              <p className="font-semibold text-[#0F172A]">
                 Deploy QmsGovernanceRewards with Connected Wallet
               </p>
-              <p className="text-[11px] text-[#94A3B8]">
+              <p className="text-[11px] text-slate-500">
                 Your connected wallet becomes contract admin so you can publish
                 real proposals and fund participation rewards on-chain.
               </p>
@@ -620,9 +620,9 @@ export default function GovernanceRewardsPage() {
 
             <form
               onSubmit={handleConnectExistingContract}
-              className="space-y-2.5 rounded-xl border border-white/10 bg-[#090E1B]/80 p-4"
+              className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4"
             >
-              <p className="font-semibold text-[#F1F5FC]">
+              <p className="font-semibold text-[#0F172A]">
                 Or Connect Existing Deployed Contract
               </p>
               <div className="flex gap-2">
@@ -645,12 +645,12 @@ export default function GovernanceRewardsPage() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs uppercase tracking-wider text-[#94A3B8]">
+            <CardTitle className="text-xs uppercase tracking-wider text-slate-500">
               Snapshot Voting Power
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="font-mono text-2xl font-bold text-[#F1F5FC]">
+            <p className="font-mono text-2xl font-bold text-[#0F172A]">
               {contractDeployed && votingPowerWei !== null
                 ? `${formatQms(votingPowerWei, 4)} QMS`
                 : "Unavailable"}
@@ -675,7 +675,7 @@ export default function GovernanceRewardsPage() {
                 </Button>
               </div>
             ) : (
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-slate-500">
                 Checkpoint-staked power prevents last-minute balance swings.
               </p>
             )}
@@ -684,12 +684,12 @@ export default function GovernanceRewardsPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs uppercase tracking-wider text-[#94A3B8]">
+            <CardTitle className="text-xs uppercase tracking-wider text-slate-500">
               Funded Reward Pool Budget
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="font-mono text-2xl font-bold text-[#36C5D9]">
+            <p className="font-mono text-2xl font-bold text-[#0D58F2]">
               {contractDeployed && rewardPoolWei !== null
                 ? `${formatQms(rewardPoolWei, 4)} QMS`
                 : "Unavailable"}
@@ -715,7 +715,7 @@ export default function GovernanceRewardsPage() {
                 </Button>
               </div>
             ) : (
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-slate-500">
                 Pre-funded budget only; unlimited token minting is disabled.
               </p>
             )}
@@ -724,12 +724,12 @@ export default function GovernanceRewardsPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs uppercase tracking-wider text-[#94A3B8]">
+            <CardTitle className="text-xs uppercase tracking-wider text-slate-500">
               Your Eligible Rewards
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="font-mono text-2xl font-bold text-[#A78BFA]">
+            <p className="font-mono text-2xl font-bold text-[#6D5DF6]">
               {contractDeployed && claimableWei !== null
                 ? `${formatQms(claimableWei, 6)} QMS`
                 : "Unavailable"}
@@ -770,7 +770,7 @@ export default function GovernanceRewardsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
-                <PlusCircle className="h-4 w-4 text-[#36C5D9]" />
+                <PlusCircle className="h-4 w-4 text-[#0D58F2]" />
                 <span>Admin: Publish On-Chain Proposal</span>
               </CardTitle>
             </CardHeader>
@@ -793,7 +793,7 @@ export default function GovernanceRewardsPage() {
                     placeholder="72"
                     className="w-24 font-mono"
                   />
-                  <span className="text-[#94A3B8]">hours voting window</span>
+                  <span className="text-slate-500">hours voting window</span>
                   <Button
                     type="submit"
                     size="sm"
@@ -810,7 +810,7 @@ export default function GovernanceRewardsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
-                <Award className="h-4 w-4 text-[#A78BFA]" />
+                <Award className="h-4 w-4 text-[#6D5DF6]" />
                 <span>Admin: Allocate Participation Reward</span>
               </CardTitle>
             </CardHeader>
@@ -830,7 +830,7 @@ export default function GovernanceRewardsPage() {
                     placeholder="0.25"
                     className="w-28 font-mono"
                   />
-                  <span className="text-[#94A3B8]">QMS from funded pool</span>
+                  <span className="text-slate-500">QMS from funded pool</span>
                   <Button
                     type="submit"
                     size="sm"
@@ -848,7 +848,7 @@ export default function GovernanceRewardsPage() {
       ) : null}
 
       {txError ? (
-        <p className="rounded-lg border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-300">
+        <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
           {txError.message}
         </p>
       ) : null}
@@ -857,7 +857,7 @@ export default function GovernanceRewardsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Vote className="h-4 w-4 text-[#8665F7]" aria-hidden="true" />
+            <Vote className="h-4 w-4 text-[#6D5DF6]" aria-hidden="true" />
             <span>Community Proposals</span>
           </CardTitle>
           <CardDescription>
@@ -885,18 +885,18 @@ export default function GovernanceRewardsPage() {
                 return (
                   <div
                     key={p.id}
-                    className="space-y-3 rounded-xl border border-white/[0.08] bg-[#090E1B]/75 p-4 text-xs"
+                    className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFF] p-4 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-[#F1F5FC]">
+                      <h3 className="text-sm font-semibold text-[#0F172A]">
                         #{p.id} · {p.title}
                       </h3>
                       <Badge variant={isOpen ? "success" : "outline"}>
                         {isOpen ? "Voting Open" : "Closed"}
                       </Badge>
                     </div>
-                    <p className="text-[#94A3B8]">{p.description}</p>
-                    <div className="flex flex-wrap gap-4 font-mono text-[11px] text-[#CBD5E1]">
+                    <p className="text-slate-600">{p.description}</p>
+                    <div className="flex flex-wrap gap-4 font-mono text-[11px] text-slate-700">
                       <span>For: {formatQms(p.forVotes, 2)}</span>
                       <span>Against: {formatQms(p.againstVotes, 2)}</span>
                       <span>Abstain: {formatQms(p.abstainVotes, 2)}</span>
@@ -904,7 +904,7 @@ export default function GovernanceRewardsPage() {
                     </div>
 
                     {p.hasVoted ? (
-                      <div className="inline-flex items-center gap-1.5 text-emerald-300">
+                      <div className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Already voted on this proposal</span>
                       </div>
@@ -959,24 +959,24 @@ export default function GovernanceRewardsPage() {
         </CardHeader>
         <CardContent>
           {(govApi?.history ?? []).length === 0 ? (
-            <p className="py-4 text-xs text-[#94A3B8]">
+            <p className="py-4 text-xs text-slate-500">
               No verified governance votes or reward claims recorded for this
               wallet yet.
             </p>
           ) : (
-            <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#090E1B]/70">
+            <div className="divide-y divide-slate-200/80 rounded-xl border border-slate-200 bg-[#F8FAFF]">
               {(govApi?.history ?? []).map((item) => (
                 <div
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
                 >
                   <div>
-                    <p className="font-medium text-[#F1F5FC]">
+                    <p className="font-medium text-[#0F172A]">
                       {item.action_type === "vote"
                         ? `Vote Cast · Proposal #${item.proposal_id ?? "—"}`
                         : `Reward Claimed · ${formatQms(item.amount_wei, 4)} QMS`}
                     </p>
-                    <p className="text-[11px] text-[#94A3B8]">
+                    <p className="text-[11px] text-slate-500">
                       {formatRelativeTime(item.created_at)}
                     </p>
                   </div>
@@ -984,7 +984,7 @@ export default function GovernanceRewardsPage() {
                     href={getExplorerTxUrl(item.tx_hash)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-[#36C5D9] hover:underline"
+                    className="inline-flex items-center gap-1 font-mono font-medium text-[#0D58F2] hover:underline"
                   >
                     <span>{truncateHex(item.tx_hash, 6, 4)}</span>
                     <ExternalLink className="h-3 w-3" />

@@ -21,7 +21,7 @@ export function AppShell({ children }: AppShellProps) {
 
   if (isLanding) {
     return (
-      <div className="relative flex min-h-screen flex-col bg-[#090E1B] text-[#F1F5FC]">
+      <div className="relative flex min-h-screen flex-col bg-[#F8FAFF] text-[#0F172A]">
         <LandingNavbar />
 
         <main className="animate-qms-fade-in relative z-10 w-full flex-1">
@@ -36,15 +36,15 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="relative flex min-h-screen bg-[#090E1B] text-[#F1F5FC]">
+    <div className="relative flex min-h-screen bg-[#F8FAFF] text-[#0F172A]">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
-        <div className="absolute -left-32 -top-32 h-[440px] w-[440px] rounded-full bg-[#0D58F2]/[0.13] blur-[140px]" />
-        <div className="absolute -right-24 top-16 h-[380px] w-[380px] rounded-full bg-[#6D5DF6]/[0.11] blur-[130px]" />
-        <div className="absolute -bottom-36 left-1/3 h-[420px] w-[520px] rounded-full bg-[#0D58F2]/[0.09] blur-[145px]" />
-        <div className="absolute -bottom-28 right-12 h-[320px] w-[360px] rounded-full bg-[#36C5D9]/[0.07] blur-[130px]" />
+        <div className="absolute -left-32 -top-32 h-[440px] w-[440px] rounded-full bg-[#0D58F2]/[0.06] blur-[140px]" />
+        <div className="absolute -right-24 top-16 h-[380px] w-[380px] rounded-full bg-[#6D5DF6]/[0.06] blur-[130px]" />
+        <div className="absolute -bottom-36 left-1/3 h-[420px] w-[520px] rounded-full bg-[#0D58F2]/[0.05] blur-[145px]" />
+        <div className="absolute -bottom-28 right-12 h-[320px] w-[360px] rounded-full bg-[#36C5D9]/[0.05] blur-[130px]" />
       </div>
 
       <div
@@ -74,7 +74,7 @@ export function AppShell({ children }: AppShellProps) {
         >
           {children}
         </main>
-        <div className="border-t border-white/[0.06] bg-[#0B1120]/60 px-4 py-4 pb-20 text-[11px] text-[#94A3B8] sm:px-6 lg:px-8 lg:pb-5">
+        <div className="border-t border-slate-200/80 bg-white/85 px-4 py-4 pb-20 text-[11px] text-slate-500 sm:px-6 lg:px-8 lg:pb-5">
           <div className="mx-auto flex max-w-7xl flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <span>
               QMS Pulse · Independent workspace for QMS Testnet (Chain 19480)
