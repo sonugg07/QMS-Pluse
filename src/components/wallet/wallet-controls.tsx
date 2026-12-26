@@ -210,7 +210,7 @@ export function WalletControls() {
             type="button"
             size="sm"
             disabled={isConnecting}
-            className="bg-gradient-to-r from-[#8665F7] to-[#6E4EE8] text-[#F1F5FC] shadow-sm hover:from-[#9274FA] hover:to-[#795AEF]"
+            className="shrink-0 whitespace-nowrap rounded-full bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-4 text-[#F1F5FC] shadow-sm hover:opacity-95"
           >
             <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isConnecting ? "Connecting…" : "Connect Wallet"}</span>

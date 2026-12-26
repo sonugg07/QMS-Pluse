@@ -47,12 +47,22 @@
 .qms-glass {
   background: linear-gradient(
     180deg,
-    rgba(21, 31, 53, 0.88) 0%,
-    rgba(16, 23, 41, 0.94) 100%
+    rgba(19, 29, 52, 0.9) 0%,
+    rgba(12, 19, 36, 0.96) 100%
   );
-  backdrop-filter: blur(12px);
-  box-shadow: 0 12px 32px -14px rgba(2, 6, 18, 0.7),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px -14px rgba(2, 6, 18, 0.78),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.qms-bento-light {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f8ff 100%);
+  box-shadow: 0 16px 40px -18px rgba(13, 88, 242, 0.14),
+    0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.qms-royal-surface {
+  background: linear-gradient(180deg, #0d58f2 0%, #0a46d1 100%);
 }
 
 .qms-gradient-border {
@@ -67,9 +77,9 @@
   padding: 1px;
   background: linear-gradient(
     135deg,
-    rgba(134, 101, 247, 0.34) 0%,
-    rgba(54, 197, 217, 0.22) 50%,
-    rgba(148, 163, 184, 0.1) 100%
+    rgba(109, 93, 246, 0.42) 0%,
+    rgba(13, 88, 242, 0.34) 50%,
+    rgba(54, 197, 217, 0.24) 100%
   );
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;

@@ -10,21 +10,24 @@ import { RpcStatusButton } from "@/components/wallet/rpc-status-button";
 import { WalletControls } from "@/components/wallet/wallet-controls";
 
 const LANDING_NAV = [
-  { label: "Overview", href: "/dashboard", isRoute: true },
-  { label: "QMS Pay", href: "/pay", isRoute: true },
-  { label: "Strategy Lab", href: "/strategy", isRoute: true },
-  { label: "Governance", href: "/governance", isRoute: true },
-  { label: "Network", href: "/intelligence", isRoute: true },
+  { label: "Overview", href: "/dashboard" },
+  { label: "QMS Pay", href: "/pay" },
+  { label: "Strategy Lab", href: "/strategy" },
+  { label: "Governance", href: "/governance" },
+  { label: "Network", href: "/intelligence" },
 ] as const;
 
 export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/[0.08] bg-[#090E1B]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-white/[0.12] bg-[#0A132C]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap focus:outline-none">
+        <div className="flex shrink-0 items-center gap-3">
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap focus:outline-none"
+          >
             <QmsLogoMark className="h-9 w-9 shrink-0 shadow-sm" />
             <span className="whitespace-nowrap text-sm font-bold tracking-tight text-[#F1F5FC] sm:text-base">
               QMS Pulse
@@ -38,28 +41,28 @@ export function LandingNavbar() {
 
         <nav
           aria-label="Landing navigation"
-          className="hidden shrink-0 items-center gap-1 rounded-full border border-white/[0.08] bg-[#101729] px-2 py-1 lg:flex"
+          className="hidden shrink-0 items-center gap-1 rounded-full border border-white/[0.1] bg-[#0F1B3A]/90 px-2 py-1 lg:flex"
         >
           {LANDING_NAV.map((item) => (
             <Link
               key={item.label}
               href={item.href}
-              className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium text-[#94A3B8] transition-colors hover:bg-white/[0.06] hover:text-[#F1F5FC]"
+              className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium text-[#CBD5E1] transition-colors hover:bg-white/[0.08] hover:text-white"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:block">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden shrink-0 sm:block">
             <WalletControls />
           </div>
 
           <Button
             asChild
             size="sm"
-            className="rounded-full bg-gradient-to-r from-[#0E57EB] to-[#8665F7] px-4 text-xs font-semibold text-white shadow-sm hover:opacity-95"
+            className="shrink-0 whitespace-nowrap rounded-full bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-4 text-xs font-semibold text-white shadow-sm hover:opacity-95"
           >
             <Link href="/dashboard">
               <span>Launch App</span>
@@ -130,6 +133,13 @@ export function LandingNavbar() {
                     className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#CBD5E1] hover:bg-[#151F35] hover:text-[#F1F5FC]"
                   >
                     Settings
+                  </Link>
+                  <Link
+                    href="/help"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#36C5D9] hover:bg-[#151F35]"
+                  >
+                    Help Center
                   </Link>
                 </nav>
               </Dialog.Content>

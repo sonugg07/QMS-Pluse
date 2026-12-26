@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowRight,
   Blocks,
+  ChevronRight,
   ExternalLink,
   FlaskConical,
   Lock,
@@ -14,7 +16,12 @@ import {
 } from "lucide-react";
 import { getExplorerBlockUrl, QMS_TESTNET } from "@/config/network";
 import type { ExplorerBlockItem, ExplorerStats } from "@/lib/explorer";
-import { formatDurationMs, formatGweiValue, formatRelativeTime } from "@/lib/format";
+import {
+  formatDurationMs,
+  formatGweiValue,
+  formatRelativeTime,
+} from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useQmsPulse } from "@/components/providers/web3-provider";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Badge } from "@/components/ui/badge";
@@ -23,12 +30,68 @@ import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { FaqSection } from "@/components/help/faq-section";
 import { HowItWorksSection } from "@/components/help/how-it-works-section";
 
+type ShowcaseTab = "pay" | "strategy" | "governance";
+
+const SOLUTION_ITEMS: readonly {
+  readonly id: ShowcaseTab;
+  readonly title: string;
+  readonly href: string;
+  readonly bullets: readonly string[];
+  readonly pill: string;
+  readonly stageTitle: string;
+  readonly stageSubtitle: string;
+}[] = [
+  {
+    id: "pay",
+    title: "QMS Pay & Privacy",
+    href: "/pay",
+    bullets: [
+      "Direct native QMS transfers with address, balance, and live gas validation.",
+      "Client-side AES-256-GCM Encrypted Memos & Private Invoices (#key= URL fragment).",
+      "Verified finality status reporting without fabricating quantum wallet proofs.",
+    ],
+    pill: "AES-256-GCM · On-Chain Finality",
+    stageTitle: "Private & Verified QMS Settlement",
+    stageSubtitle:
+      "Plaintext notes stay locally encrypted in your browser while native QMS transfers settle cleanly on Chain 19480.",
+  },
+  {
+    id: "strategy",
+    title: "Strategy Lab",
+    href: "/strategy",
+    bullets: [
+      "Review transparent 7, 30, and 90-day QMS lock terms before confirmation.",
+      "Deploy or connect verified QmsStrategyVault smart contracts on Chain 19480.",
+      "No simulated APY rates — rewards are capped strictly by the funded on-chain pool.",
+    ],
+    pill: "Verified Vault Bytecode · Chain 19480",
+    stageTitle: "QmsStrategyVault Time-Locks",
+    stageSubtitle:
+      "Principal remains locked until the unlock timestamp, and funded pool balances stay publicly auditable on-chain.",
+  },
+  {
+    id: "governance",
+    title: "Governance & Rewards",
+    href: "/governance",
+    bullets: [
+      "Stake QMS for checkpoint-verified voting power that blocks last-minute swings.",
+      "Vote For, Against, or Abstain once per proposal directly through QmsGovernanceRewards.",
+      "Pre-funded participation reward pool — zero unlimited token minting.",
+    ],
+    pill: "Snapshot Power · Funded Pool Only",
+    stageTitle: "Community Voting & Participation",
+    stageSubtitle:
+      "Transparent on-chain proposal tracking and claimable treasury allocations backed by real contract verification.",
+  },
+];
+
 export function LandingPage() {
   const { head, rpcStatus, wsConnected } = useQmsPulse();
   const [stats, setStats] = useState<ExplorerStats | null>(null);
   const [recentBlocks, setRecentBlocks] = useState<ExplorerBlockItem[]>([]);
   const [loadingIntel, setLoadingIntel] = useState(true);
   const [intelUnavailable, setIntelUnavailable] = useState(false);
+  const [activeSolution, setActiveSolution] = useState<ShowcaseTab>("pay");
 
   useEffect(() => {
     let active = true;
@@ -75,40 +138,132 @@ export function LandingPage() {
       : stats?.finalizedBlockNumber ?? null;
 
   const gasLabel = head ? formatGweiValue(head.gasPriceWei) : null;
+  const currentSolution =
+    SOLUTION_ITEMS.find((s) => s.id === activeSolution) ?? SOLUTION_ITEMS[0]!;
 
   return (
-    <div className="w-full">
+    <div className="w-full overflow-x-hidden">
       {/* =====================================================================
-          HERO SECTION — Focused Introduction (Deep Navy / Dark Blue-Purple)
+          1. HERO WAVE SECTION (Royal Blue Wave + Floating Coins + Crisp White)
          ===================================================================== */}
-      <section className="relative px-4 pb-14 pt-16 sm:px-6 sm:pt-20 lg:px-8">
-        <div className="mx-auto max-w-4xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#101729] px-3.5 py-1.5 text-xs text-[#CBD5E1]">
+      <section className="relative bg-[#F8FAFF] text-[#0F172A]">
+        {/* Blue Sky Wave Backdrop */}
+        <div className="relative overflow-hidden bg-gradient-to-b from-[#0D58F2] via-[#2773FA] to-[#5D9BFF] pb-20 pt-10 sm:pb-24 sm:pt-14">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_15%,rgba(255,255,255,0.22),transparent_62%)]"
+          />
+
+          {/* Floating Token Medallions Arc (Matching Video 00:00) */}
+          <div className="relative z-10 mx-auto flex max-w-4xl items-center justify-center gap-3 px-4 sm:gap-7">
+            {/* USDC */}
+            <div className="animate-qms-float flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/60 bg-white/25 p-1.5 shadow-lg backdrop-blur-md sm:h-16 sm:w-16">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logos/tokens/usdc.png"
+                alt="USDC"
+                className="h-full w-full rounded-full object-cover"
+              />
+            </div>
+
+            {/* BTC */}
+            <div
+              className="animate-qms-float-tilt flex h-14 w-14 -translate-y-2 items-center justify-center rounded-full border-2 border-white/70 bg-white/30 p-1.5 shadow-xl backdrop-blur-md sm:h-20 sm:w-20"
+              style={{ animationDelay: "0.4s" }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logos/tokens/btc.png"
+                alt="BTC"
+                className="h-full w-full rounded-full object-cover"
+              />
+            </div>
+
+            {/* Center QMS Hero Coin */}
+            <div className="relative flex h-20 w-20 -translate-y-4 items-center justify-center rounded-full border-[3px] border-white bg-[#6D5DF6] p-2.5 shadow-[0_20px_50px_rgba(9,14,27,0.35)] sm:h-28 sm:w-28 sm:p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/qms-logo.png"
+                alt="QMS Native Coin"
+                className="h-full w-full rounded-2xl object-cover"
+              />
+            </div>
+
+            {/* USDT */}
+            <div
+              className="animate-qms-float flex h-14 w-14 -translate-y-2 items-center justify-center rounded-full border-2 border-white/70 bg-white/30 p-1.5 shadow-xl backdrop-blur-md sm:h-20 sm:w-20"
+              style={{ animationDelay: "0.8s" }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logos/tokens/usdt.png"
+                alt="USDT"
+                className="h-full w-full rounded-full object-cover"
+              />
+            </div>
+
+            {/* WETH */}
+            <div
+              className="animate-qms-float-tilt flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/60 bg-white/25 p-1.5 shadow-lg backdrop-blur-md sm:h-16 sm:w-16"
+              style={{ animationDelay: "1.1s" }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logos/tokens/weth.png"
+                alt="WETH"
+                className="h-full w-full rounded-full object-cover"
+              />
+            </div>
+          </div>
+
+          {/* Crisp Translucent Bottom Wave Into White Section */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1440 120"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute bottom-0 left-0 h-14 w-full sm:h-20"
+          >
+            <path
+              d="M0,64 C320,120 560,12 960,64 C1180,92 1340,76 1440,56 L1440,120 L0,120 Z"
+              fill="#FFFFFF"
+              fillOpacity="0.35"
+            />
+            <path
+              d="M0,84 C360,28 720,118 1120,66 C1280,46 1380,68 1440,78 L1440,120 L0,120 Z"
+              fill="#F8FAFF"
+            />
+          </svg>
+        </div>
+
+        {/* Hero Typography + Pill Action Bar */}
+        <div className="relative mx-auto -mt-4 max-w-4xl px-4 pb-14 text-center sm:px-6 lg:px-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
             <QmsLogoMark className="h-4 w-4 rounded" />
             <span>{QMS_TESTNET.name}</span>
-            <span className="text-[#64748B]">·</span>
-            <span className="font-mono text-[#36C5D9]">
+            <span className="text-slate-300">·</span>
+            <span className="font-mono font-semibold text-[#0D58F2]">
               Chain ID {QMS_TESTNET.chainId}
             </span>
           </div>
 
-          <h1 className="mt-6 text-4xl font-bold tracking-tight text-[#F1F5FC] sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 text-4xl font-bold tracking-tight text-[#0F172A] sm:text-5xl lg:text-6xl">
             One Pulse.{" "}
-            <span className="bg-gradient-to-r from-[#36C5D9] via-[#60A5FA] to-[#A78BFA] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#0D58F2] via-[#4F5CF5] to-[#6D5DF6] bg-clip-text text-transparent">
               Everything QMS.
             </span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#94A3B8] sm:text-lg">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
             Pay, build strategies, participate in governance, and explore the QMS
             network — all in one place.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          {/* Pill CTA Bar Matching Video Hero */}
+          <div className="mx-auto mt-7 flex w-fit flex-wrap items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-white p-1.5 shadow-[0_12px_36px_-14px_rgba(13,88,242,0.22)]">
             <Button
               asChild
               size="lg"
-              className="rounded-full bg-gradient-to-r from-[#0E57EB] to-[#8665F7] px-7 font-semibold text-white shadow-md hover:opacity-95"
+              className="rounded-full bg-[#0F172A] px-7 font-semibold text-white hover:bg-[#1E293B]"
             >
               <Link href="/dashboard">
                 <span>Launch App</span>
@@ -119,11 +274,11 @@ export function LandingPage() {
             <Button
               asChild
               size="lg"
-              variant="outline"
-              className="rounded-full border-white/15 bg-[#101729] px-7 font-semibold text-[#F1F5FC] hover:border-[#36C5D9]/45 hover:bg-[#151F35]"
+              variant="ghost"
+              className="rounded-full px-6 font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#0D58F2]"
             >
               <Link href="/intelligence">
-                <Blocks className="h-4 w-4 text-[#36C5D9]" aria-hidden="true" />
+                <Blocks className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
                 <span>Explore Network</span>
               </Link>
             </Button>
@@ -132,22 +287,22 @@ export function LandingPage() {
       </section>
 
       {/* =====================================================================
-          LIVE QMS NETWORK STATISTICS (Real Network Data Only)
+          2. CRISP BENTO TELEMETRY & FEATURE CARDS (Matching Video 00:02 - 00:05)
          ===================================================================== */}
-      <section className="px-4 pb-14 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
-            <span className="font-medium uppercase tracking-wider text-[#CBD5E1]">
+      <section className="bg-[#F8FAFF] px-4 pb-20 text-[#0F172A] sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="font-semibold uppercase tracking-wider text-slate-700">
               Live QMS Testnet Telemetry
             </span>
-            <span className="inline-flex items-center gap-1.5 font-mono">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 font-mono text-slate-700 shadow-xs">
               <span
                 className={`h-2 w-2 rounded-full ${
                   rpcStatus === "connected"
-                    ? "bg-emerald-400"
+                    ? "bg-emerald-500"
                     : rpcStatus === "offline"
-                      ? "bg-red-400"
-                      : "bg-[#36C5D9]"
+                      ? "bg-red-500"
+                      : "bg-[#0D58F2]"
                 }`}
               />
               {wsConnected
@@ -158,12 +313,13 @@ export function LandingPage() {
             </span>
           </div>
 
+          {/* 4 Real Telemetry Bento Pills */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="qms-glass rounded-2xl border border-white/[0.08] p-5">
-              <p className="text-xs font-medium text-[#94A3B8]">
+            <div className="qms-bento-light rounded-2xl border border-slate-200/80 p-5">
+              <p className="text-xs font-medium text-slate-500">
                 Latest Block Height
               </p>
-              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#F1F5FC]">
+              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#0F172A]">
                 <AnimatedNumber
                   value={latestBlockNum}
                   prefix="#"
@@ -172,11 +328,11 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="qms-glass rounded-2xl border border-white/[0.08] p-5">
-              <p className="text-xs font-medium text-[#94A3B8]">
+            <div className="qms-bento-light rounded-2xl border border-slate-200/80 p-5">
+              <p className="text-xs font-medium text-slate-500">
                 Finalized Block
               </p>
-              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#36C5D9]">
+              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#0D58F2]">
                 <AnimatedNumber
                   value={finalizedNum}
                   prefix="#"
@@ -185,11 +341,11 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="qms-glass rounded-2xl border border-white/[0.08] p-5">
-              <p className="text-xs font-medium text-[#94A3B8]">
+            <div className="qms-bento-light rounded-2xl border border-slate-200/80 p-5">
+              <p className="text-xs font-medium text-slate-500">
                 Average Block Time
               </p>
-              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#F1F5FC]">
+              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#0F172A]">
                 {stats?.averageBlockTimeMs
                   ? formatDurationMs(stats.averageBlockTimeMs)
                   : gasLabel
@@ -200,11 +356,11 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="qms-glass rounded-2xl border border-white/[0.08] p-5">
-              <p className="text-xs font-medium text-[#94A3B8]">
+            <div className="qms-bento-light rounded-2xl border border-slate-200/80 p-5">
+              <p className="text-xs font-medium text-slate-500">
                 Transactions Today
               </p>
-              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#A78BFA]">
+              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#6D5DF6]">
                 {stats?.transactionsToday !== null &&
                 stats?.transactionsToday !== undefined
                   ? stats.transactionsToday.toLocaleString("en-US")
@@ -214,219 +370,369 @@ export function LandingPage() {
               </p>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* =====================================================================
-          FOCUSED PRODUCT INTRODUCTIONS (Pay · Strategy · Governance)
-         ===================================================================== */}
-      <section className="px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 md:grid-cols-3">
-          {/* QMS Pay */}
-          <div className="qms-glass flex flex-col justify-between rounded-2xl border border-white/[0.08] p-6">
-            <div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#36C5D9]/30 bg-[#36C5D9]/15 text-[#36C5D9]">
-                <Wallet className="h-5 w-5" aria-hidden="true" />
+          {/* 3 Product Bento Introductions + Centered QMS Identity Card */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {/* QMS Pay */}
+            <div className="qms-bento-light flex flex-col justify-between rounded-3xl border border-slate-200/80 p-6">
+              <div>
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0D58F2]/10 text-[#0D58F2]">
+                  <Wallet className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h2 className="mt-4 text-lg font-bold text-[#0F172A]">
+                  QMS Pay
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  Send and receive native QMS with gas estimates, encrypted
+                  off-chain payment memos, private invoices, and network
+                  finality status.
+                </p>
+                <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                  <Lock className="h-3.5 w-3.5 text-[#0D58F2]" aria-hidden="true" />
+                  <span>Client-side AES-256-GCM privacy</span>
+                </div>
               </div>
-              <h2 className="mt-4 text-lg font-semibold text-[#F1F5FC]">
-                QMS Pay
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
-                Send and receive native QMS with gas estimates, encrypted
-                off-chain payment memos, private invoices, and network finality
-                status.
-              </p>
-              <div className="mt-3 flex items-center gap-1.5 text-xs text-[#CBD5E1]">
-                <Lock className="h-3.5 w-3.5 text-[#36C5D9]" aria-hidden="true" />
-                <span>Client-side AES-256-GCM privacy</span>
-              </div>
-            </div>
-            <Link
-              href="/pay"
-              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#36C5D9] hover:text-[#A78BFA]"
-            >
-              <span>Open QMS Pay</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-
-          {/* Strategy Lab */}
-          <div className="qms-glass flex flex-col justify-between rounded-2xl border border-white/[0.08] p-6">
-            <div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#0E57EB]/40 bg-[#0E57EB]/20 text-[#60A5FA]">
-                <FlaskConical className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="mt-4 text-lg font-semibold text-[#F1F5FC]">
-                Strategy Lab
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
-                Review transparent lock terms, execute on-chain QMS time-lock
-                strategies via verified contracts, and track active lock dates.
-              </p>
-            </div>
-            <Link
-              href="/strategy"
-              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#60A5FA] hover:text-[#A78BFA]"
-            >
-              <span>Open Strategy Lab</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-
-          {/* Governance & Rewards */}
-          <div className="qms-glass flex flex-col justify-between rounded-2xl border border-white/[0.08] p-6">
-            <div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#8665F7]/35 bg-[#8665F7]/15 text-[#A78BFA]">
-                <Vote className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="mt-4 text-lg font-semibold text-[#F1F5FC]">
-                Governance &amp; Rewards
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
-                Inspect community proposals, cast snapshot-verified votes
-                without duplicate submissions, and claim funded participation
-                rewards.
-              </p>
-            </div>
-            <Link
-              href="/governance"
-              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#A78BFA] hover:text-[#36C5D9]"
-            >
-              <span>Open Governance</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          SMALL BLOCK INTELLIGENCE PREVIEW
-         ===================================================================== */}
-      <section className="px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="qms-glass mx-auto max-w-6xl rounded-2xl border border-white/[0.08] p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-[#F1F5FC]">
-                <ShieldCheck
-                  className="h-5 w-5 text-[#36C5D9]"
-                  aria-hidden="true"
-                />
-                <span>Block Intelligence Preview</span>
-              </h2>
-              <p className="mt-1 text-xs text-[#94A3B8]">
-                Recent verified blocks streamed directly from {QMS_TESTNET.name}.
-              </p>
-            </div>
-            <Link
-              href="/intelligence"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36C5D9] hover:text-[#A78BFA]"
-            >
-              <span>Open Full Explorer</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="mt-4">
-            {loadingIntel ? (
-              <p className="py-4 text-xs text-[#94A3B8]">
-                Fetching latest QMS Testnet blocks…
-              </p>
-            ) : intelUnavailable || recentBlocks.length === 0 ? (
-              <p className="py-4 text-xs text-[#94A3B8]">
-                Live block preview temporarily unavailable from QMS Scan API.
-              </p>
-            ) : (
-              <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#090E1B]/65">
-                {recentBlocks.map((block) => (
-                  <div
-                    key={block.hash || block.height}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
-                  >
-                    <div className="flex items-center gap-3">
-                      <a
-                        href={getExplorerBlockUrl(block.height)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono font-semibold text-[#36C5D9] hover:underline"
-                      >
-                        <span>#{block.height.toLocaleString("en-US")}</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                      <span className="text-[#94A3B8]">
-                        {formatRelativeTime(block.timestamp)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-[#F1F5FC]">
-                        {block.transactionsCount} txs
-                      </span>
-                      <Badge
-                        variant={
-                          block.finality === "finalized" ? "success" : "outline"
-                        }
-                        className="text-[10px]"
-                      >
-                        {block.finality}
-                      </Badge>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          HOW IT WORKS GUIDE (Collapsible Step-by-Step Guide)
-         ===================================================================== */}
-      <section className="px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          <HowItWorksSection
-            id="how-it-works"
-            defaultOpenId="pay"
-            showFeatureFaqs
-          />
-        </div>
-      </section>
-
-      {/* =====================================================================
-          FREQUENTLY ASKED QUESTIONS (Accordion)
-         ===================================================================== */}
-      <section className="px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          <FaqSection id="faq" showCategoryFilter />
-        </div>
-      </section>
-
-      {/* =====================================================================
-          FINAL LAUNCH APP CTA
-         ===================================================================== */}
-      <section className="px-4 pb-20 sm:px-6 lg:px-8">
-        <div className="qms-gradient-border mx-auto max-w-4xl rounded-3xl bg-gradient-to-br from-[#101729] via-[#151F35] to-[#1A1B3B] px-6 py-12 text-center shadow-xl">
-          <div className="mx-auto flex max-w-lg flex-col items-center space-y-4">
-            <QmsLogoMark className="h-12 w-12" />
-            <h2 className="text-2xl font-bold tracking-tight text-[#F1F5FC] sm:text-3xl">
-              Ready to enter QMS Pulse?
-            </h2>
-            <p className="text-sm text-[#94A3B8]">
-              Connect your EVM wallet on {QMS_TESTNET.name} to access private
-              payments, lock strategies, governance, and live network telemetry.
-            </p>
-            <Button
-              asChild
-              size="lg"
-              className="mt-2 rounded-full bg-gradient-to-r from-[#0E57EB] to-[#8665F7] px-7 font-semibold text-white shadow-md hover:opacity-95"
-            >
-              <Link href="/dashboard">
-                <span>Launch App</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <Link
+                href="/pay"
+                className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D58F2] hover:text-[#6D5DF6]"
+              >
+                <span>Open QMS Pay</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
-            </Button>
+            </div>
+
+            {/* Strategy Lab */}
+            <div className="qms-bento-light flex flex-col justify-between rounded-3xl border border-slate-200/80 p-6">
+              <div>
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6D5DF6]/12 text-[#6D5DF6]">
+                  <FlaskConical className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h2 className="mt-4 text-lg font-bold text-[#0F172A]">
+                  Strategy Lab
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  Review transparent lock terms, execute on-chain QMS time-lock
+                  strategies via verified contracts, and track active lock
+                  dates.
+                </p>
+              </div>
+              <Link
+                href="/strategy"
+                className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#6D5DF6] hover:text-[#0D58F2]"
+              >
+                <span>Open Strategy Lab</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {/* Governance & Rewards */}
+            <div className="qms-bento-light flex flex-col justify-between rounded-3xl border border-slate-200/80 p-6">
+              <div>
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0F172A]/8 text-[#0F172A]">
+                  <Vote className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h2 className="mt-4 text-lg font-bold text-[#0F172A]">
+                  Governance &amp; Rewards
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  Inspect community proposals, cast snapshot-verified votes
+                  without duplicate submissions, and claim funded participation
+                  rewards.
+                </p>
+              </div>
+              <Link
+                href="/governance"
+                className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] hover:text-[#0D58F2]"
+              >
+                <span>Open Governance</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
+
+      {/* =====================================================================
+          3. ROYAL BLUE "OUR SOLUTION" SHOWCASE (Matching Video 00:06 - 00:14)
+         ===================================================================== */}
+      <section className="qms-royal-surface relative px-4 py-20 text-white sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-col items-center text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/25 bg-[#090E1B]/45 p-2 shadow-lg backdrop-blur-md">
+              <QmsLogoMark className="h-full w-full rounded-xl" />
+            </div>
+
+            <a
+              href="#solution-showcase"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-1 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/15"
+            >
+              <span>Our Solution</span>
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+
+            <h2 className="mt-5 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+              Streamlined QMS payments, strategies, and governance for everyone.
+            </h2>
+
+            <div className="mt-8 grid w-full max-w-4xl grid-cols-1 items-center gap-6 text-left text-sm text-white/85 md:grid-cols-[1fr_auto_1fr]">
+              <p className="leading-relaxed">
+                QMS Pulse removes complex setup for QMS Testnet transfers,
+                client-side AES-256-GCM memos, and private invoices—verifying
+                settlements cleanly against Chain {QMS_TESTNET.chainId}.
+              </p>
+
+              <a
+                href="#solution-showcase"
+                aria-label="Scroll to interactive showcase"
+                className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white transition-transform hover:translate-y-0.5 hover:bg-white/25"
+              >
+                <ArrowDown className="h-5 w-5" aria-hidden="true" />
+              </a>
+
+              <p className="leading-relaxed">
+                Built for daily testnet participants, builders, and governance
+                voters who expect honest contract status and live WebSocket
+                block telemetry.
+              </p>
+            </div>
+          </div>
+
+          {/* Dual-Pane Interactive Showcase */}
+          <div
+            id="solution-showcase"
+            className="mt-14 grid grid-cols-1 gap-6 rounded-3xl border border-white/20 bg-white/[0.08] p-5 shadow-2xl backdrop-blur-md lg:grid-cols-12 lg:p-7"
+          >
+            {/* Left Interactive Accordion Items */}
+            <div className="space-y-3 lg:col-span-5">
+              {SOLUTION_ITEMS.map((item) => {
+                const isActive = item.id === activeSolution;
+                return (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "rounded-2xl border transition-colors duration-150",
+                      isActive
+                        ? "border-white/35 bg-white/15"
+                        : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setActiveSolution(item.id)}
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
+                    >
+                      <span className="text-sm font-semibold text-white">
+                        {item.title}
+                      </span>
+                      <ChevronRight
+                        className={cn(
+                          "h-4 w-4 shrink-0 text-white/80 transition-transform",
+                          isActive && "rotate-90 text-white"
+                        )}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    {isActive ? (
+                      <div className="space-y-2 border-t border-white/10 px-4 pb-4 pt-3 text-xs leading-relaxed text-white/90">
+                        <ul className="space-y-1.5">
+                          {item.bullets.map((bullet, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#A5F3FC]" />
+                              <span>{bullet}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Right Dark Glass Showcase Stage (Matching Video 00:09 - 00:13) */}
+            <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#080E1E] p-6 text-center shadow-inner lg:col-span-7">
+              <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                <span className="font-mono text-[#36C5D9]">
+                  {QMS_TESTNET.name} · #{QMS_TESTNET.chainId}
+                </span>
+                <span className="rounded-full border border-white/10 bg-[#101729] px-2.5 py-0.5 font-mono text-[10px] text-[#CBD5E1]">
+                  {currentSolution.pill}
+                </span>
+              </div>
+
+              <div className="my-8 flex flex-col items-center">
+                <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-[#6D5DF6]/40 bg-[radial-gradient(circle,rgba(109,93,246,0.32)_0%,rgba(13,88,242,0.14)_60%,transparent_100%)] p-5 shadow-[0_0_50px_rgba(109,93,246,0.35)]">
+                  <QmsLogoMark className="h-14 w-14 rounded-2xl shadow-lg" />
+                </div>
+
+                <h3 className="mt-6 text-xl font-bold text-[#F1F5FC]">
+                  {currentSolution.stageTitle}
+                </h3>
+                <p className="mt-2 max-w-md text-xs leading-relaxed text-[#94A3B8] sm:text-sm">
+                  {currentSolution.stageSubtitle}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-white/[0.08] pt-4">
+                <div className="flex items-center gap-1.5">
+                  {SOLUTION_ITEMS.map((dot) => (
+                    <button
+                      key={dot.id}
+                      type="button"
+                      aria-label={`Preview ${dot.title}`}
+                      onClick={() => setActiveSolution(dot.id)}
+                      className={cn(
+                        "h-1.5 rounded-full transition-all",
+                        dot.id === activeSolution
+                          ? "w-6 bg-[#36C5D9]"
+                          : "w-2 bg-white/25 hover:bg-white/45"
+                      )}
+                    />
+                  ))}
+                </div>
+
+                <Link
+                  href={currentSolution.href}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36C5D9] hover:text-[#A78BFA]"
+                >
+                  <span>Open {currentSolution.title}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          4. DEEP NAVY NETWORK PREVIEW + HOW IT WORKS + FAQ
+         ===================================================================== */}
+      <div className="bg-[#090E1B] text-[#F1F5FC]">
+        {/* Block Intelligence Preview */}
+        <section className="px-4 pb-16 pt-16 sm:px-6 lg:px-8">
+          <div className="qms-glass mx-auto max-w-6xl rounded-2xl border border-white/[0.08] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-[#F1F5FC]">
+                  <ShieldCheck
+                    className="h-5 w-5 text-[#36C5D9]"
+                    aria-hidden="true"
+                  />
+                  <span>Block Intelligence Preview</span>
+                </h2>
+                <p className="mt-1 text-xs text-[#94A3B8]">
+                  Recent verified blocks streamed directly from {QMS_TESTNET.name}.
+                </p>
+              </div>
+              <Link
+                href="/intelligence"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36C5D9] hover:text-[#A78BFA]"
+              >
+                <span>Open Full Explorer</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="mt-4">
+              {loadingIntel ? (
+                <p className="py-4 text-xs text-[#94A3B8]">
+                  Fetching latest QMS Testnet blocks…
+                </p>
+              ) : intelUnavailable || recentBlocks.length === 0 ? (
+                <p className="py-4 text-xs text-[#94A3B8]">
+                  Live block preview temporarily unavailable from QMS Scan API.
+                </p>
+              ) : (
+                <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#090E1B]/65">
+                  {recentBlocks.map((block) => (
+                    <div
+                      key={block.hash || block.height}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+                    >
+                      <div className="flex items-center gap-3">
+                        <a
+                          href={getExplorerBlockUrl(block.height)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono font-semibold text-[#36C5D9] hover:underline"
+                        >
+                          <span>#{block.height.toLocaleString("en-US")}</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                        <span className="text-[#94A3B8]">
+                          {formatRelativeTime(block.timestamp)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-[#F1F5FC]">
+                          {block.transactionsCount} txs
+                        </span>
+                        <Badge
+                          variant={
+                            block.finality === "finalized"
+                              ? "success"
+                              : "outline"
+                          }
+                          className="text-[10px]"
+                        >
+                          {block.finality}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* How It Works Guide */}
+        <section className="px-4 pb-16 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <HowItWorksSection
+              id="how-it-works"
+              defaultOpenId="pay"
+              showFeatureFaqs
+            />
+          </div>
+        </section>
+
+        {/* FAQ Accordion */}
+        <section className="px-4 pb-16 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <FaqSection id="faq" showCategoryFilter />
+          </div>
+        </section>
+
+        {/* Final Launch App CTA (Royal Blue Finale Card Matching Video 00:15) */}
+        <section className="px-4 pb-20 sm:px-6 lg:px-8">
+          <div className="qms-royal-surface relative mx-auto max-w-6xl overflow-hidden rounded-3xl px-6 py-14 text-center text-white shadow-2xl">
+            <div className="relative z-10 mx-auto flex max-w-xl flex-col items-center space-y-4">
+              <QmsLogoMark className="h-14 w-14 rounded-2xl border-2 border-white/30 shadow-xl" />
+              <h2 className="text-2xl font-bold tracking-tight sm:text-4xl">
+                Ready to enter QMS Pulse?
+              </h2>
+              <p className="text-sm text-white/85">
+                Connect your EVM wallet on {QMS_TESTNET.name} to access private
+                payments, lock strategies, governance voting, and live network
+                telemetry.
+              </p>
+              <Button
+                asChild
+                size="lg"
+                className="mt-2 rounded-full bg-[#090E1B] px-8 font-semibold text-white shadow-lg hover:bg-[#101729]"
+              >
+                <Link href="/dashboard">
+                  <span>Launch App</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

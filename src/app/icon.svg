@@ -1,30 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="qmsFavBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0E57EB"/>
-      <stop offset="55%" stop-color="#3B4CE8"/>
-      <stop offset="100%" stop-color="#7C3AED"/>
-    </linearGradient>
-    <linearGradient id="qmsFavCyan" x1="22" y1="22" x2="50" y2="50" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#A5F3FC"/>
-      <stop offset="100%" stop-color="#38BDF8"/>
-    </linearGradient>
-  </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#qmsFavBg)"/>
+  <rect width="64" height="64" rx="16" fill="#6D5DF6" />
   <path
-    d="M24 16H36C41.523 16 46 20.477 46 26V34.5M41 44H24C18.477 44 14 39.523 14 34V26C14 20.477 18.477 16 24 16"
-    stroke="#FFFFFF"
-    stroke-width="5.2"
-    stroke-linecap="round"
-  />
-  <path
-    d="M30 23.5L36.5 30L30 36.5L23.5 30L30 23.5Z"
-    fill="url(#qmsFavCyan)"
-  />
-  <path
-    d="M35.5 35.5L48.5 48.5"
-    stroke="url(#qmsFavCyan)"
-    stroke-width="5.4"
-    stroke-linecap="round"
+    fill="#FFFFFF"
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M15 15H30V18.5H34V15H49V30H45.5V34H49V49H34V45.5H30V49H15V34H18.5V30H15V15ZM22.5 22.5V41.5H41.5V22.5H22.5Z"
   />
 </svg>

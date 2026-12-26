@@ -22,14 +22,6 @@ export function AppShell({ children }: AppShellProps) {
   if (isLanding) {
     return (
       <div className="relative flex min-h-screen flex-col bg-[#090E1B] text-[#F1F5FC]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-        >
-          <div className="absolute -left-32 -top-32 h-[440px] w-[440px] rounded-full bg-[#0E57EB]/[0.12] blur-[130px]" />
-          <div className="absolute -right-24 top-16 h-[380px] w-[380px] rounded-full bg-[#8665F7]/[0.1] blur-[130px]" />
-        </div>
-
         <LandingNavbar />
 
         <main className="animate-qms-fade-in relative z-10 w-full flex-1">
@@ -49,8 +41,10 @@ export function AppShell({ children }: AppShellProps) {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
-        <div className="absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-[#0E57EB]/[0.1] blur-[130px]" />
-        <div className="absolute -right-24 top-12 h-[360px] w-[360px] rounded-full bg-[#8665F7]/[0.08] blur-[120px]" />
+        <div className="absolute -left-32 -top-32 h-[440px] w-[440px] rounded-full bg-[#0D58F2]/[0.13] blur-[140px]" />
+        <div className="absolute -right-24 top-16 h-[380px] w-[380px] rounded-full bg-[#6D5DF6]/[0.11] blur-[130px]" />
+        <div className="absolute -bottom-36 left-1/3 h-[420px] w-[520px] rounded-full bg-[#0D58F2]/[0.09] blur-[145px]" />
+        <div className="absolute -bottom-28 right-12 h-[320px] w-[360px] rounded-full bg-[#36C5D9]/[0.07] blur-[130px]" />
       </div>
 
       <div

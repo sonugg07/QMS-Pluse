@@ -86,7 +86,7 @@ export const QMS_ECOSYSTEM_ASSETS: readonly EcosystemAssetInfo[] = [
   {
     symbol: "QMS",
     name: "QMS Native",
-    logo: "/qms-pulse-logo.svg",
+    logo: "/qms-logo.png",
     role: "Primary Native Gas & Settlement",
     isPrimary: true,
   },

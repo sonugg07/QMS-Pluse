@@ -107,7 +107,7 @@ export function SidebarNav({
                   "group flex items-start gap-3 rounded-xl border px-3 py-2.5 transition-all duration-150",
                   collapsed && "justify-center px-2",
                   isActive
-                    ? "border-[#8665F7]/40 bg-gradient-to-r from-[#0E57EB]/20 via-[#15203B] to-[#8665F7]/15 text-[#F1F5FC] shadow-sm"
+                    ? "border-[#6D5DF6]/45 bg-gradient-to-r from-[#0D58F2]/22 via-[#15203B] to-[#6D5DF6]/18 text-[#F1F5FC] shadow-sm"
                     : "border-transparent text-[#94A3B8] hover:border-white/[0.06] hover:bg-[#101729] hover:text-[#F1F5FC]"
                 )}
               >
@@ -115,7 +115,7 @@ export function SidebarNav({
                   className={cn(
                     "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
                     isActive
-                      ? "bg-gradient-to-br from-[#0E57EB] to-[#8665F7] text-white"
+                      ? "bg-gradient-to-br from-[#0D58F2] to-[#6D5DF6] text-white"
                       : "bg-[#101729] text-[#94A3B8] group-hover:bg-[#151F35] group-hover:text-[#36C5D9]"
                   )}
                 >
