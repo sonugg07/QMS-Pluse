@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Droplets, HelpCircle, Menu, Search, Send } from "lucide-react";
-import { useAccount } from "wagmi";
+import { usePathname, useRouter } from "next/navigation";
+import { Droplets, HelpCircle, Menu, Search } from "lucide-react";
+import { PRIMARY_NAV_ITEMS } from "@/config/navigation";
 import { QMS_TESTNET } from "@/config/network";
-import { truncateHex } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { RpcStatusButton } from "@/components/wallet/rpc-status-button";
 import { WalletControls } from "@/components/wallet/wallet-controls";
+import { NavIcon } from "./nav-icon";
 import { QmsBrandMark } from "./sidebar-nav";
 
 interface TopBarProps {
@@ -20,7 +20,7 @@ interface TopBarProps {
 
 export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   const router = useRouter();
-  const { address, isConnected } = useAccount();
+  const pathname = usePathname();
   const [searchValue, setSearchValue] = useState("");
 
   function handleSearchSubmit(e: React.FormEvent) {
@@ -34,97 +34,116 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={onOpenMobileMenu}
-          className="text-slate-700 lg:hidden"
-          aria-label="Open navigation menu"
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
+    <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+      {/* Row 1: Streamlined Utility Header */}
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={onOpenMobileMenu}
+            className="text-slate-700 lg:hidden"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
 
-        <Link href="/" className="shrink-0 lg:hidden" aria-label="QMS Pulse Home">
-          <QmsBrandMark compact />
-        </Link>
-
-        <div className="hidden shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border border-slate-200 bg-[#F8FAFF] py-1 pl-1.5 pr-3.5 xl:flex">
-          <QmsLogoMark className="h-7 w-7 shrink-0 rounded-lg" />
-          <div className="leading-tight whitespace-nowrap">
-            <p className="text-[11px] font-semibold text-[#0F172A]">
-              {QMS_TESTNET.name} · #{QMS_TESTNET.chainId}
-            </p>
-            <p className="font-mono text-[10px] text-slate-500">
-              {isConnected && address ? truncateHex(address) : "Wallet not connected"}
-            </p>
-          </div>
+          <Link href="/" className="shrink-0" aria-label="QMS Pulse Home">
+            <QmsBrandMark />
+          </Link>
         </div>
 
-        <form
-          onSubmit={handleSearchSubmit}
-          className="relative hidden min-w-[180px] flex-1 max-w-xs sm:block lg:max-w-sm"
-        >
-          <Search
-            className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400"
-            aria-hidden="true"
-          />
-          <Input
-            value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
-            placeholder="Search tx hash, address, or activity…"
-            aria-label="Quick search activity"
-            className="h-9 rounded-full border-slate-200 bg-[#F8FAFF] pl-9 font-mono text-xs text-[#0F172A] placeholder:text-slate-400"
-          />
-        </form>
+        <div className="flex shrink-0 items-center gap-2">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="relative hidden w-44 md:block lg:w-56"
+          >
+            <Search
+              className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400"
+              aria-hidden="true"
+            />
+            <Input
+              value={searchValue}
+              onChange={(e) => setSearchValue(e.target.value)}
+              placeholder="Search tx or address…"
+              aria-label="Quick search activity"
+              className="h-8 rounded-full border-slate-200 bg-[#F8FAFF] pl-8 font-mono text-xs text-[#0F172A] placeholder:text-slate-400"
+            />
+          </form>
+
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="hidden h-8 shrink-0 whitespace-nowrap rounded-full border-slate-200 bg-white px-3 text-xs text-[#0F172A] hover:border-[#0D58F2]/40 hover:text-[#0D58F2] md:inline-flex"
+          >
+            <a
+              href={QMS_TESTNET.faucetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Get Test QMS from Faucet"
+            >
+              <Droplets className="h-3.5 w-3.5 text-[#0D58F2]" aria-hidden="true" />
+              <span>Faucet</span>
+            </a>
+          </Button>
+
+          <Button
+            asChild
+            variant="outline"
+            size="icon"
+            aria-label="Open Help Center"
+            title="Help & How It Works"
+            className="h-8 w-8 shrink-0 rounded-full border-slate-200 bg-white text-[#0F172A] hover:border-[#0D58F2]/40 hover:text-[#0D58F2]"
+          >
+            <Link href="/help">
+              <HelpCircle className="h-3.5 w-3.5 text-[#0D58F2]" aria-hidden="true" />
+            </Link>
+          </Button>
+
+          <RpcStatusButton />
+          <WalletControls />
+        </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="hidden shrink-0 whitespace-nowrap rounded-full border-slate-200 bg-white text-xs text-[#0F172A] hover:border-[#0D58F2]/40 hover:text-[#0D58F2] xl:inline-flex"
+      {/* Row 2: Top Horizontal Section Navigation Bar (Desktop) */}
+      <div className="hidden border-t border-slate-200/75 bg-[#F8FAFF]/90 lg:block">
+        <nav
+          aria-label="Primary workspace navigation"
+          className="mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8"
         >
-          <a
-            href={QMS_TESTNET.faucetUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Droplets className="h-3.5 w-3.5 text-[#0D58F2]" aria-hidden="true" />
-            <span>Get Test QMS</span>
-          </a>
-        </Button>
+          {PRIMARY_NAV_ITEMS.map((item) => {
+            const isActive =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="hidden shrink-0 whitespace-nowrap rounded-full border-slate-200 bg-white text-xs text-[#0F172A] hover:border-[#6D5DF6]/40 hover:text-[#6D5DF6] md:inline-flex"
-        >
-          <Link href="/pay">
-            <Send className="h-3.5 w-3.5 text-[#6D5DF6]" aria-hidden="true" />
-            <span>Pay</span>
-          </Link>
-        </Button>
-
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          aria-label="Open Help Center"
-          className="shrink-0 whitespace-nowrap rounded-full border-slate-200 bg-white text-xs text-[#0F172A] hover:border-[#0D58F2]/40 hover:text-[#0D58F2]"
-        >
-          <Link href="/help">
-            <HelpCircle className="h-3.5 w-3.5 text-[#0D58F2]" aria-hidden="true" />
-            <span className="hidden sm:inline">Help</span>
-          </Link>
-        </Button>
-
-        <RpcStatusButton />
-        <WalletControls />
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                title={item.description}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150",
+                  isActive
+                    ? "border-transparent bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] text-white shadow-sm"
+                    : "border-transparent text-slate-600 hover:border-slate-200 hover:bg-white hover:text-[#0D58F2]"
+                )}
+              >
+                <NavIcon
+                  icon={item.icon}
+                  className={cn(
+                    "h-3.5 w-3.5 shrink-0",
+                    isActive ? "text-white" : "text-slate-500"
+                  )}
+                />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </header>
   );

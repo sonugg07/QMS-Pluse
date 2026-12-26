@@ -14,7 +14,7 @@ const LANDING_NAV = [
   { label: "QMS Pay", href: "/pay" },
   { label: "Strategy Lab", href: "/strategy" },
   { label: "Governance", href: "/governance" },
-  { label: "Network", href: "/intelligence" },
+  { label: "How It Works", href: "/#how-it-works" },
 ] as const;
 
 export function LandingNavbar() {

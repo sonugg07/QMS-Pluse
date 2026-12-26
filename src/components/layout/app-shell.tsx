@@ -2,8 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
-import { SidebarNav } from "./sidebar-nav";
 import { TopBar } from "./top-bar";
 import { MobileBottomNav, MobileDrawer } from "./mobile-nav";
 import { Footer } from "./footer";
@@ -15,7 +13,6 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const pathname = usePathname();
   const isLanding = pathname === "/";
 
@@ -36,7 +33,7 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="relative flex min-h-screen bg-[#F8FAFF] text-[#0F172A]">
+    <div className="relative flex min-h-screen flex-col bg-[#F8FAFF] text-[#0F172A]">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -47,26 +44,9 @@ export function AppShell({ children }: AppShellProps) {
         <div className="absolute -bottom-28 right-12 h-[320px] w-[360px] rounded-full bg-[#36C5D9]/[0.05] blur-[130px]" />
       </div>
 
-      <div
-        className={cn(
-          "hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:block transition-all duration-200",
-          sidebarCollapsed ? "lg:w-20" : "lg:w-72"
-        )}
-      >
-        <SidebarNav
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
-        />
-      </div>
-
       <MobileDrawer open={mobileMenuOpen} onOpenChange={setMobileMenuOpen} />
 
-      <div
-        className={cn(
-          "relative z-10 flex min-w-0 flex-1 flex-col transition-all duration-200",
-          sidebarCollapsed ? "lg:pl-20" : "lg:pl-72"
-        )}
-      >
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <TopBar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
         <main
           key={pathname}
