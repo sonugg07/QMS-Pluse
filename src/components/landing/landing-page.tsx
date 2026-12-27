@@ -187,12 +187,10 @@ export function LandingPage() {
                 aria-hidden="true"
                 className="animate-qms-orbit-slow pointer-events-none absolute -inset-2.5 rounded-full border border-dashed border-white/45"
               />
-              <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-[3px] border-white bg-[#6D5DF6] p-2.5 shadow-[0_20px_50px_rgba(9,14,27,0.35)] sm:h-28 sm:w-28 sm:p-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/qms-logo.png"
-                  alt="QMS Native Coin"
-                  className="h-full w-full rounded-2xl object-cover"
+              <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-[3px] border-white bg-gradient-to-br from-[#0D58F2] via-[#3B54F5] to-[#6D5DF6] p-2.5 shadow-[0_20px_50px_rgba(9,14,27,0.35)] sm:h-28 sm:w-28 sm:p-3">
+                <QmsLogoMark
+                  transparent
+                  className="h-full w-full"
                 />
               </div>
             </div>

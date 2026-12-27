@@ -1,34 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="qmsBrandBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0E57EB"/>
-      <stop offset="55%" stop-color="#3B4CE8"/>
-      <stop offset="100%" stop-color="#7C3AED"/>
+    <linearGradient id="qmsPubBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D58F2"/>
+      <stop offset="52%" stop-color="#4353F4"/>
+      <stop offset="100%" stop-color="#6D5DF6"/>
     </linearGradient>
-    <linearGradient id="qmsCyanAccent" x1="22" y1="22" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+    <linearGradient id="qmsPubPulse" x1="14" y1="32" x2="50" y2="48" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#A5F3FC"/>
-      <stop offset="100%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#67E8F9"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#qmsBrandBg)"/>
-  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
-  <!-- Architectural Quantum Q Frame -->
-  <path
-    d="M24 16H36C41.523 16 46 20.477 46 26V34.5M41 44H24C18.477 44 14 39.523 14 34V26C14 20.477 18.477 16 24 16"
-    stroke="#FFFFFF"
-    stroke-width="5.2"
-    stroke-linecap="round"
-  />
-  <!-- Quantum Core Diamond -->
-  <path
-    d="M30 23.5L36.5 30L30 36.5L23.5 30L30 23.5Z"
-    fill="url(#qmsCyanAccent)"
-  />
-  <!-- Sharp Diagonal Q Tail -->
-  <path
-    d="M35.5 35.5L48.5 48.5"
-    stroke="url(#qmsCyanAccent)"
-    stroke-width="5.4"
-    stroke-linecap="round"
-  />
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#qmsPubBg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.5"/>
+  <path d="M16 26.5A15.8 15.8 0 0 1 46.5 28.5" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M18.2 39.8A15.8 15.8 0 0 0 38.5 44.6" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M14.5 33H22.5L27.5 22L33.5 40.5L38 32.5L48.5 47.5" stroke="url(#qmsPubPulse)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="49" cy="48" r="2.8" fill="#A5F3FC"/>
 </svg>

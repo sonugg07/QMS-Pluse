@@ -1,9 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#6D5DF6" />
-  <path
-    fill="#FFFFFF"
-    fill-rule="evenodd"
-    clip-rule="evenodd"
-    d="M15 15H30V18.5H34V15H49V30H45.5V34H49V49H34V45.5H30V49H15V34H18.5V30H15V15ZM22.5 22.5V41.5H41.5V22.5H22.5Z"
-  />
+  <defs>
+    <linearGradient id="qmsFavBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D58F2"/>
+      <stop offset="52%" stop-color="#4353F4"/>
+      <stop offset="100%" stop-color="#6D5DF6"/>
+    </linearGradient>
+    <linearGradient id="qmsFavPulse" x1="14" y1="32" x2="50" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="55%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#67E8F9"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#qmsFavBg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.5"/>
+  <path d="M16 26.5A15.8 15.8 0 0 1 46.5 28.5" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M18.2 39.8A15.8 15.8 0 0 0 38.5 44.6" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M14.5 33H22.5L27.5 22L33.5 40.5L38 32.5L48.5 47.5" stroke="url(#qmsFavPulse)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="49" cy="48" r="2.8" fill="#A5F3FC"/>
 </svg>
