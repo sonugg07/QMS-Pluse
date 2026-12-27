@@ -1,4 +1,5 @@
 import { useId } from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 interface QmsLogoMarkProps {
@@ -113,5 +114,21 @@ export function QmsLogoMark({
         strokeLinecap="round"
       />
     </svg>
+  );
+}
+
+/**
+ * Official QMS Network / native QMS token emblem (`/qms-logo.png`).
+ */
+export function QmsTokenLogo({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/qms-logo.png"
+      alt="QMS"
+      width={24}
+      height={24}
+      unoptimized
+      className={cn("shrink-0 rounded object-cover", className)}
+    />
   );
 }

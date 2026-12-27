@@ -26,7 +26,7 @@ import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/providers/theme-provider";
 import { Button } from "@/components/ui/button";
-import { QmsLogoMark } from "@/components/ui/qms-logo";
+import { QmsLogoMark, QmsTokenLogo } from "@/components/ui/qms-logo";
 import { FaqSection } from "@/components/help/faq-section";
 import { HowItWorksSection } from "@/components/help/how-it-works-section";
 
@@ -222,7 +222,7 @@ export function LandingPage() {
         {/* Hero Typography + Pill Action Bar */}
         <div className="qms-adaptive-surface relative mx-auto -mt-4 max-w-4xl px-4 pb-12 text-center sm:px-6 lg:px-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
-            <QmsLogoMark className="h-4 w-4 rounded" />
+            <QmsTokenLogo className="h-4 w-4 rounded" />
             <span>{QMS_TESTNET.name}</span>
             <span className="text-slate-300">·</span>
             <span className="font-mono font-semibold text-[#0D58F2]">

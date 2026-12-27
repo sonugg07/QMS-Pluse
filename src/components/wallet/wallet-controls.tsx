@@ -31,7 +31,7 @@ import { truncateHex } from "@/lib/utils";
 import { useQmsPulse } from "@/components/providers/web3-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { QmsLogoMark } from "@/components/ui/qms-logo";
+import { QmsTokenLogo } from "@/components/ui/qms-logo";
 import { useToast } from "@/components/ui/toast";
 
 interface WalletControlsProps {
@@ -248,7 +248,7 @@ export function WalletControls({ tone = "default" }: WalletControlsProps) {
               Pick how you want to connect. You&apos;ll approve it in your
               wallet. Active network:{" "}
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
-                <QmsLogoMark className="h-4 w-4 rounded" />
+                <QmsTokenLogo className="h-4 w-4 rounded" />
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 <span>{QMS_TESTNET.name} ({QMS_TESTNET.chainId})</span>
               </span>

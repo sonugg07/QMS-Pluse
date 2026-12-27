@@ -51,7 +51,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { QmsLogoMark } from "@/components/ui/qms-logo";
+import { QmsTokenLogo } from "@/components/ui/qms-logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { WalletControls } from "@/components/wallet/wallet-controls";
@@ -231,7 +231,7 @@ export function OverviewLiveMetrics() {
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <div className="flex items-center gap-2 rounded-full border border-[#BFD8FF] bg-[#EDF4FF] px-3 py-1.5 shadow-xs dark:border-[#2A3B68] dark:bg-[#16213E]">
-            <QmsLogoMark className="h-4 w-4 rounded" />
+            <QmsTokenLogo className="h-4 w-4 rounded" />
             <span className="text-slate-600 dark:text-slate-300">Real QMS Testnet Balance</span>
             <span className="font-mono font-semibold tabular-nums text-[#0F172A] dark:text-[#F1F5FC]">
               {walletBalanceDisplay} QMS
@@ -430,7 +430,7 @@ export function OverviewLiveMetrics() {
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#D4E4FF] bg-[#F2F7FF] px-2.5 py-1 text-xs font-semibold text-[#0F172A] shadow-xs dark:border-[#2B3D6B] dark:bg-[#16213E] dark:text-[#F1F5FC]">
-                  <QmsLogoMark className="h-4 w-4 rounded" />
+                  <QmsTokenLogo className="h-4 w-4 rounded" />
                   <span>QMS</span>
                 </span>
                 <input
