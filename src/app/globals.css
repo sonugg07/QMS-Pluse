@@ -45,15 +45,15 @@
 }
 
 .qms-glass {
-  background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 100%);
   backdrop-filter: blur(12px);
-  box-shadow: 0 14px 36px -16px rgba(13, 88, 242, 0.12),
+  box-shadow: 0 14px 36px -16px rgba(13, 88, 242, 0.14),
     0 2px 6px rgba(15, 23, 42, 0.04);
 }
 
 .qms-bento-light {
-  background: linear-gradient(180deg, #ffffff 0%, #f5f8ff 100%);
-  box-shadow: 0 16px 40px -18px rgba(13, 88, 242, 0.14),
+  background: linear-gradient(180deg, #ffffff 0%, #eef5ff 100%);
+  box-shadow: 0 16px 40px -18px rgba(13, 88, 242, 0.15),
     0 2px 6px rgba(15, 23, 42, 0.04);
 }
 

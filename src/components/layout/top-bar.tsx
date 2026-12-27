@@ -34,7 +34,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-[#BFD8FF]/85 bg-gradient-to-r from-[#ECF3FF]/95 via-white/95 to-[#EFF4FF]/95 backdrop-blur-md">
       {/* Row 1: Streamlined Utility Header */}
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -108,7 +108,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
       </div>
 
       {/* Row 2: Top Horizontal Section Navigation Bar (Desktop) */}
-      <div className="hidden border-t border-slate-200/75 bg-[#F8FAFF]/90 lg:block">
+      <div className="hidden border-t border-[#C7DCFF]/75 bg-gradient-to-r from-[#E6F0FF]/90 via-[#EFF5FF]/90 to-[#EDEFFF]/90 lg:block">
         <nav
           aria-label="Primary workspace navigation"
           className="mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8"

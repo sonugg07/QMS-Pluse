@@ -230,16 +230,16 @@ export function OverviewLiveMetrics() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-xs">
+          <div className="flex items-center gap-2 rounded-full border border-[#BFD8FF] bg-[#EDF4FF] px-3 py-1.5 shadow-xs">
             <QmsLogoMark className="h-4 w-4 rounded" />
-            <span className="text-slate-500">Real QMS Testnet Balance</span>
+            <span className="text-slate-600">Real QMS Testnet Balance</span>
             <span className="font-mono font-semibold tabular-nums text-[#0F172A]">
               {walletBalanceDisplay} QMS
             </span>
           </div>
 
-          <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-xs sm:flex">
-            <span className="text-slate-500">Gas</span>
+          <div className="hidden items-center gap-2 rounded-full border border-[#BFD8FF] bg-[#EDF4FF] px-3 py-1.5 shadow-xs sm:flex">
+            <span className="text-slate-600">Gas</span>
             <span className="font-mono font-semibold text-[#0D58F2]">
               {gasPriceLabel}
             </span>
@@ -318,7 +318,7 @@ export function OverviewLiveMetrics() {
             </div>
           </div>
 
-          <div className="mt-4 h-[195px] w-full min-w-0">
+          <div className="mt-4 h-[195px] w-full min-w-0 rounded-2xl border border-[#D4E4FF] bg-gradient-to-b from-[#EDF4FF]/80 via-[#F6FAFF]/80 to-white/95 p-2">
             {loadingIntel && activeSeries.length === 0 ? (
               <Skeleton className="h-full w-full rounded-xl" />
             ) : activeSeries.length === 0 ? (
@@ -401,19 +401,19 @@ export function OverviewLiveMetrics() {
         </Card>
 
         {/* Quick Pay Card */}
-        <Card className="qms-gradient-border flex flex-col justify-between p-5 lg:col-span-5">
+        <Card className="qms-gradient-border flex flex-col justify-between border-[#BFD7FF] bg-[linear-gradient(155deg,#EAF2FF_0%,#F4F8FF_52%,#EEF0FF_100%)] p-5 lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-semibold text-[#0F172A]">
                 Quick Send QMS
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 Direct transfer or encrypted invoice flow
               </p>
             </div>
             <Link
               href="/pay?tab=invoices"
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-[#F8FAFF] px-2.5 py-1 text-[11px] font-medium text-[#0D58F2] hover:border-[#0D58F2]/40"
+              className="inline-flex items-center gap-1 rounded-full border border-[#BFD7FF] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0D58F2] shadow-xs hover:border-[#0D58F2]/50"
             >
               <FileText className="h-3 w-3" aria-hidden="true" />
               <span>Invoices</span>
@@ -421,7 +421,7 @@ export function OverviewLiveMetrics() {
           </div>
 
           <form onSubmit={handleQuickPaySubmit} className="mt-4 space-y-3">
-            <div className="rounded-xl border border-slate-200 bg-[#F8FAFF] p-3">
+            <div className="rounded-xl border border-[#CFE1FF] bg-white/95 p-3 shadow-xs">
               <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>Amount</span>
                 <span className="font-mono">
@@ -429,7 +429,7 @@ export function OverviewLiveMetrics() {
                 </span>
               </div>
               <div className="mt-2 flex items-center justify-between gap-3">
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] shadow-xs">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#D4E4FF] bg-[#F2F7FF] px-2.5 py-1 text-xs font-semibold text-[#0F172A] shadow-xs">
                   <QmsLogoMark className="h-4 w-4 rounded" />
                   <span>QMS</span>
                 </span>
@@ -445,7 +445,7 @@ export function OverviewLiveMetrics() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-[#F8FAFF] p-3">
+            <div className="rounded-xl border border-[#CFE1FF] bg-white/95 p-3 shadow-xs">
               <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>Recipient Address</span>
                 <span className="font-mono">Chain #{QMS_TESTNET.chainId}</span>
@@ -504,23 +504,27 @@ export function OverviewLiveMetrics() {
           ROW 2: 4 CORE LIVE TELEMETRY METRICS
          ===================================================================== */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <Card className="border-[#C5DCFF] bg-[linear-gradient(150deg,#EAF2FF_0%,#F6FAFF_100%)] p-4">
+          <div className="flex items-center justify-between text-xs text-slate-600">
             <span>Network Status</span>
-            <Radio className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0D58F2]/12">
+              <Radio className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
+            </span>
           </div>
           <p className="mt-2 font-mono text-xl font-bold text-[#0F172A]">
             {networkLabel}
           </p>
-          <Badge variant="outline" className="mt-2 text-[10px]">
+          <Badge variant="outline" className="mt-2 border-[#BFD8FF] bg-white/85 text-[10px]">
             {head ? `Latency ${formatDurationMs(head.latencyMs)}` : "Syncing…"}
           </Badge>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <Card className="border-[#C5DCFF] bg-[linear-gradient(150deg,#FFFFFF_0%,#EDF4FF_100%)] p-4">
+          <div className="flex items-center justify-between text-xs text-slate-600">
             <span>Latest Block Height</span>
-            <Blocks className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0D58F2]/12">
+              <Blocks className="h-4 w-4 text-[#0D58F2]" aria-hidden="true" />
+            </span>
           </div>
           <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#0F172A]">
             <AnimatedNumber
@@ -534,10 +538,12 @@ export function OverviewLiveMetrics() {
           </Badge>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <Card className="border-[#D0D7FF] bg-[linear-gradient(150deg,#EEF1FF_0%,#F7F9FF_100%)] p-4">
+          <div className="flex items-center justify-between text-xs text-slate-600">
             <span>Transaction Activity</span>
-            <CheckCircle2 className="h-4 w-4 text-[#6D5DF6]" aria-hidden="true" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#6D5DF6]/12">
+              <CheckCircle2 className="h-4 w-4 text-[#6D5DF6]" aria-hidden="true" />
+            </span>
           </div>
           <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#0F172A]">
             <AnimatedNumber
@@ -546,7 +552,7 @@ export function OverviewLiveMetrics() {
             />{" "}
             <span className="text-xs font-normal text-slate-500">today</span>
           </p>
-          <Badge variant="outline" className="mt-2 text-[10px]">
+          <Badge variant="outline" className="mt-2 border-[#C7D2FE] bg-white/85 text-[10px]">
             {stats?.totalTransactions !== null &&
             stats?.totalTransactions !== undefined
               ? `${stats.totalTransactions.toLocaleString("en-US")} total`
@@ -554,10 +560,12 @@ export function OverviewLiveMetrics() {
           </Badge>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <Card className="border-[#C5E4E8] bg-[linear-gradient(150deg,#FFFFFF_0%,#EBF7FA_100%)] p-4">
+          <div className="flex items-center justify-between text-xs text-slate-600">
             <span>Finality Status</span>
-            <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/12">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            </span>
           </div>
           <p className="mt-2 font-mono text-xl font-bold tabular-nums text-[#0F172A]">
             <AnimatedNumber value={finalizedNum} prefix="#" fallback="—" />
