@@ -21,15 +21,9 @@ import {
   Zap,
 } from "lucide-react";
 import { getExplorerBlockUrl, QMS_TESTNET } from "@/config/network";
-import type { ExplorerBlockItem, ExplorerStats } from "@/lib/explorer";
-import {
-  formatDurationMs,
-  formatGweiValue,
-  formatRelativeTime,
-} from "@/lib/format";
+import type { ExplorerBlockItem } from "@/lib/explorer";
+import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useQmsPulse } from "@/components/providers/web3-provider";
-import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { FaqSection } from "@/components/help/faq-section";
@@ -91,8 +85,6 @@ const SOLUTION_ITEMS: readonly {
 ];
 
 export function LandingPage() {
-  const { head, rpcStatus, wsConnected } = useQmsPulse();
-  const [stats, setStats] = useState<ExplorerStats | null>(null);
   const [recentBlocks, setRecentBlocks] = useState<ExplorerBlockItem[]>([]);
   const [loadingIntel, setLoadingIntel] = useState(true);
   const [intelUnavailable, setIntelUnavailable] = useState(false);
@@ -110,15 +102,11 @@ export function LandingPage() {
           return;
         }
         const json = (await res.json()) as {
-          explorerStats?: ExplorerStats | null;
           blocks?: ExplorerBlockItem[];
         };
         if (active) {
-          setStats(json.explorerStats ?? null);
           setRecentBlocks((json.blocks ?? []).slice(0, 4));
-          setIntelUnavailable(
-            !json.explorerStats && (!json.blocks || json.blocks.length === 0)
-          );
+          setIntelUnavailable(!json.blocks || json.blocks.length === 0);
         }
       } catch {
         if (active) setIntelUnavailable(true);
@@ -132,17 +120,6 @@ export function LandingPage() {
     };
   }, []);
 
-  const latestBlockNum = head
-    ? Number(head.latestBlockNumber)
-    : recentBlocks[0]?.height ?? null;
-
-  const finalizedNum =
-    head?.finalizedBlockNumber !== null &&
-    head?.finalizedBlockNumber !== undefined
-      ? Number(head.finalizedBlockNumber)
-      : stats?.finalizedBlockNumber ?? null;
-
-  const gasLabel = head ? formatGweiValue(head.gasPriceWei) : null;
   const currentSolution =
     SOLUTION_ITEMS.find((s) => s.id === activeSolution) ?? SOLUTION_ITEMS[0]!;
 
@@ -187,7 +164,7 @@ export function LandingPage() {
                 aria-hidden="true"
                 className="animate-qms-orbit-slow pointer-events-none absolute -inset-2.5 rounded-full border border-dashed border-white/45"
               />
-              <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-[3px] border-white bg-gradient-to-br from-[#090F20] via-[#131F40] to-[#1E2E63] p-2.5 shadow-[0_20px_50px_rgba(9,14,27,0.45)] sm:h-28 sm:w-28 sm:p-3">
+              <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-[3px] border-white bg-gradient-to-br from-[#1B2744] via-[#253666] to-[#324685] p-2.5 shadow-[0_20px_50px_rgba(30,41,59,0.38)] sm:h-28 sm:w-28 sm:p-3">
                 <QmsLogoMark
                   transparent
                   className="h-full w-full"
@@ -267,7 +244,7 @@ export function LandingPage() {
             <Button
               asChild
               size="lg"
-              className="rounded-full bg-[#0F172A] bg-none px-7 font-semibold text-white hover:bg-[#1E293B]"
+              className="rounded-full bg-gradient-to-r from-[#0D58F2] via-[#3B54F5] to-[#6D5DF6] px-7 font-semibold text-white shadow-[0_10px_28px_-6px_rgba(13,88,242,0.5)] transition-all hover:brightness-110"
             >
               <Link href="/dashboard">
                 <span>Launch App</span>
@@ -291,95 +268,9 @@ export function LandingPage() {
       </section>
 
       {/* =====================================================================
-          2. LIVE TELEMETRY STRIP
+          2. 2x2 BENTO ECOSYSTEM SHOWCASE (Exact Match to Screenshot 1)
          ===================================================================== */}
-      <section className="px-4 pb-12 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <span className="font-semibold uppercase tracking-wider text-slate-700">
-              Live QMS Testnet Telemetry
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 font-mono text-slate-700 shadow-xs">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  rpcStatus === "connected"
-                    ? "bg-emerald-500"
-                    : rpcStatus === "offline"
-                      ? "bg-red-500"
-                      : "bg-[#0D58F2]"
-                }`}
-              />
-              {wsConnected
-                ? "WebSocket Live"
-                : rpcStatus === "offline"
-                  ? "Network Unavailable"
-                  : "HTTPS RPC"}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="qms-bento-light rounded-2xl border border-slate-200/80 p-5">
-              <p className="text-xs font-medium text-slate-500">
-                Latest Block Height
-              </p>
-              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#0F172A]">
-                <AnimatedNumber
-                  value={latestBlockNum}
-                  prefix="#"
-                  fallback={loadingIntel ? "Loading…" : "Unavailable"}
-                />
-              </p>
-            </div>
-
-            <div className="qms-bento-light rounded-2xl border border-slate-200/80 p-5">
-              <p className="text-xs font-medium text-slate-500">
-                Finalized Block
-              </p>
-              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#0D58F2]">
-                <AnimatedNumber
-                  value={finalizedNum}
-                  prefix="#"
-                  fallback={loadingIntel ? "Loading…" : "Unavailable"}
-                />
-              </p>
-            </div>
-
-            <div className="qms-bento-light rounded-2xl border border-slate-200/80 p-5">
-              <p className="text-xs font-medium text-slate-500">
-                Average Block Time
-              </p>
-              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#0F172A]">
-                {stats?.averageBlockTimeMs
-                  ? formatDurationMs(stats.averageBlockTimeMs)
-                  : gasLabel
-                    ? `Gas ${gasLabel}`
-                    : loadingIntel
-                      ? "Loading…"
-                      : "Unavailable"}
-              </p>
-            </div>
-
-            <div className="qms-bento-light rounded-2xl border border-slate-200/80 p-5">
-              <p className="text-xs font-medium text-slate-500">
-                Transactions Today
-              </p>
-              <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#6D5DF6]">
-                {stats?.transactionsToday !== null &&
-                stats?.transactionsToday !== undefined
-                  ? stats.transactionsToday.toLocaleString("en-US")
-                  : loadingIntel
-                    ? "Loading…"
-                    : "Unavailable"}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          3. 2x2 BENTO ECOSYSTEM SHOWCASE (Exact Match to Screenshot 1)
-         ===================================================================== */}
-      <section className="px-4 pb-16 sm:px-6 lg:px-8">
+      <section className="px-4 pb-16 pt-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-8 text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-medium text-slate-600 shadow-xs">
@@ -504,7 +395,7 @@ export function LandingPage() {
                 <Button
                   asChild
                   size="lg"
-                  className="rounded-full bg-[#0D58F2] bg-none px-6 font-semibold text-white shadow-md hover:bg-[#0A49D1]"
+                  className="rounded-full bg-gradient-to-r from-[#0D58F2] via-[#3B54F5] to-[#6D5DF6] px-6 font-semibold text-white shadow-[0_10px_24px_-6px_rgba(13,88,242,0.45)] transition-all hover:brightness-110"
                 >
                   <Link href="/dashboard">
                     <span>Launch App</span>
@@ -527,7 +418,7 @@ export function LandingPage() {
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-8 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-slate-200 to-transparent"
                 />
-                <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl bg-[#0F172A] p-3 shadow-[0_18px_40px_rgba(15,23,42,0.22)]">
+                <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl bg-[#1E293B] p-3 shadow-[0_18px_40px_rgba(30,41,59,0.24)]">
                   <QmsLogoMark className="h-full w-full rounded-xl" />
                 </div>
               </div>
@@ -911,7 +802,7 @@ export function LandingPage() {
               <Button
                 asChild
                 size="lg"
-                className="mt-2 rounded-full border border-white/25 bg-[#090E1B] bg-none px-8 font-semibold text-white shadow-lg hover:bg-[#151F35]"
+                className="mt-2 rounded-full border border-white bg-white bg-none px-8 font-semibold text-[#0D58F2] shadow-[0_12px_30px_rgba(15,23,42,0.22)] transition-all hover:bg-[#EEF4FF]"
               >
                 <Link href="/dashboard">
                   <span>Launch App</span>

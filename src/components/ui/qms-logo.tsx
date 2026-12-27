@@ -35,9 +35,9 @@ export function QmsLogoMark({
           y2="60"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#0A1020" />
-          <stop offset="58%" stopColor="#121D3A" />
-          <stop offset="100%" stopColor="#1B2A57" />
+          <stop offset="0%" stopColor="#1B2744" />
+          <stop offset="58%" stopColor="#253666" />
+          <stop offset="100%" stopColor="#324685" />
         </linearGradient>
         <linearGradient
           id={arcId}

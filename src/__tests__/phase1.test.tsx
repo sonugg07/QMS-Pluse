@@ -205,7 +205,7 @@ describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
     expect(
       screen.getByRole("button", { name: /Connect Wallet/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/WS Live/i)).toBeInTheDocument();
+    expect(screen.queryByText(/WS Live/i)).not.toBeInTheDocument();
     expect(
       screen.getByText(/not an official QMS product or endorsed by QMS/i)
     ).toBeInTheDocument();
@@ -260,7 +260,9 @@ describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
     expect(screen.getAllByText(/Launch App/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Explore Network/i)).toBeInTheDocument();
     expect(screen.getByText(/Block Intelligence Preview/i)).toBeInTheDocument();
-    expect(screen.getAllByText("#147,400").length).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/Live QMS Testnet Telemetry/i)
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/Group Split/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/QR Payment/i)).not.toBeInTheDocument();
   });

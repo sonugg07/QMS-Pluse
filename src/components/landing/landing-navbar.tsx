@@ -6,7 +6,6 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QmsLogoMark } from "@/components/ui/qms-logo";
-import { RpcStatusButton } from "@/components/wallet/rpc-status-button";
 import { WalletControls } from "@/components/wallet/wallet-controls";
 
 const LANDING_NAV = [
@@ -21,7 +20,7 @@ export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/15 bg-gradient-to-r from-[#090E1D]/95 via-[#0E1E4A]/95 to-[#1E2563]/95 text-white shadow-[0_10px_30px_rgba(9,14,27,0.28)] backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-white/20 bg-gradient-to-r from-[#1E293B]/92 via-[#23325C]/92 to-[#2B3172]/92 text-white shadow-[0_8px_28px_rgba(30,41,59,0.22)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex shrink-0 items-center gap-3">
           <Link
@@ -33,10 +32,6 @@ export function LandingNavbar() {
               QMS Pulse
             </span>
           </Link>
-
-          <div className="hidden shrink-0 md:block">
-            <RpcStatusButton />
-          </div>
         </div>
 
         <nav
@@ -62,7 +57,7 @@ export function LandingNavbar() {
           <Button
             asChild
             size="sm"
-            className="shrink-0 whitespace-nowrap rounded-full border border-white/25 bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-4 text-xs font-semibold text-white shadow-md hover:opacity-95"
+            className="shrink-0 whitespace-nowrap rounded-full border border-white/30 bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] px-4 text-xs font-semibold text-white shadow-[0_6px_20px_rgba(79,70,229,0.45)] transition-all hover:brightness-110"
           >
             <Link href="/dashboard">
               <span>Launch App</span>
@@ -105,7 +100,6 @@ export function LandingNavbar() {
                 </div>
 
                 <div className="mt-4 flex flex-col gap-2">
-                  <RpcStatusButton />
                   <WalletControls />
                 </div>
 
