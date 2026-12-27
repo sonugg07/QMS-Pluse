@@ -7,8 +7,8 @@ interface QmsLogoMarkProps {
 }
 
 /**
- * Original QMS Pulse emblem: geometric Q-ring intersected by a live
- * pulse waveform exiting diagonally as the Q-tail.
+ * Original QMS Pulse emblem: open geometric Q-ring framing an inner concentric
+ * cyan pulse arc, quantum core node, and diagonal Q-tail blade.
  */
 export function QmsLogoMark({
   className,
@@ -16,7 +16,8 @@ export function QmsLogoMark({
 }: QmsLogoMarkProps) {
   const uid = useId().replace(/:/g, "");
   const bgId = `qmsBg-${uid}`;
-  const pulseId = `qmsPulse-${uid}`;
+  const arcId = `qmsArc-${uid}`;
+  const tailId = `qmsTail-${uid}`;
 
   return (
     <svg
@@ -34,21 +35,31 @@ export function QmsLogoMark({
           y2="60"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#0D58F2" />
-          <stop offset="52%" stopColor="#4353F4" />
-          <stop offset="100%" stopColor="#6D5DF6" />
+          <stop offset="0%" stopColor="#0A1020" />
+          <stop offset="58%" stopColor="#121D3A" />
+          <stop offset="100%" stopColor="#1B2A57" />
         </linearGradient>
         <linearGradient
-          id={pulseId}
-          x1="14"
-          y1="32"
-          x2="50"
-          y2="48"
+          id={arcId}
+          x1="18"
+          y1="18"
+          x2="40"
+          y2="40"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#A5F3FC" />
-          <stop offset="55%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#67E8F9" />
+          <stop offset="0%" stopColor="#67E8F9" />
+          <stop offset="100%" stopColor="#38BDF8" />
+        </linearGradient>
+        <linearGradient
+          id={tailId}
+          x1="35"
+          y1="35"
+          x2="50"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#38BDF8" />
+          <stop offset="100%" stopColor="#A5F3FC" />
         </linearGradient>
       </defs>
 
@@ -68,40 +79,39 @@ export function QmsLogoMark({
             width="58.5"
             height="58.5"
             rx="15.25"
-            stroke="#FFFFFF"
-            strokeOpacity="0.24"
+            stroke="#38BDF8"
+            strokeOpacity="0.35"
             strokeWidth="1.5"
           />
         </>
       ) : null}
 
-      {/* Upper Q Ring Arc */}
+      {/* Outer Q-Ring */}
       <path
-        d="M16 26.5A15.8 15.8 0 0 1 46.5 28.5"
+        d="M36 44.8A16 16 0 1 1 44.8 36"
         stroke="#FFFFFF"
-        strokeWidth="5"
+        strokeWidth="5.2"
         strokeLinecap="round"
       />
 
-      {/* Lower Q Ring Arc */}
+      {/* Inner Concentric Pulse Arc */}
       <path
-        d="M18.2 39.8A15.8 15.8 0 0 0 38.5 44.6"
-        stroke="#FFFFFF"
-        strokeWidth="5"
+        d="M27 38.3A8.8 8.8 0 1 1 38.3 27"
+        stroke={`url(#${arcId})`}
+        strokeWidth="3.8"
         strokeLinecap="round"
       />
 
-      {/* Pulse Waveform + Diagonal Q Tail */}
+      {/* Quantum Core Node */}
+      <circle cx="30" cy="30" r="3.6" fill="#FFFFFF" />
+
+      {/* Diagonal Q-Tail Blade */}
       <path
-        d="M14.5 33H22.5L27.5 22L33.5 40.5L38 32.5L48.5 47.5"
-        stroke={`url(#${pulseId})`}
-        strokeWidth="4.6"
+        d="M36 36L48.5 48.5"
+        stroke={`url(#${tailId})`}
+        strokeWidth="5.2"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
-
-      {/* Pulse Terminal Spark */}
-      <circle cx="49" cy="48" r="2.8" fill="#A5F3FC" />
     </svg>
   );
 }

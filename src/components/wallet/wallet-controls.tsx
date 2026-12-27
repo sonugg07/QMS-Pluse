@@ -34,7 +34,11 @@ import { Button } from "@/components/ui/button";
 import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { useToast } from "@/components/ui/toast";
 
-export function WalletControls() {
+interface WalletControlsProps {
+  tone?: "default" | "on-blue";
+}
+
+export function WalletControls({ tone = "default" }: WalletControlsProps) {
   const { address, chainId, isConnected, connector } = useAccount();
   const {
     connectors,
@@ -210,7 +214,11 @@ export function WalletControls() {
             type="button"
             size="sm"
             disabled={isConnecting}
-            className="shrink-0 whitespace-nowrap rounded-full bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-4 text-[#F1F5FC] shadow-sm hover:opacity-95"
+            className={
+              tone === "on-blue"
+                ? "shrink-0 whitespace-nowrap rounded-full border border-white/90 bg-white bg-none px-4 font-semibold text-[#0D58F2] shadow-sm hover:bg-[#EEF4FF]"
+                : "shrink-0 whitespace-nowrap rounded-full bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-4 text-[#F1F5FC] shadow-sm hover:opacity-95"
+            }
           >
             <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isConnecting ? "Connecting…" : "Connect Wallet"}</span>

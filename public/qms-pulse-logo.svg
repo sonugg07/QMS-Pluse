@@ -1,20 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="qmsPubBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0D58F2"/>
-      <stop offset="52%" stop-color="#4353F4"/>
-      <stop offset="100%" stop-color="#6D5DF6"/>
+    <linearGradient id="qmsAssetBg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A1020" />
+      <stop offset="58%" stop-color="#121D3A" />
+      <stop offset="100%" stop-color="#1B2A57" />
     </linearGradient>
-    <linearGradient id="qmsPubPulse" x1="14" y1="32" x2="50" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#A5F3FC"/>
-      <stop offset="55%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#67E8F9"/>
+    <linearGradient id="qmsAssetArc" x1="18" y1="18" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67E8F9" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+    <linearGradient id="qmsAssetTail" x1="35" y1="35" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#A5F3FC" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#qmsPubBg)"/>
-  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.5"/>
-  <path d="M16 26.5A15.8 15.8 0 0 1 46.5 28.5" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
-  <path d="M18.2 39.8A15.8 15.8 0 0 0 38.5 44.6" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
-  <path d="M14.5 33H22.5L27.5 22L33.5 40.5L38 32.5L48.5 47.5" stroke="url(#qmsPubPulse)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="49" cy="48" r="2.8" fill="#A5F3FC"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#qmsAssetBg)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.5" />
+  <path d="M36 44.8A16 16 0 1 1 44.8 36" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" />
+  <path d="M27 38.3A8.8 8.8 0 1 1 38.3 27" stroke="url(#qmsAssetArc)" stroke-width="3.8" stroke-linecap="round" />
+  <circle cx="30" cy="30" r="3.6" fill="#FFFFFF" />
+  <path d="M36 36L48.5 48.5" stroke="url(#qmsAssetTail)" stroke-width="5.2" stroke-linecap="round" />
 </svg>

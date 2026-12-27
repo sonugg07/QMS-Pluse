@@ -187,7 +187,7 @@ export function LandingPage() {
                 aria-hidden="true"
                 className="animate-qms-orbit-slow pointer-events-none absolute -inset-2.5 rounded-full border border-dashed border-white/45"
               />
-              <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-[3px] border-white bg-gradient-to-br from-[#0D58F2] via-[#3B54F5] to-[#6D5DF6] p-2.5 shadow-[0_20px_50px_rgba(9,14,27,0.35)] sm:h-28 sm:w-28 sm:p-3">
+              <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-[3px] border-white bg-gradient-to-br from-[#090F20] via-[#131F40] to-[#1E2E63] p-2.5 shadow-[0_20px_50px_rgba(9,14,27,0.45)] sm:h-28 sm:w-28 sm:p-3">
                 <QmsLogoMark
                   transparent
                   className="h-full w-full"
@@ -267,7 +267,7 @@ export function LandingPage() {
             <Button
               asChild
               size="lg"
-              className="rounded-full bg-[#0F172A] px-7 font-semibold text-white hover:bg-[#1E293B]"
+              className="rounded-full bg-[#0F172A] bg-none px-7 font-semibold text-white hover:bg-[#1E293B]"
             >
               <Link href="/dashboard">
                 <span>Launch App</span>
@@ -504,7 +504,7 @@ export function LandingPage() {
                 <Button
                   asChild
                   size="lg"
-                  className="rounded-full bg-[#0D58F2] px-6 font-semibold text-white shadow-md hover:bg-[#0A49D1]"
+                  className="rounded-full bg-[#0D58F2] bg-none px-6 font-semibold text-white shadow-md hover:bg-[#0A49D1]"
                 >
                   <Link href="/dashboard">
                     <span>Launch App</span>
@@ -911,7 +911,7 @@ export function LandingPage() {
               <Button
                 asChild
                 size="lg"
-                className="mt-2 rounded-full bg-[#090E1B] px-8 font-semibold text-white shadow-lg hover:bg-[#101729]"
+                className="mt-2 rounded-full border border-white/25 bg-[#090E1B] bg-none px-8 font-semibold text-white shadow-lg hover:bg-[#151F35]"
               >
                 <Link href="/dashboard">
                   <span>Launch App</span>

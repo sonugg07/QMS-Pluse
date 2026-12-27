@@ -56,13 +56,13 @@ export function LandingNavbar() {
 
         <div className="flex shrink-0 items-center gap-2">
           <div className="hidden shrink-0 sm:block">
-            <WalletControls />
+            <WalletControls tone="on-blue" />
           </div>
 
           <Button
             asChild
             size="sm"
-            className="shrink-0 whitespace-nowrap rounded-full bg-[#090E1B] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#151F35]"
+            className="shrink-0 whitespace-nowrap rounded-full border border-white/25 bg-[#090E1B] bg-none px-4 text-xs font-semibold text-white shadow-md hover:bg-[#162038]"
           >
             <Link href="/dashboard">
               <span>Launch App</span>
