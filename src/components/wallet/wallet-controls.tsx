@@ -227,7 +227,7 @@ export function WalletControls({ tone = "default" }: WalletControlsProps) {
 
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-[390px] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-slate-200 bg-white p-5 text-[#0F172A] shadow-2xl focus:outline-none">
+          <Dialog.Content className="qms-adaptive-surface fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-[390px] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-slate-200 bg-white p-5 text-[#0F172A] shadow-2xl focus:outline-none dark:border-[#283963] dark:bg-[#131C33] dark:text-[#F1F5FC]">
             <div className="flex items-start justify-between gap-3">
               <Dialog.Title className="text-lg font-bold tracking-tight text-[#0F172A]">
                 Connect to QMS Pulse
@@ -474,7 +474,7 @@ export function WalletControls({ tone = "default" }: WalletControlsProps) {
           type="button"
           variant="secondary"
           size="sm"
-          className="shrink-0 gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white text-[#0F172A] shadow-xs hover:border-[#0D58F2]/40 hover:bg-slate-50"
+          className="shrink-0 gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white text-[#0F172A] shadow-xs hover:border-[#0D58F2]/40 hover:bg-slate-50 dark:border-[#2B3D6B] dark:bg-[#16213E] dark:text-[#F1F5FC] dark:hover:bg-[#1C2A4D]"
         >
           <Image
             src={connector?.icon || activeBrand.logo}
@@ -501,7 +501,7 @@ export function WalletControls({ tone = "default" }: WalletControlsProps) {
 
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm" />
-        <Dialog.Content className="qms-glass fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 p-5 text-[#0F172A] shadow-2xl focus:outline-none">
+        <Dialog.Content className="qms-glass qms-adaptive-surface fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 p-5 text-[#0F172A] shadow-2xl focus:outline-none dark:border-[#283963] dark:text-[#F1F5FC]">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <Image

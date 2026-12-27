@@ -18,7 +18,7 @@ export function AppShell({ children }: AppShellProps) {
 
   if (isLanding) {
     return (
-      <div className="relative flex min-h-screen flex-col bg-[#F8FAFF] text-[#0F172A]">
+      <div className="relative flex min-h-screen flex-col bg-[#F8FAFF] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F1F5FC]">
         <LandingNavbar />
 
         <main className="animate-qms-fade-in relative z-10 w-full flex-1">
@@ -33,7 +33,7 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[linear-gradient(180deg,#E8F1FE_0%,#F1F6FF_48%,#F7FAFF_100%)] text-[#0F172A]">
+    <div className="relative flex min-h-screen flex-col bg-[linear-gradient(180deg,#E8F1FE_0%,#F1F6FF_48%,#F7FAFF_100%)] text-[#0F172A] dark:bg-none dark:bg-[#0B1120] dark:text-[#F1F5FC]">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -50,11 +50,11 @@ export function AppShell({ children }: AppShellProps) {
         <TopBar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
         <main
           key={pathname}
-          className="animate-qms-fade-in mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8"
+          className="qms-adaptive-surface animate-qms-fade-in mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8"
         >
           {children}
         </main>
-        <div className="border-t border-[#C4DCFF]/80 bg-[#ECF3FF]/90 px-4 py-4 pb-20 text-[11px] text-slate-600 sm:px-6 lg:px-8 lg:pb-5">
+        <div className="border-t border-[#C4DCFF]/80 bg-[#ECF3FF]/90 px-4 py-4 pb-20 text-[11px] text-slate-600 dark:border-[#24345C] dark:bg-[#0E1629]/95 dark:text-slate-400 sm:px-6 lg:px-8 lg:pb-5">
           <div className="mx-auto flex max-w-7xl flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <span>
               QMS Pulse · Independent workspace for QMS Testnet (Chain 19480)

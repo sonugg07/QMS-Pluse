@@ -9,6 +9,7 @@ import { QMS_TESTNET } from "@/config/network";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { RpcStatusButton } from "@/components/wallet/rpc-status-button";
 import { WalletControls } from "@/components/wallet/wallet-controls";
 import { NavIcon } from "./nav-icon";
@@ -34,7 +35,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-[#BFD8FF]/85 bg-gradient-to-r from-[#ECF3FF]/95 via-white/95 to-[#EFF4FF]/95 backdrop-blur-md">
+    <header className="qms-adaptive-surface sticky top-0 z-30 shrink-0 border-b border-[#BFD8FF]/85 bg-gradient-to-r from-[#ECF3FF]/95 via-white/95 to-[#EFF4FF]/95 backdrop-blur-md dark:border-[#24345C] dark:bg-none dark:bg-[#10182B]/95">
       {/* Row 1: Streamlined Utility Header */}
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -102,13 +103,14 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             </Link>
           </Button>
 
+          <ThemeToggle />
           <RpcStatusButton />
           <WalletControls />
         </div>
       </div>
 
       {/* Row 2: Top Horizontal Section Navigation Bar (Desktop) */}
-      <div className="hidden border-t border-[#C7DCFF]/75 bg-gradient-to-r from-[#E6F0FF]/90 via-[#EFF5FF]/90 to-[#EDEFFF]/90 lg:block">
+      <div className="hidden border-t border-[#C7DCFF]/75 bg-gradient-to-r from-[#E6F0FF]/90 via-[#EFF5FF]/90 to-[#EDEFFF]/90 dark:border-[#1E2B4D] dark:bg-none dark:bg-[#0E1629]/95 lg:block">
         <nav
           aria-label="Primary workspace navigation"
           className="mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8"

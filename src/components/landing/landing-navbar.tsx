@@ -6,6 +6,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QmsLogoMark } from "@/components/ui/qms-logo";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { WalletControls } from "@/components/wallet/wallet-controls";
 
 const LANDING_NAV = [
@@ -20,7 +21,7 @@ export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/20 bg-gradient-to-r from-[#1E293B]/92 via-[#23325C]/92 to-[#2B3172]/92 text-white shadow-[0_8px_28px_rgba(30,41,59,0.22)] backdrop-blur-md">
+    <header className="qms-landing-header sticky top-0 z-40 w-full border-b border-white/20 text-white shadow-[0_8px_28px_rgba(30,41,59,0.22)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex shrink-0 items-center gap-3">
           <Link
@@ -50,6 +51,8 @@ export function LandingNavbar() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
+          <ThemeToggle tone="on-dark" className="hidden sm:inline-flex" />
+
           <div className="hidden shrink-0 sm:block">
             <WalletControls tone="on-blue" />
           </div>
@@ -81,7 +84,7 @@ export function LandingNavbar() {
               <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm lg:hidden" />
               <Dialog.Content
                 aria-describedby={undefined}
-                className="fixed inset-y-0 right-0 z-50 flex w-72 flex-col border-l border-slate-200 bg-white p-5 text-[#0F172A] shadow-2xl focus:outline-none lg:hidden"
+                className="qms-adaptive-surface fixed inset-y-0 right-0 z-50 flex w-72 flex-col border-l border-slate-200 bg-white p-5 text-[#0F172A] shadow-2xl focus:outline-none dark:border-slate-700/70 dark:bg-[#0F172A] dark:text-[#F1F5FC] lg:hidden"
               >
                 <div className="flex items-center justify-between">
                   <Dialog.Title className="text-sm font-semibold text-[#0F172A]">
@@ -100,6 +103,12 @@ export function LandingNavbar() {
                 </div>
 
                 <div className="mt-4 flex flex-col gap-2">
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFF] px-3 py-2">
+                    <span className="text-xs font-medium text-slate-600">
+                      Theme
+                    </span>
+                    <ThemeToggle showLabels />
+                  </div>
                   <WalletControls />
                 </div>
 

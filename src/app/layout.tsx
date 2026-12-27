@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import { AppShell } from "@/components/layout/app-shell";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Web3Provider } from "@/components/providers/web3-provider";
 import "./globals.css";
 
@@ -25,11 +26,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
       <body className="font-sans">
-        <Web3Provider>
-          <AppShell>{children}</AppShell>
-        </Web3Provider>
+        <ThemeProvider>
+          <Web3Provider>
+            <AppShell>{children}</AppShell>
+          </Web3Provider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -24,6 +24,7 @@ import { getExplorerBlockUrl, QMS_TESTNET } from "@/config/network";
 import type { ExplorerBlockItem } from "@/lib/explorer";
 import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/components/providers/theme-provider";
 import { Button } from "@/components/ui/button";
 import { QmsLogoMark } from "@/components/ui/qms-logo";
 import { FaqSection } from "@/components/help/faq-section";
@@ -85,6 +86,8 @@ const SOLUTION_ITEMS: readonly {
 ];
 
 export function LandingPage() {
+  const { theme, mounted } = useTheme();
+  const effectiveTheme = mounted ? theme : "light";
   const [recentBlocks, setRecentBlocks] = useState<ExplorerBlockItem[]>([]);
   const [loadingIntel, setLoadingIntel] = useState(true);
   const [intelUnavailable, setIntelUnavailable] = useState(false);
@@ -124,7 +127,7 @@ export function LandingPage() {
     SOLUTION_ITEMS.find((s) => s.id === activeSolution) ?? SOLUTION_ITEMS[0]!;
 
   return (
-    <div className="w-full overflow-x-hidden bg-[#F8FAFF] text-[#0F172A]">
+    <div className="w-full overflow-x-hidden bg-[#F8FAFF] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F1F5FC]">
       {/* =====================================================================
           1. HERO WAVE SECTION — RESTORED 5-COIN ARC (USDC · BTC · QMS · USDT · WETH)
          ===================================================================== */}
@@ -211,13 +214,13 @@ export function LandingPage() {
             />
             <path
               d="M0,84 C360,28 720,118 1120,66 C1280,46 1380,68 1440,78 L1440,120 L0,120 Z"
-              fill="#F8FAFF"
+              className="fill-[#F8FAFF] dark:fill-[#0B1120]"
             />
           </svg>
         </div>
 
         {/* Hero Typography + Pill Action Bar */}
-        <div className="relative mx-auto -mt-4 max-w-4xl px-4 pb-12 text-center sm:px-6 lg:px-8">
+        <div className="qms-adaptive-surface relative mx-auto -mt-4 max-w-4xl px-4 pb-12 text-center sm:px-6 lg:px-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm">
             <QmsLogoMark className="h-4 w-4 rounded" />
             <span>{QMS_TESTNET.name}</span>
@@ -270,7 +273,7 @@ export function LandingPage() {
       {/* =====================================================================
           2. 2x2 BENTO ECOSYSTEM SHOWCASE (Exact Match to Screenshot 1)
          ===================================================================== */}
-      <section className="px-4 pb-16 pt-4 sm:px-6 lg:px-8">
+      <section className="qms-adaptive-surface px-4 pb-16 pt-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-8 text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-medium text-slate-600 shadow-xs">
@@ -441,7 +444,7 @@ export function LandingPage() {
       {/* =====================================================================
           4. DEDICATED QUANTUM + PRIVACY SECTION (Landing Showcase Only)
          ===================================================================== */}
-      <section className="px-4 pb-16 sm:px-6 lg:px-8">
+      <section className="qms-adaptive-surface px-4 pb-16 sm:px-6 lg:px-8">
         <div className="qms-gradient-border qms-bento-light mx-auto max-w-6xl overflow-hidden rounded-3xl border border-slate-200/90 p-6 sm:p-9">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-6">
@@ -683,7 +686,7 @@ export function LandingPage() {
       {/* =====================================================================
           6. UNIFIED LIGHT BAND: BLOCK INTELLIGENCE PREVIEW + COMPACT HOW IT WORKS + FAQ
          ===================================================================== */}
-      <div className="bg-[#F8FAFF] text-[#0F172A]">
+      <div className="qms-adaptive-surface bg-[#F8FAFF] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F1F5FC]">
         <section className="px-4 pb-12 pt-14 sm:px-6 lg:px-8">
           <div className="qms-bento-light mx-auto max-w-6xl rounded-3xl border border-slate-200/90 p-6 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -767,7 +770,7 @@ export function LandingPage() {
           <div className="mx-auto max-w-6xl">
             <HowItWorksSection
               id="how-it-works"
-              variant="light"
+              variant={effectiveTheme}
               layout="tabs"
               defaultOpenId="pay"
               showFeatureFaqs
@@ -779,7 +782,7 @@ export function LandingPage() {
           <div className="mx-auto max-w-6xl">
             <FaqSection
               id="faq"
-              variant="light"
+              variant={effectiveTheme}
               layout="compact-grid"
               showCategoryFilter
             />

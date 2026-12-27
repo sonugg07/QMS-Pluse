@@ -11,6 +11,8 @@ import {
 import { truncateHex } from "@/lib/utils";
 import { AppShell } from "@/components/layout/app-shell";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import HomePage from "@/app/page";
 import DashboardOverviewPage from "@/app/dashboard/page";
 import PayPage from "@/app/pay/page";
@@ -386,5 +388,36 @@ describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
     expect(
       screen.getByText(/Quantum \+ Privacy \(Inside QMS Pay\)/i)
     ).toBeInTheDocument();
+  });
+
+  it("defaults to light theme and toggles cleanly between light and dark modes", () => {
+    window.localStorage.removeItem("qms-pulse-theme");
+    document.documentElement.classList.remove("dark");
+
+    render(
+      <ThemeProvider>
+        <ThemeToggle showLabels />
+      </ThemeProvider>
+    );
+
+    const lightBtn = screen.getByRole("button", {
+      name: /Switch to Light theme/i,
+    });
+    const darkBtn = screen.getByRole("button", {
+      name: /Switch to Dark theme/i,
+    });
+
+    expect(lightBtn).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+
+    fireEvent.click(darkBtn);
+    expect(darkBtn).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(window.localStorage.getItem("qms-pulse-theme")).toBe("dark");
+
+    fireEvent.click(lightBtn);
+    expect(lightBtn).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(window.localStorage.getItem("qms-pulse-theme")).toBe("light");
   });
 });

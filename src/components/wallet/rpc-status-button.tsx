@@ -113,7 +113,7 @@ export function RpcStatusButton() {
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] shadow-xs transition-colors hover:border-[#0D58F2]/40 hover:bg-slate-50"
+          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] shadow-xs transition-colors hover:border-[#0D58F2]/40 hover:bg-slate-50 dark:border-[#2B3D6B] dark:bg-[#16213E] dark:text-[#F1F5FC] dark:hover:bg-[#1C2A4D]"
           aria-label="Inspect QMS Testnet RPC status"
         >
           <span className="relative flex h-2 w-2">
@@ -132,7 +132,7 @@ export function RpcStatusButton() {
 
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm" />
-        <Dialog.Content className="qms-glass fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 p-5 text-[#0F172A] shadow-2xl focus:outline-none">
+        <Dialog.Content className="qms-glass qms-adaptive-surface fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 p-5 text-[#0F172A] shadow-2xl focus:outline-none dark:border-[#283963] dark:text-[#F1F5FC]">
           <div className="flex items-start justify-between gap-3">
             <div>
               <Dialog.Title className="text-base font-semibold text-[#0F172A]">

@@ -34,7 +34,7 @@ export function QmsBrandMark({
           <p
             className={cn(
               "truncate text-sm font-bold tracking-wide",
-              inverted ? "text-white" : "text-[#0F172A]"
+              inverted ? "text-white" : "text-[#0F172A] dark:text-[#F1F5FC]"
             )}
           >
             QMS{" "}

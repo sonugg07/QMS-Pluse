@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { WalletControls } from "@/components/wallet/wallet-controls";
 import { useToast } from "@/components/ui/toast";
 
@@ -283,7 +284,16 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFF] p-3">
-                <label className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 pb-1">
+                  <div>
+                    <span className="text-slate-700">Appearance theme</span>
+                    <p className="text-[11px] text-slate-500">
+                      Switch between Light and Dark mode across QMS Pulse.
+                    </p>
+                  </div>
+                  <ThemeToggle showLabels />
+                </div>
+                <label className="flex items-center justify-between gap-2 border-t border-slate-200/80 pt-2">
                   <span className="text-slate-700">Compact wallet addresses</span>
                   <input
                     type="checkbox"
