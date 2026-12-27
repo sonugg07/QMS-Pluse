@@ -152,10 +152,10 @@ export function LandingPage() {
           1. HERO WAVE SECTION — RESTORED 5-COIN ARC (USDC · BTC · QMS · USDT · WETH)
          ===================================================================== */}
       <section className="relative">
-        <div className="relative overflow-hidden bg-gradient-to-b from-[#0D58F2] via-[#2773FA] to-[#5E9DFF] pb-20 pt-10 sm:pb-24 sm:pt-14">
+        <div className="relative overflow-hidden bg-[linear-gradient(135deg,#0A34AE_0%,#1B63FA_45%,#5246E5_82%,#4C9BFF_100%)] pb-20 pt-10 sm:pb-24 sm:pt-14">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(255,255,255,0.22),transparent_62%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_22%_20%,rgba(56,189,248,0.26),transparent_48%),radial-gradient(circle_at_80%_25%,rgba(167,139,250,0.32),transparent_50%),radial-gradient(circle_at_50%_20%,rgba(255,255,255,0.2),transparent_60%)]"
           />
 
           {/* Curved 5-Token Arc Matching Reference Screenshot 3 */}
@@ -663,7 +663,7 @@ export function LandingPage() {
                 aria-label="Scroll to interactive showcase"
                 className="group relative mx-auto flex flex-col items-center"
               >
-                <div className="flex h-14 w-14 translate-y-3 items-center justify-center rounded-full border-2 border-white/70 bg-gradient-to-b from-[#7EB2FF] to-[#2B70FA] text-white shadow-xl transition-transform group-hover:translate-y-4">
+                <div className="flex h-14 w-14 translate-y-3 items-center justify-center rounded-full border-2 border-white/75 bg-gradient-to-br from-[#38BDF8] via-[#2563EB] to-[#6D5DF6] text-white shadow-xl transition-transform group-hover:translate-y-4">
                   <ArrowDown className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <div className="flex h-12 w-32 items-end justify-center rounded-[28px] border border-white/35 bg-gradient-to-b from-white/25 to-white/10 pb-2 shadow-[0_18px_36px_rgba(4,20,70,0.35)] backdrop-blur-md">
@@ -735,30 +735,30 @@ export function LandingPage() {
               })}
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#080E1E] p-6 text-center shadow-inner lg:col-span-7">
-              <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
-                <span className="font-mono text-[#36C5D9]">
+            <div className="flex flex-col justify-between rounded-2xl border border-white/25 bg-gradient-to-br from-[#0F2878]/90 via-[#1C3DA8]/85 to-[#4432B3]/85 p-6 text-center shadow-[0_24px_60px_rgba(8,20,74,0.38)] backdrop-blur-xl lg:col-span-7">
+              <div className="flex items-center justify-between text-[11px] text-white/80">
+                <span className="font-mono font-semibold text-[#67E8F9]">
                   {QMS_TESTNET.name} · #{QMS_TESTNET.chainId}
                 </span>
-                <span className="rounded-full border border-white/10 bg-[#101729] px-2.5 py-0.5 font-mono text-[10px] text-[#CBD5E1]">
+                <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] text-white">
                   {currentSolution.pill}
                 </span>
               </div>
 
               <div className="my-8 flex flex-col items-center">
-                <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-[#6D5DF6]/40 bg-[radial-gradient(circle,rgba(109,93,246,0.32)_0%,rgba(13,88,242,0.14)_60%,transparent_100%)] p-5 shadow-[0_0_50px_rgba(109,93,246,0.35)]">
-                  <QmsLogoMark className="h-14 w-14 rounded-2xl shadow-lg" />
+                <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-white/30 bg-[radial-gradient(circle,rgba(56,189,248,0.32)_0%,rgba(109,93,246,0.24)_58%,transparent_100%)] p-5 shadow-[0_0_50px_rgba(56,189,248,0.28)]">
+                  <QmsLogoMark className="h-14 w-14 rounded-2xl border border-white/20 shadow-lg" />
                 </div>
 
-                <h3 className="mt-6 text-xl font-bold text-[#F1F5FC]">
+                <h3 className="mt-6 text-xl font-bold text-white">
                   {currentSolution.stageTitle}
                 </h3>
-                <p className="mt-2 max-w-md text-xs leading-relaxed text-[#94A3B8] sm:text-sm">
+                <p className="mt-2 max-w-md text-xs leading-relaxed text-white/80 sm:text-sm">
                   {currentSolution.stageSubtitle}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between border-t border-white/[0.08] pt-4">
+              <div className="flex items-center justify-between border-t border-white/15 pt-4">
                 <div className="flex items-center gap-1.5">
                   {SOLUTION_ITEMS.map((dot) => (
                     <button
@@ -769,8 +769,8 @@ export function LandingPage() {
                       className={cn(
                         "h-1.5 rounded-full transition-all",
                         dot.id === activeSolution
-                          ? "w-6 bg-[#36C5D9]"
-                          : "w-2 bg-white/25 hover:bg-white/45"
+                          ? "w-6 bg-[#67E8F9]"
+                          : "w-2 bg-white/30 hover:bg-white/55"
                       )}
                     />
                   ))}
@@ -778,7 +778,7 @@ export function LandingPage() {
 
                 <Link
                   href={currentSolution.href}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36C5D9] hover:text-[#A78BFA]"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A5F3FC] hover:text-white"
                 >
                   <span>Open {currentSolution.title}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -21,7 +21,7 @@ export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/15 bg-[#0D58F2]/95 text-white backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-white/15 bg-gradient-to-r from-[#090E1D]/95 via-[#0E1E4A]/95 to-[#1E2563]/95 text-white shadow-[0_10px_30px_rgba(9,14,27,0.28)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex shrink-0 items-center gap-3">
           <Link
@@ -62,7 +62,7 @@ export function LandingNavbar() {
           <Button
             asChild
             size="sm"
-            className="shrink-0 whitespace-nowrap rounded-full border border-white/25 bg-[#090E1B] bg-none px-4 text-xs font-semibold text-white shadow-md hover:bg-[#162038]"
+            className="shrink-0 whitespace-nowrap rounded-full border border-white/25 bg-gradient-to-r from-[#0D58F2] to-[#6D5DF6] px-4 text-xs font-semibold text-white shadow-md hover:opacity-95"
           >
             <Link href="/dashboard">
               <span>Launch App</span>

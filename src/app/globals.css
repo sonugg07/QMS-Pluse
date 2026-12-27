@@ -58,7 +58,11 @@
 }
 
 .qms-royal-surface {
-  background: linear-gradient(180deg, #0d58f2 0%, #0a46d1 100%);
+  background-color: #0b2c8a;
+  background-image:
+    radial-gradient(circle at 15% 18%, rgba(56, 189, 248, 0.25) 0%, transparent 45%),
+    radial-gradient(circle at 86% 78%, rgba(124, 58, 237, 0.38) 0%, transparent 48%),
+    linear-gradient(135deg, #091d5c 0%, #0d58f2 46%, #4e3ce8 100%);
 }
 
 .qms-gradient-border {
