@@ -1422,11 +1422,21 @@ export function EncryptedMemoTab({
     setMemoActionErrors((prev) => ({ ...prev, [memo.id]: "" }));
 
     try {
+      const fnName =
+        action === "claim" ? "claimPayment" : "refundExpiredPayment";
+
+      await publicClient.simulateContract({
+        address: escrowAddr,
+        abi: QMS_MEMO_ESCROW_ABI,
+        functionName: fnName,
+        args: [memo.memo_id as `0x${string}`],
+        account: address,
+      });
+
       const hash = await writeContractAsync({
         address: escrowAddr,
         abi: QMS_MEMO_ESCROW_ABI,
-        functionName:
-          action === "claim" ? "claimPayment" : "refundExpiredPayment",
+        functionName: fnName,
         args: [memo.memo_id as `0x${string}`],
         chainId: QMS_TESTNET.chainId,
       });
@@ -1460,6 +1470,20 @@ export function EncryptedMemoTab({
       if (!res.ok) {
         throw new Error(json.error || "Failed to record settlement.");
       }
+
+      setMemos((prev) =>
+        prev.map((m) =>
+          m.id === memo.id
+            ? {
+                ...m,
+                payment_status: action === "claim" ? "claimed" : "refunded",
+                claim_tx_hash: action === "claim" ? hash : m.claim_tx_hash,
+                refund_tx_hash: action === "refund" ? hash : m.refund_tx_hash,
+                payment_settled_at: new Date().toISOString(),
+              }
+            : m
+        )
+      );
 
       pushToast({
         title:

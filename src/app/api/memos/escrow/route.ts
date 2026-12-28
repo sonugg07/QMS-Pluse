@@ -383,17 +383,51 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (
+      parsed.data.action === "claim" &&
+      chainMemo.recipient.toLowerCase() !== walletAddress
+    ) {
+      return NextResponse.json(
+        { error: "Only the authorized recipient wallet can record a claim." },
+        { status: 403 }
+      );
+    }
+    if (
+      parsed.data.action === "refund" &&
+      chainMemo.sender.toLowerCase() !== walletAddress
+    ) {
+      return NextResponse.json(
+        { error: "Only the original sender wallet can record a refund." },
+        { status: 403 }
+      );
+    }
+
+    await setSharedMemoEscrowContractAddress(contractAddress);
+
     const settledAtIso =
       chainMemo.claimedAt > 0n
         ? new Date(Number(chainMemo.claimedAt) * 1000).toISOString()
         : new Date().toISOString();
 
-    const updatedMemo = await recordMemoEscrowSettlement({
-      idOrMemoId: parsed.data.memoId,
-      action: parsed.data.action,
-      txHash,
-      settledAtIso,
-    });
+    let updatedMemo = null;
+    try {
+      updatedMemo = await recordMemoEscrowSettlement({
+        idOrMemoId: parsed.data.memoId,
+        action: parsed.data.action,
+        txHash,
+        settledAtIso,
+      });
+    } catch (err) {
+      if (err instanceof DuplicatePaymentError) {
+        throw err;
+      }
+      // On serverless containers without Supabase, claim/refund may land on a container
+      // without the sender's /tmp memo record; on-chain settlement is already verified above.
+      const msg = err instanceof Error ? err.message : "";
+      if (!msg.toLowerCase().includes("not found")) {
+        throw err;
+      }
+    }
 
     await recordVerifiedTransaction({
       tx_hash: txHash,
@@ -418,6 +452,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       memo: updatedMemo,
+      settledOnChain: true,
+      txHash,
+      status: parsed.data.action === "claim" ? "claimed" : "refunded",
       backend: getActivePersistenceBackend(),
     });
   } catch (err) {
