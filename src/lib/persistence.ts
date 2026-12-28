@@ -1537,6 +1537,7 @@ export async function setSharedMemoEscrowContractAddress(
 }
 
 export async function createPrivateInvoice(input: {
+  id?: string;
   creatorAddress: string;
   payerAddress: string | null;
   recipientAddress: string;
@@ -1563,9 +1564,10 @@ export async function createPrivateInvoice(input: {
 
   const supabase = getSupabaseAdmin();
   if (supabase) {
+    const rowPayload = input.id ? { id: input.id, ...payload } : payload;
     const { data, error } = await supabase
       .from("private_invoices")
-      .insert(payload)
+      .upsert(rowPayload, { onConflict: "id", ignoreDuplicates: true })
       .select("*")
       .single();
     if (error) throw new Error(error.message);
@@ -1574,8 +1576,12 @@ export async function createPrivateInvoice(input: {
 
   const store = readLocalStore();
   store.private_invoices = store.private_invoices ?? [];
+  if (input.id) {
+    const existing = store.private_invoices.find((i) => i.id === input.id);
+    if (existing) return existing;
+  }
   const record: PrivateInvoiceRecord = {
-    id: crypto.randomUUID(),
+    id: input.id ?? crypto.randomUUID(),
     ...payload,
     created_at: new Date().toISOString(),
     settled_at: null,

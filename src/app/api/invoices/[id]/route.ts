@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { QMS_TESTNET } from "@/config/network";
 import {
+  createPrivateInvoice,
   DuplicatePaymentError,
   getPrivateInvoiceById,
   recordPrivateInvoiceSettlement,
@@ -9,12 +10,24 @@ import {
 } from "@/lib/persistence";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { verifyTransactionOnChain } from "@/lib/rpc";
-import { isValidTxHash } from "@/lib/validation";
+import { isValidTxHash, normalizeAddress } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
+const invoiceSnapshotSchema = z.object({
+  creatorAddress: z.string().min(42).max(42),
+  recipientAddress: z.string().min(42).max(42),
+  payerAddress: z.string().min(42).max(42).nullable().optional(),
+  amountWei: z.string().regex(/^[0-9]+$/),
+  encryptedPayload: z.string().min(12).max(12000),
+  iv: z.string().min(8).max(128),
+  salt: z.string().min(8).max(128),
+  publicSummary: z.string().max(80).optional(),
+});
+
 const settleInvoiceSchema = z.object({
   txHash: z.string().refine(isValidTxHash, "Invalid transaction hash."),
+  invoiceSnapshot: invoiceSnapshotSchema.optional(),
 });
 
 export async function GET(
@@ -58,13 +71,27 @@ export async function POST(
       );
     }
 
-    const invoice = await getPrivateInvoiceById(id);
-    if (!invoice) {
+    let invoice = await getPrivateInvoiceById(id);
+    const snapshot = parsed.data.invoiceSnapshot;
+
+    if (!invoice && !snapshot) {
       return NextResponse.json(
         { error: "Private invoice not found." },
         { status: 404 }
       );
     }
+
+    const expectedRecipient = invoice
+      ? invoice.recipient_address
+      : normalizeAddress(snapshot!.recipientAddress);
+    const expectedPayer = invoice
+      ? invoice.payer_address
+      : snapshot?.payerAddress
+        ? normalizeAddress(snapshot.payerAddress)
+        : null;
+    const expectedAmountWei = invoice
+      ? BigInt(invoice.amount_wei)
+      : BigInt(snapshot!.amountWei);
 
     const onChain = await verifyTransactionOnChain(
       parsed.data.txHash as `0x${string}`
@@ -82,27 +109,46 @@ export async function POST(
       );
     }
 
-    if (!onChain.to || onChain.to.toLowerCase() !== invoice.recipient_address) {
+    if (!onChain.to || onChain.to.toLowerCase() !== expectedRecipient) {
       return NextResponse.json(
         { error: "Transaction recipient does not match the private invoice recipient." },
         { status: 400 }
       );
     }
 
-    if (
-      invoice.payer_address &&
-      onChain.from.toLowerCase() !== invoice.payer_address
-    ) {
+    if (expectedPayer && onChain.from.toLowerCase() !== expectedPayer) {
       return NextResponse.json(
         { error: "Sender wallet does not match the designated payer on this invoice." },
         { status: 400 }
       );
     }
 
-    if (onChain.valueWei < BigInt(invoice.amount_wei)) {
+    if (onChain.valueWei < expectedAmountWei) {
       return NextResponse.json(
         { error: "Transferred QMS amount is less than the invoice total." },
         { status: 400 }
+      );
+    }
+
+    // Re-hydrate portable encrypted invoice on cold serverless containers once payment is proven on-chain
+    if (!invoice && snapshot) {
+      invoice = await createPrivateInvoice({
+        id,
+        creatorAddress: normalizeAddress(snapshot.creatorAddress),
+        payerAddress: expectedPayer,
+        recipientAddress: expectedRecipient,
+        amountWei: snapshot.amountWei,
+        encryptedPayload: snapshot.encryptedPayload,
+        iv: snapshot.iv,
+        salt: snapshot.salt,
+        publicSummary: snapshot.publicSummary,
+      });
+    }
+
+    if (!invoice) {
+      return NextResponse.json(
+        { error: "Private invoice not found." },
+        { status: 404 }
       );
     }
 

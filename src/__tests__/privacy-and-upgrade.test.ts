@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseEther, toFunctionSelector, type Abi, type AbiFunction } from "viem";
 import { classifyExplorerTransaction } from "@/lib/activity-classifier";
 import {
+  decodePrivateInvoiceFragment,
   decodeShareBox,
   decryptPrivateContent,
   deriveAccessCodeCommitment,
+  encodePrivateInvoiceFragment,
   encodeShareBox,
   encryptPrivateContent,
   generateMemoIdHex,
@@ -527,5 +529,67 @@ describe("Persistence for memos, private invoices, strategy, governance, and pre
     expect(
       classifyExplorerTransaction({ ...baseTx, method: "claimReward" }).category
     ).toBe("governance");
+  });
+
+  it("supports portable private invoice fragments and cold-container settlement re-hydration without double payment", async () => {
+    const customId = "47567d90-a525-46be-88f4-e06b254e2a48";
+    const secret = generateShareSecret();
+    const env = await encryptPrivateContent({
+      plaintext: JSON.stringify({ description: "Milestone #2" }),
+      secret,
+      senderAddress: SENDER,
+      recipientAddress: RECIPIENT,
+    });
+
+    const token = encodePrivateInvoiceFragment({
+      id: customId,
+      creator: SENDER,
+      recipient: RECIPIENT,
+      payer: null,
+      amountWei: parseEther("0.1").toString(),
+      encryptedPayload: env.ciphertext,
+      iv: env.iv,
+      salt: env.salt,
+      publicSummary: "Encrypted Private Invoice",
+      createdAt: new Date().toISOString(),
+    });
+
+    const decoded = decodePrivateInvoiceFragment(token);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.id).toBe(customId);
+    expect(decoded?.amountWei).toBe(parseEther("0.1").toString());
+
+    const created = await createPrivateInvoice({
+      id: customId,
+      creatorAddress: SENDER,
+      recipientAddress: RECIPIENT,
+      payerAddress: null,
+      amountWei: parseEther("0.1").toString(),
+      encryptedPayload: env.ciphertext,
+      iv: env.iv,
+      salt: env.salt,
+    });
+    expect(created.id).toBe(customId);
+
+    const paid = await recordPrivateInvoiceSettlement({
+      id: customId,
+      txHash: `0x${"71".repeat(32)}`,
+      fromAddress: OTHER,
+      toAddress: RECIPIENT,
+      amountWei: parseEther("0.1").toString(),
+      blockNumber: 241056,
+    });
+    expect(paid.status).toBe("paid");
+
+    await expect(
+      recordPrivateInvoiceSettlement({
+        id: customId,
+        txHash: `0x${"72".repeat(32)}`,
+        fromAddress: OTHER,
+        toAddress: RECIPIENT,
+        amountWei: parseEther("0.1").toString(),
+        blockNumber: 241057,
+      })
+    ).rejects.toThrow(DuplicatePaymentError);
   });
 });

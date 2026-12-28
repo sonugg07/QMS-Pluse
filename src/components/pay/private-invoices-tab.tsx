@@ -23,7 +23,9 @@ import { getExplorerTxUrl, QMS_TESTNET } from "@/config/network";
 import { formatQms, formatRelativeTime } from "@/lib/format";
 import type { PrivateInvoiceRecord } from "@/lib/persistence";
 import {
+  decodePrivateInvoiceFragment,
   decryptPrivateContent,
+  encodePrivateInvoiceFragment,
   encryptPrivateContent,
   generateShareSecret,
 } from "@/lib/privacy-crypto";
@@ -46,6 +48,34 @@ interface PrivateInvoicesTabProps {
   selectedInvoiceId?: string;
 }
 
+const PRIVATE_INVOICE_CACHE_KEY = "qms_pulse_private_invoices_v1";
+
+function readCachedInvoices(): Record<string, PrivateInvoiceRecord> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(PRIVATE_INVOICE_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, PrivateInvoiceRecord>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function upsertCachedInvoice(inv: PrivateInvoiceRecord) {
+  if (typeof window === "undefined") return;
+  try {
+    const map = readCachedInvoices();
+    const existing = map[inv.id];
+    // Never downgrade a paid invoice back to pending from stale state
+    if (existing?.status === "paid" && inv.status !== "paid") {
+      return;
+    }
+    map[inv.id] = inv;
+    window.localStorage.setItem(PRIVATE_INVOICE_CACHE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export function PrivateInvoicesTab({
   selectedInvoiceId,
 }: PrivateInvoicesTabProps) {
@@ -63,6 +93,8 @@ export function PrivateInvoicesTab({
 
   const [invoices, setInvoices] = useState<PrivateInvoiceRecord[]>([]);
   const [selectedInvoice, setSelectedInvoice] =
+    useState<PrivateInvoiceRecord | null>(null);
+  const [fragmentInvoice, setFragmentInvoice] =
     useState<PrivateInvoiceRecord | null>(null);
   const [decryptKeys, setDecryptKeys] = useState<Record<string, string>>({});
   const [decryptedPayloads, setDecryptedPayloads] = useState<
@@ -96,36 +128,77 @@ export function PrivateInvoicesTab({
   }, [address, recipient]);
 
   const loadInvoices = useCallback(async () => {
+    const cacheMap = readCachedInvoices();
+
     if (selectedInvoiceId) {
+      let resolved: PrivateInvoiceRecord | null = null;
       const res = await fetch(
         `/api/invoices/${encodeURIComponent(selectedInvoiceId)}`,
         { cache: "no-store" }
-      );
-      if (res.ok) {
+      ).catch(() => null);
+      if (res?.ok) {
         const json = (await res.json()) as { invoice?: PrivateInvoiceRecord };
-        setSelectedInvoice(json.invoice ?? null);
+        resolved = json.invoice ?? null;
       }
+
+      const cachedSelected = cacheMap[selectedInvoiceId] ?? null;
+      if (!resolved) {
+        resolved = cachedSelected ?? fragmentInvoice;
+      } else if (cachedSelected?.status === "paid" && resolved.status !== "paid") {
+        resolved = cachedSelected;
+      }
+      if (resolved) {
+        upsertCachedInvoice(resolved);
+      }
+      setSelectedInvoice(resolved);
     }
 
     if (address) {
+      const addrLower = address.toLowerCase();
+      let serverList: PrivateInvoiceRecord[] = [];
       const res = await fetch(
         `/api/invoices?address=${encodeURIComponent(address)}`,
         { cache: "no-store" }
-      );
-      if (res.ok) {
+      ).catch(() => null);
+      if (res?.ok) {
         const json = (await res.json()) as {
           invoices?: PrivateInvoiceRecord[];
         };
-        setInvoices(json.invoices ?? []);
+        serverList = json.invoices ?? [];
       }
+
+      const mergedById = new Map<string, PrivateInvoiceRecord>();
+      for (const cached of Object.values(cacheMap)) {
+        if (
+          cached.creator_address === addrLower ||
+          cached.recipient_address === addrLower ||
+          cached.payer_address === addrLower ||
+          cached.paid_by === addrLower
+        ) {
+          mergedById.set(cached.id, cached);
+        }
+      }
+      for (const item of serverList) {
+        const prev = mergedById.get(item.id);
+        if (prev?.status === "paid" && item.status !== "paid") {
+          continue;
+        }
+        mergedById.set(item.id, item);
+        upsertCachedInvoice(item);
+      }
+
+      const merged = Array.from(mergedById.values()).sort((a, b) =>
+        b.created_at.localeCompare(a.created_at)
+      );
+      setInvoices(merged);
     }
-  }, [address, selectedInvoiceId]);
+  }, [address, fragmentInvoice, selectedInvoiceId]);
 
   useEffect(() => {
     void loadInvoices();
   }, [loadInvoices]);
 
-  // Read optional #key=... fragment strictly client-side (never transmitted to server)
+  // Read optional #inv=... & #key=... fragments strictly client-side (never transmitted to server)
   useEffect(() => {
     if (
       typeof window === "undefined" ||
@@ -139,6 +212,38 @@ export function PrivateInvoicesTab({
     if (fragmentKey) {
       setDecryptKeys((prev) => ({ ...prev, [selectedInvoiceId]: fragmentKey }));
     }
+    const invToken = hashParams.get("inv");
+    if (invToken) {
+      const parsedInv = decodePrivateInvoiceFragment(invToken);
+      if (parsedInv && parsedInv.id === selectedInvoiceId) {
+        const cacheMap = readCachedInvoices();
+        const cached = cacheMap[parsedInv.id];
+        const hydrated: PrivateInvoiceRecord =
+          cached?.status === "paid"
+            ? cached
+            : {
+                id: parsedInv.id,
+                creator_address: parsedInv.creator.toLowerCase(),
+                recipient_address: parsedInv.recipient.toLowerCase(),
+                payer_address: parsedInv.payer?.toLowerCase() ?? null,
+                amount_wei: parsedInv.amountWei,
+                encrypted_payload: parsedInv.encryptedPayload,
+                iv: parsedInv.iv,
+                salt: parsedInv.salt,
+                public_summary: parsedInv.publicSummary || "Encrypted Private Invoice",
+                status: "pending",
+                tx_hash: null,
+                paid_by: null,
+                block_number: null,
+                created_at: parsedInv.createdAt,
+                settled_at: null,
+              };
+        setFragmentInvoice(hydrated);
+        setSelectedInvoice((prev) =>
+          prev?.status === "paid" ? prev : hydrated
+        );
+      }
+    }
   }, [selectedInvoiceId]);
 
   // Verify invoice payment receipt on-chain once tx confirms
@@ -148,16 +253,36 @@ export function PrivateInvoicesTab({
 
     async function verifySettlement() {
       try {
+        const target =
+          (selectedInvoice?.id === payingInvoiceId ? selectedInvoice : null) ??
+          invoices.find((i) => i.id === payingInvoiceId) ??
+          (fragmentInvoice?.id === payingInvoiceId ? fragmentInvoice : null);
+
         const res = await fetch(
           `/api/invoices/${encodeURIComponent(payingInvoiceId!)}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ txHash: payTxHash }),
+            body: JSON.stringify({
+              txHash: payTxHash,
+              invoiceSnapshot: target
+                ? {
+                    creatorAddress: target.creator_address,
+                    recipientAddress: target.recipient_address,
+                    payerAddress: target.payer_address,
+                    amountWei: target.amount_wei,
+                    encryptedPayload: target.encrypted_payload,
+                    iv: target.iv,
+                    salt: target.salt,
+                    publicSummary: target.public_summary,
+                  }
+                : undefined,
+            }),
           }
         );
         const json = (await res.json()) as {
           error?: string;
+          invoice?: PrivateInvoiceRecord;
           finalityStatus?: string;
           finalizedBlockNumber?: string | null;
         };
@@ -165,6 +290,12 @@ export function PrivateInvoicesTab({
           throw new Error(json.error || "Invoice settlement verification failed.");
         }
         if (active) {
+          if (json.invoice) {
+            upsertCachedInvoice(json.invoice);
+            if (selectedInvoice?.id === json.invoice.id) {
+              setSelectedInvoice(json.invoice);
+            }
+          }
           setSettledFinality((prev) => ({
             ...prev,
             [payingInvoiceId!]: {
@@ -200,7 +331,17 @@ export function PrivateInvoicesTab({
     return () => {
       active = false;
     };
-  }, [payTxHash, payReceipt, payingInvoiceId, loadInvoices, pushToast, resetPayTx]);
+  }, [
+    payTxHash,
+    payReceipt,
+    payingInvoiceId,
+    selectedInvoice,
+    invoices,
+    fragmentInvoice,
+    loadInvoices,
+    pushToast,
+    resetPayTx,
+  ]);
 
   async function handleCreateInvoice(e: React.FormEvent) {
     e.preventDefault();
@@ -263,9 +404,23 @@ export function PrivateInvoicesTab({
         throw new Error(json.error || "Could not create private invoice.");
       }
 
+      upsertCachedInvoice(json.invoice);
+      const invToken = encodePrivateInvoiceFragment({
+        id: json.invoice.id,
+        creator: json.invoice.creator_address,
+        recipient: json.invoice.recipient_address,
+        payer: json.invoice.payer_address,
+        amountWei: json.invoice.amount_wei,
+        encryptedPayload: json.invoice.encrypted_payload,
+        iv: json.invoice.iv,
+        salt: json.invoice.salt,
+        publicSummary: json.invoice.public_summary,
+        createdAt: json.invoice.created_at,
+      });
+
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
-      const shareUrl = `${origin}/pay?tab=invoices&invoice=${json.invoice.id}#key=${encodeURIComponent(activeSecret)}`;
+      const shareUrl = `${origin}/pay?tab=invoices&invoice=${json.invoice.id}#inv=${invToken}&key=${encodeURIComponent(activeSecret)}`;
       setLastShareLink(shareUrl);
       setPrivateDetails("");
       setAmount("");
@@ -329,6 +484,17 @@ export function PrivateInvoicesTab({
       });
       return;
     }
+    if (
+      invoice.payer_address &&
+      invoice.payer_address.toLowerCase() !== address.toLowerCase()
+    ) {
+      pushToast({
+        title: "Unauthorized payer wallet",
+        description: `This invoice is restricted to payer ${truncateHex(invoice.payer_address)}.`,
+        variant: "error",
+      });
+      return;
+    }
     setPayingInvoiceId(invoice.id);
     sendTransaction({
       to: invoice.recipient_address as Address,
@@ -365,7 +531,7 @@ export function PrivateInvoicesTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-recipient"
-                  className="text-xs font-medium text-[#0F172A]"
+                  className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5FC]"
                 >
                   Recipient Address (Receives QMS)
                 </label>
@@ -381,7 +547,7 @@ export function PrivateInvoicesTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-payer"
-                  className="text-xs font-medium text-[#0F172A]"
+                  className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5FC]"
                 >
                   Intended Payer Address (optional restriction)
                 </label>
@@ -399,7 +565,7 @@ export function PrivateInvoicesTab({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-amount"
-                  className="text-xs font-medium text-[#0F172A]"
+                  className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5FC]"
                 >
                   Invoice Amount (QMS)
                 </label>
@@ -417,14 +583,14 @@ export function PrivateInvoicesTab({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="inv-secret"
-                    className="text-xs font-medium text-[#0F172A]"
+                    className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5FC]"
                   >
                     Encryption Secret
                   </label>
                   <button
                     type="button"
                     onClick={() => setSecret(generateShareSecret())}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D58F2] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D58F2] hover:underline dark:text-[#67E8F9]"
                   >
                     <KeyRound className="h-3 w-3" aria-hidden="true" />
                     <span>Auto-Generate</span>
@@ -443,7 +609,7 @@ export function PrivateInvoicesTab({
             <div className="space-y-1.5">
               <label
                 htmlFor="inv-details"
-                className="text-xs font-medium text-[#0F172A]"
+                className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5FC]"
               >
                 Private Description / Line Items (Encrypted Client-Side)
               </label>
@@ -460,7 +626,7 @@ export function PrivateInvoicesTab({
             {formError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/35 dark:bg-red-950/30 dark:text-red-300"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{formError}</span>
@@ -476,13 +642,13 @@ export function PrivateInvoicesTab({
           </form>
 
           {lastShareLink ? (
-            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs">
-              <p className="font-semibold text-emerald-800">
+            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs dark:border-emerald-500/35 dark:bg-emerald-950/30">
+              <p className="font-semibold text-emerald-800 dark:text-emerald-300">
                 Private Invoice Ready — Share Securely
               </p>
-              <p className="text-slate-600">
-                The `#key=` fragment decrypts the invoice locally for the
-                recipient and is never sent to the server.
+              <p className="text-slate-600 dark:text-slate-300">
+                The `#inv=` + `#key=` fragment carries the encrypted invoice and
+                decryption key client-side and is never sent to the server.
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <Input
@@ -537,11 +703,11 @@ export function PrivateInvoicesTab({
                 return (
                   <div
                     key={inv.id}
-                    className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFF] p-4 text-xs"
+                    className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFF] p-4 text-xs dark:border-[#283963] dark:bg-[#10182C]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-semibold text-[#0F172A]">
+                        <span className="font-mono text-sm font-semibold text-[#0F172A] dark:text-[#F1F5FC]">
                           {formatQms(inv.amount_wei, 4)} QMS
                         </span>
                         <Badge
@@ -556,12 +722,12 @@ export function PrivateInvoicesTab({
                           </Badge>
                         ) : null}
                       </div>
-                      <span className="text-slate-500">
+                      <span className="text-slate-500 dark:text-slate-400">
                         {formatRelativeTime(inv.created_at)}
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-slate-500">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-slate-600 dark:text-slate-300">
                       <span>Recipient: {truncateHex(inv.recipient_address)}</span>
                       {inv.payer_address ? (
                         <span>Payer: {truncateHex(inv.payer_address)}</span>
@@ -569,11 +735,11 @@ export function PrivateInvoicesTab({
                     </div>
 
                     {decrypted ? (
-                      <div className="rounded-lg border border-blue-200 bg-white p-3">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#0D58F2]">
+                      <div className="rounded-lg border border-blue-200 bg-white p-3 dark:border-[#2C4478] dark:bg-[#131C33]">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#0D58F2] dark:text-[#67E8F9]">
                           Decrypted Invoice Details
                         </p>
-                        <p className="mt-1 text-xs text-[#0F172A]">
+                        <p className="mt-1 text-xs text-[#0F172A] dark:text-[#F1F5FC]">
                           {decrypted.description}
                         </p>
                       </div>
@@ -604,23 +770,23 @@ export function PrivateInvoicesTab({
                     )}
 
                     {errText ? (
-                      <p className="text-[11px] text-red-600">{errText}</p>
+                      <p className="text-[11px] text-red-600 dark:text-red-400">{errText}</p>
                     ) : null}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 dark:border-[#24345C]">
                       {inv.tx_hash ? (
                         <a
                           href={getExplorerTxUrl(inv.tx_hash)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700 hover:underline"
+                          className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-700 hover:underline dark:text-emerald-400"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Paid Tx {truncateHex(inv.tx_hash, 8, 6)}</span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       ) : (
-                        <span className="text-slate-500">
+                        <span className="text-slate-500 dark:text-slate-400">
                           Awaiting verified on-chain payment
                         </span>
                       )}

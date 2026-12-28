@@ -242,6 +242,25 @@ export async function decryptPrivateContent(input: {
   }
 }
 
+function encodeUrlSafeJson(payload: unknown): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  return bytesToBase64(bytes)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function decodeUrlSafeJson<T>(token: string): T | null {
+  try {
+    const b64 = token.trim().replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "===".slice((b64.length + 3) % 4);
+    const bytes = base64ToBytes(padded);
+    return JSON.parse(new TextDecoder().decode(bytes)) as T;
+  } catch {
+    return null;
+  }
+}
+
 export interface SharedBoxEnvelope {
   memoId: string;
   contract?: string;
@@ -257,28 +276,52 @@ export interface SharedBoxEnvelope {
 }
 
 export function encodeShareBox(payload: SharedBoxEnvelope): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(payload));
-  return bytesToBase64(bytes)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+  return encodeUrlSafeJson(payload);
 }
 
 export function decodeShareBox(token: string): SharedBoxEnvelope | null {
-  try {
-    const b64 = token.trim().replace(/-/g, "+").replace(/_/g, "/");
-    const padded = b64 + "===".slice((b64.length + 3) % 4);
-    const bytes = base64ToBytes(padded);
-    const parsed = JSON.parse(
-      new TextDecoder().decode(bytes)
-    ) as SharedBoxEnvelope;
-    if (!parsed?.memoId || !parsed?.ciphertext || !parsed?.iv || !parsed?.salt) {
-      return null;
-    }
-    return parsed;
-  } catch {
+  const parsed = decodeUrlSafeJson<SharedBoxEnvelope>(token);
+  if (!parsed?.memoId || !parsed?.ciphertext || !parsed?.iv || !parsed?.salt) {
     return null;
   }
+  return parsed;
+}
+
+export interface PrivateInvoiceSharePayload {
+  id: string;
+  creator: string;
+  recipient: string;
+  payer: string | null;
+  amountWei: string;
+  encryptedPayload: string;
+  iv: string;
+  salt: string;
+  publicSummary: string;
+  createdAt: string;
+}
+
+export function encodePrivateInvoiceFragment(
+  payload: PrivateInvoiceSharePayload
+): string {
+  return encodeUrlSafeJson(payload);
+}
+
+export function decodePrivateInvoiceFragment(
+  token: string
+): PrivateInvoiceSharePayload | null {
+  const parsed = decodeUrlSafeJson<PrivateInvoiceSharePayload>(token);
+  if (
+    !parsed?.id ||
+    !parsed?.creator ||
+    !parsed?.recipient ||
+    !parsed?.amountWei ||
+    !parsed?.encryptedPayload ||
+    !parsed?.iv ||
+    !parsed?.salt
+  ) {
+    return null;
+  }
+  return parsed;
 }
 
 export function parseMemoShareLink(rawInput: string): {
