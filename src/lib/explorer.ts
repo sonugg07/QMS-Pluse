@@ -258,3 +258,79 @@ export async function fetchAddressTransactions(
   const items = Array.isArray(raw.items) ? raw.items : [];
   return items.slice(0, limit).map(mapExplorerTx);
 }
+
+export interface ExplorerTokenItem {
+  address: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  holdersCount: number | null;
+  exchangeRateUsd: string | null;
+  iconUrl: string | null;
+  type: string;
+}
+
+export async function fetchExplorerTokens(options?: {
+  query?: string;
+  limit?: number;
+}): Promise<ExplorerTokenItem[]> {
+  const q = options?.query?.trim();
+  const limit = options?.limit ?? 30;
+  const qs = q
+    ? `/tokens?type=ERC-20&q=${encodeURIComponent(q)}`
+    : "/tokens?type=ERC-20";
+  const raw = await fetchExplorerJson<{ items?: Array<Record<string, unknown>> }>(
+    qs,
+    20_000
+  );
+  const items = Array.isArray(raw.items) ? raw.items : [];
+
+  return items
+    .filter((item) => {
+      const symbol = String(item.symbol ?? "").trim();
+      const addr = String(item.address_hash ?? "").trim();
+      const decimals = toNumberOrNull(item.decimals);
+      if (!symbol || !addr || decimals === null || decimals < 0 || decimals > 36) {
+        return false;
+      }
+      // Exclude AMM LP receipt tokens from default payment list unless explicitly searched
+      if (!q && symbol.toUpperCase() === "QWAP-LP") {
+        return false;
+      }
+      return true;
+    })
+    .slice(0, limit)
+    .map((item) => ({
+      address: String(item.address_hash),
+      name: String(item.name ?? item.symbol ?? "ERC-20 Token"),
+      symbol: String(item.symbol ?? "TOKEN"),
+      decimals: Number(item.decimals),
+      holdersCount: toNumberOrNull(item.holders_count),
+      exchangeRateUsd:
+        typeof item.exchange_rate === "string" &&
+        Number.isFinite(Number(item.exchange_rate)) &&
+        Number(item.exchange_rate) > 0
+          ? item.exchange_rate
+          : null,
+      iconUrl: typeof item.icon_url === "string" ? item.icon_url : null,
+      type: String(item.type ?? "ERC-20"),
+    }));
+}
+
+export async function fetchExplorerContractVerification(address: string): Promise<{
+  isVerified: boolean;
+  contractName: string | null;
+}> {
+  try {
+    const raw = await fetchExplorerJson<Record<string, unknown>>(
+      `/smart-contracts/${address}`,
+      60_000
+    );
+    return {
+      isVerified: Boolean(raw.is_verified || raw.is_fully_verified),
+      contractName: typeof raw.name === "string" ? raw.name : null,
+    };
+  } catch {
+    return { isVerified: false, contractName: null };
+  }
+}

@@ -55,7 +55,10 @@ export type VerifiedTxCategory =
   | "strategy_deposit"
   | "strategy_withdraw"
   | "governance_vote"
-  | "reward_claim";
+  | "reward_claim"
+  | "memo_create"
+  | "memo_claim"
+  | "memo_refund";
 
 export interface VerifiedTransactionRecord {
   tx_hash: string;
@@ -81,8 +84,18 @@ export interface UserPreferencesRecord {
   updated_at: string;
 }
 
+export type MemoCodeStatus = "unused" | "used" | "expired";
+export type MemoPaymentStatus =
+  | "none"
+  | "locked"
+  | "claimed"
+  | "expired"
+  | "refunded";
+
 export interface EncryptedMemoRecord {
   id: string;
+  memo_id?: string | null;
+  contract_address?: string | null;
   sender_address: string;
   recipient_address: string;
   tx_hash: string | null;
@@ -91,8 +104,28 @@ export interface EncryptedMemoRecord {
   iv: string;
   salt: string;
   key_id: string;
+  expires_at?: string | null;
+  access_code_hash?: string | null;
+  code_status?: MemoCodeStatus;
+  redeemed_at?: string | null;
+  redeemed_by?: string | null;
+  has_payment?: boolean;
+  payment_token?: string | null;
+  payment_symbol?: string | null;
+  payment_name?: string | null;
+  payment_decimals?: number | null;
+  payment_amount_wei?: string | null;
+  payment_status?: MemoPaymentStatus;
+  claim_tx_hash?: string | null;
+  refund_tx_hash?: string | null;
+  payment_settled_at?: string | null;
   created_at: string;
 }
+
+export type PublicEncryptedMemoRecord = Omit<
+  EncryptedMemoRecord,
+  "access_code_hash"
+>;
 
 export interface PrivateInvoiceRecord {
   id: string;
@@ -1065,7 +1098,52 @@ export async function saveUserPreferences(input: {
   };
 }
 
+function getAccessCodePepper(): string {
+  const configured =
+    process.env.QMS_MEMO_PEPPER?.trim() ||
+    process.env.QMS_SESSION_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    "qms-pulse-memo-access-pepper";
+  return crypto.createHash("sha256").update(configured).digest("hex");
+}
+
+export function hashAccessCodeCommitment(commitment: string): string {
+  return crypto
+    .createHmac("sha256", getAccessCodePepper())
+    .update(commitment.trim().toLowerCase())
+    .digest("hex");
+}
+
+export function sanitizeEncryptedMemo(
+  record: EncryptedMemoRecord
+): PublicEncryptedMemoRecord {
+  const { access_code_hash: _omit, ...rest } = record;
+  void _omit;
+
+  const isExpiredNow =
+    Boolean(rest.expires_at) && Date.parse(rest.expires_at!) <= Date.now();
+  const effectiveCodeStatus: MemoCodeStatus =
+    rest.code_status === "used"
+      ? "used"
+      : isExpiredNow
+        ? "expired"
+        : (rest.code_status ?? "unused");
+
+  const effectivePaymentStatus: MemoPaymentStatus =
+    rest.payment_status === "locked" && isExpiredNow
+      ? "expired"
+      : (rest.payment_status ?? (rest.has_payment ? "locked" : "none"));
+
+  return {
+    ...rest,
+    code_status: effectiveCodeStatus,
+    payment_status: effectivePaymentStatus,
+  };
+}
+
 export async function createEncryptedMemo(input: {
+  memoId?: string | null;
+  contractAddress?: string | null;
   senderAddress: string;
   recipientAddress: string;
   txHash: string | null;
@@ -1073,8 +1151,24 @@ export async function createEncryptedMemo(input: {
   iv: string;
   salt: string;
   keyId: string;
+  expiresAt?: string | null;
+  accessCodeCommitment?: string | null;
+  hasPayment?: boolean;
+  paymentToken?: string | null;
+  paymentSymbol?: string | null;
+  paymentName?: string | null;
+  paymentDecimals?: number | null;
+  paymentAmountWei?: string | null;
 }): Promise<EncryptedMemoRecord> {
+  const memoIdLower = input.memoId?.toLowerCase() ?? null;
+  const hasPayment = Boolean(input.hasPayment && input.paymentAmountWei);
+  const accessCodeHash = input.accessCodeCommitment
+    ? hashAccessCodeCommitment(input.accessCodeCommitment)
+    : null;
+
   const payload = {
+    memo_id: memoIdLower,
+    contract_address: input.contractAddress?.toLowerCase() ?? null,
     sender_address: input.senderAddress.toLowerCase(),
     recipient_address: input.recipientAddress.toLowerCase(),
     tx_hash: input.txHash?.toLowerCase() ?? null,
@@ -1083,6 +1177,22 @@ export async function createEncryptedMemo(input: {
     iv: input.iv,
     salt: input.salt,
     key_id: input.keyId,
+    expires_at: input.expiresAt ?? null,
+    access_code_hash: accessCodeHash,
+    code_status: "unused" as const,
+    redeemed_at: null,
+    redeemed_by: null,
+    has_payment: hasPayment,
+    payment_token: input.paymentToken?.toLowerCase() ?? null,
+    payment_symbol: input.paymentSymbol ?? null,
+    payment_name: input.paymentName ?? null,
+    payment_decimals:
+      typeof input.paymentDecimals === "number" ? input.paymentDecimals : null,
+    payment_amount_wei: input.paymentAmountWei ?? null,
+    payment_status: (hasPayment ? "locked" : "none") as MemoPaymentStatus,
+    claim_tx_hash: null,
+    refund_tx_hash: null,
+    payment_settled_at: null,
   };
 
   const supabase = getSupabaseAdmin();
@@ -1098,6 +1208,9 @@ export async function createEncryptedMemo(input: {
 
   const store = readLocalStore();
   store.encrypted_memos = store.encrypted_memos ?? [];
+  if (memoIdLower && store.encrypted_memos.some((m) => m.memo_id === memoIdLower)) {
+    throw new DuplicatePaymentError("Memo ID already registered.");
+  }
   const record: EncryptedMemoRecord = {
     id: crypto.randomUUID(),
     ...payload,
@@ -1128,6 +1241,252 @@ export async function listEncryptedMemosForAddress(
   return (store.encrypted_memos ?? [])
     .filter((m) => m.sender_address === addr || m.recipient_address === addr)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function getEncryptedMemoByIdOrMemoId(
+  idOrMemoId: string
+): Promise<EncryptedMemoRecord | null> {
+  const target = idOrMemoId.trim();
+  const targetLower = target.toLowerCase();
+  const isHexMemoId = /^0x[a-f0-9]{64}$/.test(targetLower);
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const col = isHexMemoId ? "memo_id" : "id";
+    const { data, error } = await supabase
+      .from("encrypted_memos")
+      .select("*")
+      .eq(col, isHexMemoId ? targetLower : target)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as EncryptedMemoRecord | null) ?? null;
+  }
+
+  const store = readLocalStore();
+  return (
+    (store.encrypted_memos ?? []).find((m) =>
+      isHexMemoId ? m.memo_id === targetLower : m.id === target
+    ) ?? null
+  );
+}
+
+export type RedeemMemoResult =
+  | { status: "redeemed"; memo: PublicEncryptedMemoRecord }
+  | { status: "not_found" }
+  | { status: "unauthorized" }
+  | { status: "already_used" }
+  | { status: "expired" }
+  | { status: "invalid_code" };
+
+/**
+ * Atomically redeems a one-time access code for an encrypted memo.
+ * - Unauthorized wallets, wrong codes, or expired memos NEVER consume the code.
+ * - Concurrent calls race safely: only one atomic update transitions `unused -> used`.
+ */
+export async function redeemEncryptedMemoCode(input: {
+  idOrMemoId: string;
+  recipientAddress: string;
+  redeemCommitment: string;
+}): Promise<RedeemMemoResult> {
+  const caller = input.recipientAddress.toLowerCase();
+  const expectedHash = hashAccessCodeCommitment(input.redeemCommitment);
+  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+  const isHexMemoId = /^0x[a-f0-9]{64}$/.test(input.idOrMemoId.trim().toLowerCase());
+  const lookupVal = isHexMemoId
+    ? input.idOrMemoId.trim().toLowerCase()
+    : input.idOrMemoId.trim();
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const existing = await getEncryptedMemoByIdOrMemoId(input.idOrMemoId);
+    if (!existing) return { status: "not_found" };
+    if (existing.recipient_address !== caller) return { status: "unauthorized" };
+    if (existing.code_status === "used") return { status: "already_used" };
+    if (existing.expires_at && Date.parse(existing.expires_at) <= nowMs) {
+      return { status: "expired" };
+    }
+    if (
+      !existing.access_code_hash ||
+      existing.access_code_hash.length !== expectedHash.length ||
+      !crypto.timingSafeEqual(
+        Buffer.from(existing.access_code_hash, "utf8"),
+        Buffer.from(expectedHash, "utf8")
+      )
+    ) {
+      return { status: "invalid_code" };
+    }
+
+    const { data: updated, error } = await supabase
+      .from("encrypted_memos")
+      .update({
+        code_status: "used",
+        redeemed_at: nowIso,
+        redeemed_by: caller,
+      })
+      .eq(isHexMemoId ? "memo_id" : "id", lookupVal)
+      .eq("recipient_address", caller)
+      .eq("code_status", "unused")
+      .eq("access_code_hash", expectedHash)
+      .select("*")
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!updated) {
+      const fresh = await getEncryptedMemoByIdOrMemoId(input.idOrMemoId);
+      if (!fresh) return { status: "not_found" };
+      if (fresh.code_status === "used") return { status: "already_used" };
+      if (fresh.expires_at && Date.parse(fresh.expires_at) <= Date.now()) {
+        return { status: "expired" };
+      }
+      return { status: "invalid_code" };
+    }
+
+    return {
+      status: "redeemed",
+      memo: sanitizeEncryptedMemo(updated as EncryptedMemoRecord),
+    };
+  }
+
+  // Synchronous single-tick read-verify-mutate-write for atomic local-store guarantees
+  const store = readLocalStore();
+  store.encrypted_memos = store.encrypted_memos ?? [];
+  const memo = store.encrypted_memos.find((m) =>
+    isHexMemoId ? m.memo_id === lookupVal : m.id === lookupVal
+  );
+  if (!memo) return { status: "not_found" };
+  if (memo.recipient_address !== caller) return { status: "unauthorized" };
+  if (memo.code_status === "used") return { status: "already_used" };
+  if (memo.expires_at && Date.parse(memo.expires_at) <= nowMs) {
+    return { status: "expired" };
+  }
+  if (
+    !memo.access_code_hash ||
+    memo.access_code_hash.length !== expectedHash.length ||
+    !crypto.timingSafeEqual(
+      Buffer.from(memo.access_code_hash, "utf8"),
+      Buffer.from(expectedHash, "utf8")
+    )
+  ) {
+    return { status: "invalid_code" };
+  }
+
+  memo.code_status = "used";
+  memo.redeemed_at = nowIso;
+  memo.redeemed_by = caller;
+  writeLocalStore(store);
+
+  return {
+    status: "redeemed",
+    memo: sanitizeEncryptedMemo(memo),
+  };
+}
+
+export async function recordMemoEscrowSettlement(input: {
+  idOrMemoId: string;
+  action: "claim" | "refund";
+  txHash: string;
+  settledAtIso?: string;
+}): Promise<PublicEncryptedMemoRecord> {
+  const txLower = input.txHash.toLowerCase();
+  const settledIso = input.settledAtIso ?? new Date().toISOString();
+  const nextStatus: MemoPaymentStatus =
+    input.action === "claim" ? "claimed" : "refunded";
+  const isHexMemoId = /^0x[a-f0-9]{64}$/.test(input.idOrMemoId.trim().toLowerCase());
+  const lookupVal = isHexMemoId
+    ? input.idOrMemoId.trim().toLowerCase()
+    : input.idOrMemoId.trim();
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const existing = await getEncryptedMemoByIdOrMemoId(input.idOrMemoId);
+    if (!existing) throw new Error("Encrypted memo not found.");
+    if (
+      existing.payment_status === "claimed" ||
+      existing.payment_status === "refunded"
+    ) {
+      if (
+        existing.claim_tx_hash === txLower ||
+        existing.refund_tx_hash === txLower
+      ) {
+        return sanitizeEncryptedMemo(existing);
+      }
+      throw new DuplicatePaymentError(
+        `Escrow payment is already ${existing.payment_status}.`
+      );
+    }
+
+    const updatePayload =
+      input.action === "claim"
+        ? {
+            payment_status: nextStatus,
+            claim_tx_hash: txLower,
+            payment_settled_at: settledIso,
+          }
+        : {
+            payment_status: nextStatus,
+            refund_tx_hash: txLower,
+            payment_settled_at: settledIso,
+          };
+
+    const { data, error } = await supabase
+      .from("encrypted_memos")
+      .update(updatePayload)
+      .eq(isHexMemoId ? "memo_id" : "id", lookupVal)
+      .eq("payment_status", "locked")
+      .select("*")
+      .single();
+
+    if (error) throw new Error(error.message);
+    return sanitizeEncryptedMemo(data as EncryptedMemoRecord);
+  }
+
+  const store = readLocalStore();
+  const memo = (store.encrypted_memos ?? []).find((m) =>
+    isHexMemoId ? m.memo_id === lookupVal : m.id === lookupVal
+  );
+  if (!memo) throw new Error("Encrypted memo not found.");
+  if (memo.payment_status === "claimed" || memo.payment_status === "refunded") {
+    if (memo.claim_tx_hash === txLower || memo.refund_tx_hash === txLower) {
+      return sanitizeEncryptedMemo(memo);
+    }
+    throw new DuplicatePaymentError(
+      `Escrow payment is already ${memo.payment_status}.`
+    );
+  }
+
+  memo.payment_status = nextStatus;
+  if (input.action === "claim") {
+    memo.claim_tx_hash = txLower;
+  } else {
+    memo.refund_tx_hash = txLower;
+  }
+  memo.payment_settled_at = settledIso;
+  writeLocalStore(store);
+  return sanitizeEncryptedMemo(memo);
+}
+
+export async function listEncryptedMemoEscrowRecords(
+  limit = 60
+): Promise<PublicEncryptedMemoRecord[]> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("encrypted_memos")
+      .select("*")
+      .eq("has_payment", true)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return ((data as EncryptedMemoRecord[]) ?? []).map(sanitizeEncryptedMemo);
+  }
+
+  const store = readLocalStore();
+  return (store.encrypted_memos ?? [])
+    .filter((m) => m.has_payment)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit)
+    .map(sanitizeEncryptedMemo);
 }
 
 export async function createPrivateInvoice(input: {

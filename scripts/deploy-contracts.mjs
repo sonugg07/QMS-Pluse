@@ -65,6 +65,7 @@ if (actualChainId !== CHAIN_ID) {
 
 const strat = compile("QmsStrategyVault.sol", "QmsStrategyVault");
 const gov = compile("QmsGovernanceRewards.sol", "QmsGovernanceRewards");
+const memo = compile("QmsMemoEscrow.sol", "QmsMemoEscrow");
 
 console.log(`Deploying from ${account.address} on Chain ${CHAIN_ID}...`);
 
@@ -88,4 +89,16 @@ const govReceipt = await publicClient.waitForTransactionReceipt({
 });
 console.log(
   `NEXT_PUBLIC_GOVERNANCE_CONTRACT_ADDRESS=${govReceipt.contractAddress}`
+);
+
+const memoHash = await walletClient.deployContract({
+  abi: memo.abi,
+  bytecode: memo.bytecode,
+  args: [],
+});
+const memoReceipt = await publicClient.waitForTransactionReceipt({
+  hash: memoHash,
+});
+console.log(
+  `NEXT_PUBLIC_MEMO_ESCROW_CONTRACT_ADDRESS=${memoReceipt.contractAddress}`
 );

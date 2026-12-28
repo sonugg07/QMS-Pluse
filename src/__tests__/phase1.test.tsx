@@ -305,6 +305,12 @@ describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
     expect(
       screen.getByText(/Encryption & Key Management/i)
     ).toBeInTheDocument();
+    expect(screen.getByText(/Create Encrypted Memo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Memos Received/i)).toBeInTheDocument();
+    expect(screen.getByText(/Memos Sent/i)).toBeInTheDocument();
+    expect(screen.getByText(/Payment Received/i)).toBeInTheDocument();
+    expect(screen.getByText(/Payment Sent/i)).toBeInTheDocument();
+    expect(screen.getByText(/Public Payment Activity/i)).toBeInTheDocument();
 
     const invoiceTab = screen.getByRole("tab", { name: /Private Invoices/i });
     fireEvent.mouseDown(invoiceTab);

@@ -62,6 +62,56 @@ export function generateShareSecret(byteLength = 18): string {
     .replace(/=+$/, "");
 }
 
+const ACCESS_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 chars (5 bits/char)
+
+/**
+ * Generates a high-entropy (125-bit) one-time access code formatted as QMS-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX.
+ */
+export function generateOneTimeAccessCode(): string {
+  if (typeof globalThis === "undefined" || !globalThis.crypto) {
+    throw new Error("Crypto random generator unavailable.");
+  }
+  const bytes = new Uint8Array(25);
+  globalThis.crypto.getRandomValues(bytes);
+  let chars = "";
+  for (let i = 0; i < bytes.length; i++) {
+    chars += ACCESS_CODE_ALPHABET[bytes[i]! & 31]!;
+  }
+  return `QMS-${chars.slice(0, 5)}-${chars.slice(5, 10)}-${chars.slice(10, 15)}-${chars.slice(15, 20)}-${chars.slice(20, 25)}`;
+}
+
+export function generateMemoIdHex(): `0x${string}` {
+  if (typeof globalThis === "undefined" || !globalThis.crypto) {
+    throw new Error("Crypto random generator unavailable.");
+  }
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+  const hex = Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `0x${hex}`;
+}
+
+/**
+ * Computes a recipient-bound SHA-256 commitment for a one-time access code.
+ * Sent to the server instead of the raw access code so raw secrets never leave the browser.
+ */
+export async function deriveAccessCodeCommitment(input: {
+  memoId: string;
+  recipientAddress: string;
+  accessCode: string;
+}): Promise<`0x${string}`> {
+  const subtle = getSubtleCrypto();
+  const payload = `qms-memo-redeem-v1|${input.memoId.trim().toLowerCase()}|${input.recipientAddress.trim().toLowerCase()}|${input.accessCode.trim()}`;
+  const digest = new Uint8Array(
+    await subtle.digest("SHA-256", new TextEncoder().encode(payload))
+  );
+  const hex = Array.from(digest)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `0x${hex}`;
+}
+
 async function deriveAesKey(
   passphrase: string,
   salt: Uint8Array,

@@ -6,22 +6,38 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseEther } from "viem";
 import {
   decryptPrivateContent,
+  deriveAccessCodeCommitment,
   encryptPrivateContent,
+  generateMemoIdHex,
+  generateOneTimeAccessCode,
   generateShareSecret,
 } from "@/lib/privacy-crypto";
+import {
+  CANONICAL_QMS_TOKENS,
+  formatTokenUnits,
+  parseTokenAmountUnits,
+} from "@/config/tokens";
+import {
+  QMS_MEMO_ESCROW_ABI,
+  QMS_MEMO_ESCROW_BYTECODE,
+} from "@/contracts/qmsMemoEscrow";
 import {
   createEncryptedMemo,
   createPrivateInvoice,
   DuplicatePaymentError,
   getPrivateInvoiceById,
   getUserPreferences,
+  listEncryptedMemoEscrowRecords,
   listEncryptedMemosForAddress,
   listGovernanceActivityForAddress,
   listPrivateInvoicesForAddress,
   listStrategyRecordsForAddress,
   recordGovernanceEntry,
+  recordMemoEscrowSettlement,
   recordPrivateInvoiceSettlement,
   recordStrategyEntry,
+  redeemEncryptedMemoCode,
+  sanitizeEncryptedMemo,
   saveUserPreferences,
 } from "@/lib/persistence";
 
@@ -195,5 +211,191 @@ describe("Persistence for memos, private invoices, strategy, governance, and pre
     expect(prefs.display_name).toBe("Validator Alpha");
     expect(prefs.backup_rpc_url).toBe("https://backup.qms.example");
     expect(prefs.compact_addresses).toBe(false);
+  });
+
+  it("enforces atomic single-use access code redemption, expiry, wallet binding, and race protection", async () => {
+    const memoId = generateMemoIdHex();
+    const accessCode = generateOneTimeAccessCode();
+    expect(accessCode).toMatch(/^QMS-[A-Z0-9]{5}(-[A-Z0-9]{5}){4}$/);
+
+    const plaintext = "Private multi-token payout details #77";
+    const envelope = await encryptPrivateContent({
+      plaintext,
+      secret: accessCode,
+      senderAddress: SENDER,
+      recipientAddress: RECIPIENT,
+    });
+    const validCommitment = await deriveAccessCodeCommitment({
+      memoId,
+      recipientAddress: RECIPIENT,
+      accessCode,
+    });
+    const wrongCommitment = await deriveAccessCodeCommitment({
+      memoId,
+      recipientAddress: RECIPIENT,
+      accessCode: "QMS-WRONG-00000-00000-00000-00000",
+    });
+
+    const created = await createEncryptedMemo({
+      memoId,
+      contractAddress: "0x5555555555555555555555555555555555555555",
+      senderAddress: SENDER,
+      recipientAddress: RECIPIENT,
+      txHash: `0x${"e".repeat(64)}`,
+      ...envelope,
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      accessCodeCommitment: validCommitment,
+      hasPayment: true,
+      paymentToken: "0xDd4D61DF875cc613E1372c78827a5F4C2741bf11",
+      paymentSymbol: "USDC",
+      paymentName: "USD Coin",
+      paymentDecimals: 6,
+      paymentAmountWei: "25000000",
+    });
+
+    // Sanitized output must never leak access_code_hash
+    const sanitized = sanitizeEncryptedMemo(created);
+    expect("access_code_hash" in sanitized).toBe(false);
+    expect(sanitized.code_status).toBe("unused");
+    expect(sanitized.payment_status).toBe("locked");
+
+    // 1. Unauthorized wallet cannot redeem and does NOT burn the code
+    const unauthRes = await redeemEncryptedMemoCode({
+      idOrMemoId: memoId,
+      recipientAddress: OTHER,
+      redeemCommitment: validCommitment,
+    });
+    expect(unauthRes.status).toBe("unauthorized");
+
+    // 2. Wrong code by authorized recipient does NOT burn the code
+    const wrongRes = await redeemEncryptedMemoCode({
+      idOrMemoId: memoId,
+      recipientAddress: RECIPIENT,
+      redeemCommitment: wrongCommitment,
+    });
+    expect(wrongRes.status).toBe("invalid_code");
+
+    // 3. Simultaneous race: only ONE concurrent redemption wins, the other gets already_used
+    const [raceA, raceB] = await Promise.all([
+      redeemEncryptedMemoCode({
+        idOrMemoId: memoId,
+        recipientAddress: RECIPIENT,
+        redeemCommitment: validCommitment,
+      }),
+      redeemEncryptedMemoCode({
+        idOrMemoId: memoId,
+        recipientAddress: RECIPIENT,
+        redeemCommitment: validCommitment,
+      }),
+    ]);
+
+    const statuses = [raceA.status, raceB.status].sort();
+    expect(statuses).toEqual(["already_used", "redeemed"]);
+
+    const winner = raceA.status === "redeemed" ? raceA : raceB;
+    if (winner.status !== "redeemed") {
+      throw new Error("Expected one concurrent redemption winner.");
+    }
+    const decrypted = await decryptPrivateContent({
+      ciphertext: winner.memo.ciphertext,
+      iv: winner.memo.iv,
+      salt: winner.memo.salt,
+      secret: accessCode,
+      senderAddress: SENDER,
+      recipientAddress: RECIPIENT,
+    });
+    expect(decrypted).toBe(plaintext);
+
+    // 4. Subsequent replay fails permanently
+    const replayRes = await redeemEncryptedMemoCode({
+      idOrMemoId: memoId,
+      recipientAddress: RECIPIENT,
+      redeemCommitment: validCommitment,
+    });
+    expect(replayRes.status).toBe("already_used");
+
+    // 5. Payment claim is tracked separately and cannot be settled twice
+    const claimed = await recordMemoEscrowSettlement({
+      idOrMemoId: memoId,
+      action: "claim",
+      txHash: `0x${"f".repeat(64)}`,
+    });
+    expect(claimed.payment_status).toBe("claimed");
+
+    await expect(
+      recordMemoEscrowSettlement({
+        idOrMemoId: memoId,
+        action: "claim",
+        txHash: `0x${"9".repeat(64)}`,
+      })
+    ).rejects.toThrow(DuplicatePaymentError);
+
+    const escrowRecords = await listEncryptedMemoEscrowRecords();
+    expect(escrowRecords.some((r) => r.memo_id === memoId && r.payment_status === "claimed")).toBe(true);
+  });
+
+  it("rejects expired access codes cleanly without burning unused status", async () => {
+    const memoId = generateMemoIdHex();
+    const accessCode = generateOneTimeAccessCode();
+    const envelope = await encryptPrivateContent({
+      plaintext: "Expired secret note",
+      secret: accessCode,
+      senderAddress: SENDER,
+      recipientAddress: RECIPIENT,
+    });
+    const commitment = await deriveAccessCodeCommitment({
+      memoId,
+      recipientAddress: RECIPIENT,
+      accessCode,
+    });
+
+    await createEncryptedMemo({
+      memoId,
+      senderAddress: SENDER,
+      recipientAddress: RECIPIENT,
+      txHash: null,
+      ...envelope,
+      expiresAt: new Date(Date.now() - 60_000).toISOString(),
+      accessCodeCommitment: commitment,
+    });
+
+    const expiredRes = await redeemEncryptedMemoCode({
+      idOrMemoId: memoId,
+      recipientAddress: RECIPIENT,
+      redeemCommitment: commitment,
+    });
+    expect(expiredRes.status).toBe("expired");
+  });
+
+  it("validates multi-token decimal conversions and compiled QmsMemoEscrow contract artifacts", () => {
+    expect(CANONICAL_QMS_TOKENS.map((t) => t.symbol)).toEqual([
+      "QMS",
+      "USDC",
+      "USDT",
+      "WETH",
+      "WBTC",
+      "WQMS",
+    ]);
+
+    expect(parseTokenAmountUnits("12.5", 6)).toBe(12_500_000n);
+    expect(parseTokenAmountUnits("0.015", 8)).toBe(1_500_000n);
+    expect(formatTokenUnits("25000000", 6, 4)).toBe("25");
+    expect(() => parseTokenAmountUnits("0", 6)).toThrow();
+    expect(() => parseTokenAmountUnits("1.1234567", 6)).toThrow();
+
+    expect(QMS_MEMO_ESCROW_BYTECODE.startsWith("0x")).toBe(true);
+    const fnNames = QMS_MEMO_ESCROW_ABI.filter((x) => x.type === "function").map(
+      (x) => x.name
+    );
+    expect(fnNames).toEqual(
+      expect.arrayContaining([
+        "createMemo",
+        "claimPayment",
+        "refundExpiredPayment",
+        "getMemo",
+        "getEffectiveStatus",
+        "getMemoIdsSlice",
+      ])
+    );
   });
 });
