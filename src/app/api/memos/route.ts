@@ -3,8 +3,10 @@ import { isAddress, zeroAddress, type Address } from "viem";
 import { z } from "zod";
 import { ERC20_MINIMAL_ABI, findCanonicalToken } from "@/config/tokens";
 import {
+  detectEscrowProtocolVersion,
   QMS_MEMO_ESCROW_ABI,
   QMS_MEMO_ESCROW_CONTRACT_ADDRESS,
+  readEscrowMemoCompat,
 } from "@/contracts/qmsMemoEscrow";
 import { QMS_TESTNET } from "@/config/network";
 import { getAuthenticatedWallet } from "@/lib/auth";
@@ -89,6 +91,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       memos: [],
       contractAddress: resolvedContract,
+      escrowProtocolVersion: null,
       backend: getActivePersistenceBackend(),
     });
   }
@@ -97,6 +100,7 @@ export async function GET(request: NextRequest) {
   const publicMemos: PublicEncryptedMemoRecord[] = persisted.map(
     sanitizeEncryptedMemo
   );
+  let escrowProtocolVersion: 1 | 2 | null = null;
 
   // Merge live on-chain QmsMemoEscrow memos/payments so recipient always sees attached escrow payments cross-browser
   if (resolvedContract) {
@@ -104,6 +108,11 @@ export async function GET(request: NextRequest) {
       await executeWithRpcFailover(async (client) => {
         const code = await client.getCode({ address: resolvedContract! });
         if (!code || code === "0x") return;
+
+        escrowProtocolVersion = await detectEscrowProtocolVersion(
+          client,
+          resolvedContract!
+        );
 
         const [senderIds, recipientIds] = await Promise.all([
           client.readContract({
@@ -134,12 +143,13 @@ export async function GET(request: NextRequest) {
           uniqueIds.map(async (memoIdHex) => {
             try {
               const [m, effStatus] = await Promise.all([
-                client.readContract({
-                  address: resolvedContract!,
-                  abi: QMS_MEMO_ESCROW_ABI,
-                  functionName: "getMemo",
-                  args: [memoIdHex as `0x${string}`],
-                }),
+                readEscrowMemoCompat(
+                  client,
+                  resolvedContract!,
+                  memoIdHex as `0x${string}`,
+                  escrowProtocolVersion ?? 1,
+                  true
+                ),
                 client.readContract({
                   address: resolvedContract!,
                   abi: QMS_MEMO_ESCROW_ABI,
@@ -164,6 +174,21 @@ export async function GET(request: NextRequest) {
               if (existing) {
                 if (existing.has_payment) {
                   existing.payment_status = mappedPayStatus;
+                }
+                if (m.codeRedeemed) {
+                  existing.code_status = "used";
+                  if (m.redeemedAt > 0n) {
+                    existing.redeemed_at = new Date(
+                      Number(m.redeemedAt) * 1000
+                    ).toISOString();
+                  }
+                }
+                if (!existing.ciphertext && m.encryptedEnvelope) {
+                  existing.ciphertext = m.encryptedEnvelope.c;
+                  existing.iv = m.encryptedEnvelope.i;
+                  existing.salt = m.encryptedEnvelope.s;
+                  existing.key_id = m.encryptedEnvelope.k;
+                  existing.is_onchain_only = false;
                 }
                 return;
               }
@@ -220,14 +245,21 @@ export async function GET(request: NextRequest) {
                 recipient_address: m.recipient.toLowerCase(),
                 tx_hash: null,
                 algorithm: "AES-GCM-256",
-                ciphertext: "",
-                iv: "",
-                salt: "",
-                key_id: "",
+                ciphertext: m.encryptedEnvelope?.c ?? "",
+                iv: m.encryptedEnvelope?.i ?? "",
+                salt: m.encryptedEnvelope?.s ?? "",
+                key_id: m.encryptedEnvelope?.k ?? "",
                 expires_at: expIso,
-                code_status: isExpiredNow ? "expired" : "unused",
-                redeemed_at: null,
-                redeemed_by: null,
+                code_status: m.codeRedeemed
+                  ? "used"
+                  : isExpiredNow
+                    ? "expired"
+                    : "unused",
+                redeemed_at:
+                  m.redeemedAt > 0n
+                    ? new Date(Number(m.redeemedAt) * 1000).toISOString()
+                    : null,
+                redeemed_by: m.codeRedeemed ? m.recipient.toLowerCase() : null,
                 has_payment: m.hasPayment,
                 payment_token: tokenLower,
                 payment_symbol: symbol,
@@ -241,7 +273,7 @@ export async function GET(request: NextRequest) {
                   m.claimedAt > 0n
                     ? new Date(Number(m.claimedAt) * 1000).toISOString()
                     : null,
-                is_onchain_only: true,
+                is_onchain_only: !m.encryptedEnvelope,
                 created_at: new Date(Number(m.createdAt) * 1000).toISOString(),
               });
             } catch {
@@ -260,6 +292,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     memos: publicMemos,
     contractAddress: resolvedContract,
+    escrowProtocolVersion,
     backend: getActivePersistenceBackend(),
   });
 }
@@ -368,13 +401,20 @@ export async function POST(request: NextRequest) {
       // Cross-check on-chain QmsMemoEscrow state when contractAddress + memoId are supplied
       if (contractAddress && parsed.data.memoId) {
         const memoIdHex = parsed.data.memoId.toLowerCase() as `0x${string}`;
-        const { data: chainMemo } = await executeWithRpcFailover((client) =>
-          client.readContract({
-            address: contractAddress as Address,
-            abi: QMS_MEMO_ESCROW_ABI,
-            functionName: "getMemo",
-            args: [memoIdHex],
-          })
+        const { data: chainMemo } = await executeWithRpcFailover(
+          async (client) => {
+            const ver = await detectEscrowProtocolVersion(
+              client,
+              contractAddress as Address
+            );
+            return readEscrowMemoCompat(
+              client,
+              contractAddress as Address,
+              memoIdHex,
+              ver,
+              false
+            );
+          }
         );
         if (
           chainMemo.sender.toLowerCase() !== senderAddress ||

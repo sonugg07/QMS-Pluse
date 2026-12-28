@@ -8,10 +8,11 @@ interface IERC20Minimal {
 }
 
 /**
- * @title QmsMemoEscrow
+ * @title QmsMemoEscrow (v2)
  * @notice On-chain Encrypted Memo registry & multi-token payment escrow for QMS Testnet.
- *         - Stores only ciphertext hashes and commitment metadata; NEVER stores plaintext
- *           messages or raw one-time access codes on-chain.
+ *         - Stores only AES-256-GCM ciphertext envelopes and double-hashed access-code commitments;
+ *           NEVER stores plaintext messages or raw one-time access codes on-chain or in events.
+ *         - Enforces atomic single-use access-code redemption on-chain (`redeemAccessCode`).
  *         - Supports native QMS (token == address(0)) and standard ERC-20 tokens.
  *         - Rejects fee-on-transfer / deflationary tokens via exact balance-delta checks.
  *         - Separates escrow claim authorization (recipient only) from expired refunds (sender only).
@@ -36,11 +37,15 @@ contract QmsMemoEscrow {
         bytes32 accessCodeCommitment;
         bool hasPayment;
         PaymentStatus paymentStatus;
+        bool codeRedeemed;
+        uint64 redeemedAt;
     }
 
+    uint256 private constant MAX_ENVELOPE_BYTES = 4096;
     uint256 private _locked = 1;
 
     mapping(bytes32 => MemoEscrow) public memos;
+    mapping(bytes32 => bytes) private _encryptedEnvelopes;
     mapping(address => bytes32[]) private _senderMemoIds;
     mapping(address => bytes32[]) private _recipientMemoIds;
     bytes32[] private _allMemoIds;
@@ -54,6 +59,12 @@ contract QmsMemoEscrow {
         uint64 expiresAt,
         bytes32 ciphertextHash,
         bool hasPayment
+    );
+
+    event AccessCodeRedeemed(
+        bytes32 indexed memoId,
+        address indexed recipient,
+        uint64 redeemedAt
     );
 
     event PaymentClaimed(
@@ -77,6 +88,7 @@ contract QmsMemoEscrow {
     error SelfTransferNotAllowed();
     error MemoAlreadyExists();
     error InvalidCiphertextHash();
+    error EnvelopeTooLarge();
     error InvalidExpiry();
     error InvalidPaymentAmount();
     error NativeValueMismatch();
@@ -86,6 +98,9 @@ contract QmsMemoEscrow {
     error PaymentNotLocked();
     error UnauthorizedRecipient();
     error UnauthorizedSender();
+    error AccessCodeAlreadyUsed();
+    error AccessCodeExpired();
+    error InvalidAccessCode();
     error EscrowExpired();
     error EscrowNotExpired();
     error TransferFailed();
@@ -97,16 +112,21 @@ contract QmsMemoEscrow {
         _locked = 1;
     }
 
+    function protocolVersion() external pure returns (uint8) {
+        return 2;
+    }
+
     /**
-     * @notice Registers a memo on-chain and optionally locks native QMS or ERC-20 escrow funds.
+     * @notice Registers an encrypted memo on-chain and optionally locks native QMS or ERC-20 escrow funds.
      * @param memoId Unique 32-byte memo identifier generated client-side.
      * @param recipient Authorized recipient wallet address (cannot be zero or msg.sender).
      * @param token Token contract address (address(0) for native QMS escrow or memo-only).
      * @param amount Token/QMS amount in base units (0 when hasPayment is false).
      * @param expiresAt Optional Unix expiration timestamp (0 for no expiration).
      * @param ciphertextHash Keccak256 digest of encrypted memo ciphertext + metadata.
-     * @param accessCodeCommitment Hash commitment of one-time code (never raw code).
+     * @param accessCodeCommitment keccak256(abi.encodePacked(redeemCommitment)) — never raw code.
      * @param hasPayment Whether an escrow payment is attached to this memo.
+     * @param encryptedEnvelope AES-256-GCM ciphertext envelope JSON bytes (never plaintext).
      */
     function createMemo(
         bytes32 memoId,
@@ -116,12 +136,14 @@ contract QmsMemoEscrow {
         uint64 expiresAt,
         bytes32 ciphertextHash,
         bytes32 accessCodeCommitment,
-        bool hasPayment
+        bool hasPayment,
+        bytes calldata encryptedEnvelope
     ) external payable nonReentrant {
         if (recipient == address(0)) revert InvalidRecipient();
         if (recipient == msg.sender) revert SelfTransferNotAllowed();
         if (memos[memoId].sender != address(0)) revert MemoAlreadyExists();
         if (ciphertextHash == bytes32(0)) revert InvalidCiphertextHash();
+        if (encryptedEnvelope.length > MAX_ENVELOPE_BYTES) revert EnvelopeTooLarge();
         if (expiresAt != 0 && expiresAt <= block.timestamp) revert InvalidExpiry();
 
         uint256 settledAmount = 0;
@@ -156,8 +178,14 @@ contract QmsMemoEscrow {
             ciphertextHash: ciphertextHash,
             accessCodeCommitment: accessCodeCommitment,
             hasPayment: hasPayment,
-            paymentStatus: hasPayment ? PaymentStatus.LOCKED : PaymentStatus.NONE
+            paymentStatus: hasPayment ? PaymentStatus.LOCKED : PaymentStatus.NONE,
+            codeRedeemed: false,
+            redeemedAt: 0
         });
+
+        if (encryptedEnvelope.length > 0) {
+            _encryptedEnvelopes[memoId] = encryptedEnvelope;
+        }
 
         _senderMemoIds[msg.sender].push(memoId);
         _recipientMemoIds[recipient].push(memoId);
@@ -173,6 +201,31 @@ contract QmsMemoEscrow {
             ciphertextHash,
             hasPayment
         );
+    }
+
+    /**
+     * @notice Atomically verifies and marks a one-time access code as USED on-chain.
+     *         Only callable by the authorized recipient with the valid preimage commitment.
+     *         Invalid codes, wrong wallets, or expired memos revert without marking used.
+     */
+    function redeemAccessCode(bytes32 memoId, bytes32 redeemCommitment)
+        external
+        nonReentrant
+    {
+        MemoEscrow storage m = memos[memoId];
+        if (m.sender == address(0)) revert MemoNotFound();
+        if (msg.sender != m.recipient) revert UnauthorizedRecipient();
+        if (m.codeRedeemed) revert AccessCodeAlreadyUsed();
+        if (m.expiresAt != 0 && block.timestamp > m.expiresAt) revert AccessCodeExpired();
+        if (keccak256(abi.encodePacked(redeemCommitment)) != m.accessCodeCommitment) {
+            revert InvalidAccessCode();
+        }
+
+        uint64 ts = uint64(block.timestamp);
+        m.codeRedeemed = true;
+        m.redeemedAt = ts;
+
+        emit AccessCodeRedeemed(memoId, msg.sender, ts);
     }
 
     /**
@@ -235,6 +288,10 @@ contract QmsMemoEscrow {
 
     function getMemo(bytes32 memoId) external view returns (MemoEscrow memory) {
         return memos[memoId];
+    }
+
+    function getEncryptedEnvelope(bytes32 memoId) external view returns (bytes memory) {
+        return _encryptedEnvelopes[memoId];
     }
 
     /**

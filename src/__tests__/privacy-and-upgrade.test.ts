@@ -389,10 +389,13 @@ describe("Persistence for memos, private invoices, strategy, governance, and pre
     );
     expect(fnNames).toEqual(
       expect.arrayContaining([
+        "protocolVersion",
         "createMemo",
+        "redeemAccessCode",
         "claimPayment",
         "refundExpiredPayment",
         "getMemo",
+        "getEncryptedEnvelope",
         "getEffectiveStatus",
         "getMemoIdsSlice",
       ])

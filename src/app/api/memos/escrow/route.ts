@@ -4,8 +4,10 @@ import { z } from "zod";
 import { QMS_TESTNET } from "@/config/network";
 import { ERC20_MINIMAL_ABI, findCanonicalToken } from "@/config/tokens";
 import {
+  detectEscrowProtocolVersion,
   QMS_MEMO_ESCROW_ABI,
   QMS_MEMO_ESCROW_CONTRACT_ADDRESS,
+  readEscrowMemoCompat,
 } from "@/contracts/qmsMemoEscrow";
 import {
   DuplicatePaymentError,
@@ -73,14 +75,24 @@ export async function GET(request: NextRequest) {
 
   let onChainRecords: PublicEscrowPaymentRecord[] = [];
   let contractDeployed = false;
+  let protocolVersion: 1 | 2 | null = null;
 
   if (contractAddress) {
     try {
       const { data } = await executeWithRpcFailover(async (client) => {
         const bytecode = await client.getCode({ address: contractAddress! });
         if (!bytecode || bytecode === "0x") {
-          return { deployed: false, records: [] as PublicEscrowPaymentRecord[] };
+          return {
+            deployed: false,
+            protocolVersion: null as 1 | 2 | null,
+            records: [] as PublicEscrowPaymentRecord[],
+          };
         }
+
+        const detectedVersion = await detectEscrowProtocolVersion(
+          client,
+          contractAddress!
+        );
 
         const latestBlock = await client.getBlockNumber().catch(() => 0n);
         const fromBlock = latestBlock > 50_000n ? latestBlock - 50_000n : 0n;
@@ -144,12 +156,13 @@ export async function GET(request: NextRequest) {
         const memoStates = await Promise.all(
           slice.map(async (memoId) => {
             const [m, effStatus] = await Promise.all([
-              client.readContract({
-                address: contractAddress!,
-                abi: QMS_MEMO_ESCROW_ABI,
-                functionName: "getMemo",
-                args: [memoId],
-              }),
+              readEscrowMemoCompat(
+                client,
+                contractAddress!,
+                memoId,
+                detectedVersion,
+                false
+              ),
               client.readContract({
                 address: contractAddress!,
                 abi: QMS_MEMO_ESCROW_ABI,
@@ -262,13 +275,15 @@ export async function GET(request: NextRequest) {
           });
         }
 
-        return { deployed: true, records };
+        return { deployed: true, protocolVersion: detectedVersion, records };
       });
 
       contractDeployed = data.deployed;
+      protocolVersion = data.protocolVersion;
       onChainRecords = data.records;
     } catch {
       contractDeployed = false;
+      protocolVersion = null;
       onChainRecords = [];
     }
   }
@@ -282,6 +297,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     contractAddress,
     contractDeployed,
+    protocolVersion,
     records: filtered,
     backend: getActivePersistenceBackend(),
     fetchedAt: new Date().toISOString(),
@@ -343,14 +359,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: chainMemo } = await executeWithRpcFailover((client) =>
-      client.readContract({
-        address: contractAddress as Address,
-        abi: QMS_MEMO_ESCROW_ABI,
-        functionName: "getMemo",
-        args: [parsed.data.memoId as `0x${string}`],
-      })
-    );
+    const { data: chainMemo } = await executeWithRpcFailover(async (client) => {
+      const ver = await detectEscrowProtocolVersion(
+        client,
+        contractAddress as Address
+      );
+      return readEscrowMemoCompat(
+        client,
+        contractAddress as Address,
+        parsed.data.memoId as `0x${string}`,
+        ver,
+        false
+      );
+    });
 
     const expectedStatus = parsed.data.action === "claim" ? 2 : 3;
     if (Number(chainMemo.paymentStatus) !== expectedStatus) {
