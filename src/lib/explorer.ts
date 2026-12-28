@@ -47,12 +47,29 @@ export interface ExplorerTxItem {
   timestamp: string | null;
   from: string;
   to: string | null;
+  toName?: string | null;
   valueWei: string;
   feeWei: string | null;
   status: string | null;
   method: string | null;
+  methodSelector?: string | null;
   confirmations: number | null;
   finality: string | null;
+}
+
+export interface ExplorerTokenTransferItem {
+  txHash: string;
+  blockNumber: number | null;
+  timestamp: string | null;
+  from: string;
+  to: string;
+  tokenAddress: string;
+  tokenSymbol: string;
+  tokenName: string;
+  decimals: number;
+  amountWei: string;
+  method: string | null;
+  transferType: string | null;
 }
 
 export interface DailyTxPoint {
@@ -220,6 +237,16 @@ function mapExplorerTx(item: Record<string, unknown>): ExplorerTxItem {
   const fromObj = item.from as Record<string, unknown> | undefined;
   const toObj = item.to as Record<string, unknown> | undefined;
   const feeObj = item.fee as Record<string, unknown> | undefined;
+  const rawInput =
+    typeof item.raw_input === "string"
+      ? item.raw_input
+      : typeof item.input === "string"
+        ? item.input
+        : "";
+  const methodSelector =
+    rawInput.startsWith("0x") && rawInput.length >= 10
+      ? rawInput.slice(0, 10).toLowerCase()
+      : null;
 
   return {
     hash: String(item.hash ?? ""),
@@ -227,10 +254,12 @@ function mapExplorerTx(item: Record<string, unknown>): ExplorerTxItem {
     timestamp: typeof item.timestamp === "string" ? item.timestamp : null,
     from: typeof fromObj?.hash === "string" ? fromObj.hash : "",
     to: typeof toObj?.hash === "string" ? toObj.hash : null,
+    toName: typeof toObj?.name === "string" ? toObj.name : null,
     valueWei: typeof item.value === "string" ? item.value : "0",
     feeWei: typeof feeObj?.value === "string" ? feeObj.value : null,
     status: typeof item.status === "string" ? item.status : null,
     method: typeof item.method === "string" ? item.method : null,
+    methodSelector,
     confirmations: toNumberOrNull(item.confirmations),
     finality: typeof item.finality === "string" ? item.finality : null,
   };
@@ -257,6 +286,56 @@ export async function fetchAddressTransactions(
   );
   const items = Array.isArray(raw.items) ? raw.items : [];
   return items.slice(0, limit).map(mapExplorerTx);
+}
+
+export async function fetchAddressTokenTransfers(
+  address: string,
+  limit = 25
+): Promise<ExplorerTokenTransferItem[]> {
+  const raw = await fetchExplorerJson<{ items?: Array<Record<string, unknown>> }>(
+    `/addresses/${address}/token-transfers`,
+    8_000
+  );
+  const items = Array.isArray(raw.items) ? raw.items : [];
+
+  return items
+    .slice(0, limit)
+    .map((item) => {
+      const fromObj = item.from as Record<string, unknown> | undefined;
+      const toObj = item.to as Record<string, unknown> | undefined;
+      const tokenObj = item.token as Record<string, unknown> | undefined;
+      const totalObj = item.total as Record<string, unknown> | undefined;
+      const decimals =
+        toNumberOrNull(totalObj?.decimals) ??
+        toNumberOrNull(tokenObj?.decimals) ??
+        18;
+
+      return {
+        txHash: String(item.transaction_hash ?? ""),
+        blockNumber: toNumberOrNull(item.block_number),
+        timestamp: typeof item.timestamp === "string" ? item.timestamp : null,
+        from: typeof fromObj?.hash === "string" ? fromObj.hash : "",
+        to: typeof toObj?.hash === "string" ? toObj.hash : "",
+        tokenAddress:
+          typeof tokenObj?.address_hash === "string" ? tokenObj.address_hash : "",
+        tokenSymbol:
+          typeof tokenObj?.symbol === "string" && tokenObj.symbol
+            ? tokenObj.symbol
+            : "ERC20",
+        tokenName:
+          typeof tokenObj?.name === "string" && tokenObj.name
+            ? tokenObj.name
+            : "ERC-20 Token",
+        decimals,
+        amountWei:
+          typeof totalObj?.value === "string" && totalObj.value
+            ? totalObj.value
+            : "0",
+        method: typeof item.method === "string" ? item.method : null,
+        transferType: typeof item.type === "string" ? item.type : null,
+      };
+    })
+    .filter((t) => Boolean(t.txHash));
 }
 
 export interface ExplorerTokenItem {

@@ -3,7 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { parseEther } from "viem";
+import { parseEther, toFunctionSelector, type Abi, type AbiFunction } from "viem";
+import { classifyExplorerTransaction } from "@/lib/activity-classifier";
 import {
   decodeShareBox,
   decryptPrivateContent,
@@ -21,9 +22,15 @@ import {
   parseTokenAmountUnits,
 } from "@/config/tokens";
 import {
+  QMS_GOVERNANCE_REWARDS_ABI,
+} from "@/contracts/qmsGovernanceRewards";
+import {
   QMS_MEMO_ESCROW_ABI,
   QMS_MEMO_ESCROW_BYTECODE,
 } from "@/contracts/qmsMemoEscrow";
+import {
+  QMS_STRATEGY_VAULT_ABI,
+} from "@/contracts/qmsStrategyVault";
 import {
   createEncryptedMemo,
   createPrivateInvoice,
@@ -480,5 +487,45 @@ describe("Persistence for memos, private invoices, strategy, governance, and pre
       redeemCommitment: commitment,
     });
     expect(secondAttempt.status).toBe("already_used");
+  });
+
+  it("classifies explorer transactions into governance, strategy, and payments via ABI selectors and method names", () => {
+    const findSelector = (abi: Abi, name: string) => {
+      const fn = abi.find(
+        (x): x is AbiFunction => x.type === "function" && x.name === name
+      )!;
+      return toFunctionSelector(fn);
+    };
+
+    const voteSel = findSelector(QMS_GOVERNANCE_REWARDS_ABI as Abi, "castVote");
+    const stratSel = findSelector(QMS_STRATEGY_VAULT_ABI as Abi, "createStrategy");
+    const memoSel = findSelector(QMS_MEMO_ESCROW_ABI as Abi, "redeemAccessCode");
+
+    const baseTx = {
+      hash: `0x${"a".repeat(64)}`,
+      blockNumber: 100,
+      timestamp: new Date().toISOString(),
+      from: SENDER,
+      to: OTHER,
+      valueWei: "0",
+      feeWei: null,
+      status: "ok",
+      method: null,
+      confirmations: 1,
+      finality: "confirmed",
+    };
+
+    expect(
+      classifyExplorerTransaction({ ...baseTx, methodSelector: voteSel }).category
+    ).toBe("governance");
+    expect(
+      classifyExplorerTransaction({ ...baseTx, methodSelector: stratSel }).category
+    ).toBe("strategy");
+    expect(
+      classifyExplorerTransaction({ ...baseTx, methodSelector: memoSel }).category
+    ).toBe("payments");
+    expect(
+      classifyExplorerTransaction({ ...baseTx, method: "claimReward" }).category
+    ).toBe("governance");
   });
 });

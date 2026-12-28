@@ -13,16 +13,26 @@ import {
 } from "lucide-react";
 import { useAccount } from "wagmi";
 import { getExplorerTxUrl } from "@/config/network";
-import type { ExplorerTxItem } from "@/lib/explorer";
+import { formatTokenUnits } from "@/config/tokens";
+import { GOVERNANCE_CONTRACT_STORAGE_KEY } from "@/contracts/qmsGovernanceRewards";
+import { MEMO_ESCROW_CONTRACT_STORAGE_KEY } from "@/contracts/qmsMemoEscrow";
+import { STRATEGY_CONTRACT_STORAGE_KEY } from "@/contracts/qmsStrategyVault";
+import { classifyExplorerTransaction } from "@/lib/activity-classifier";
+import type {
+  ExplorerTokenTransferItem,
+  ExplorerTxItem,
+} from "@/lib/explorer";
 import { formatQms, formatRelativeTime } from "@/lib/format";
 import type {
   GovernanceActivityRecord,
   GroupBillRecord,
   PaymentRequestRecord,
   PrivateInvoiceRecord,
+  PublicEncryptedMemoRecord,
   StrategyRecord,
   VerifiedTransactionRecord,
 } from "@/lib/persistence";
+import type { OnChainActivityEventItem } from "@/app/api/activity/route";
 import { isValidTxHash } from "@/lib/validation";
 import { truncateHex } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -61,11 +71,14 @@ const FILTER_LABELS: Record<ActivityFilter, string> = {
 interface ActivityApiResponse {
   verifiedTransactions: VerifiedTransactionRecord[];
   privateInvoices?: PrivateInvoiceRecord[];
+  encryptedMemos?: PublicEncryptedMemoRecord[];
   strategyRecords?: StrategyRecord[];
   governanceActivity?: GovernanceActivityRecord[];
   legacyPaymentRequests?: PaymentRequestRecord[];
   legacyGroupBills?: GroupBillRecord[];
   explorerAddressTransactions: ExplorerTxItem[];
+  explorerTokenTransfers?: ExplorerTokenTransferItem[];
+  onChainEvents?: OnChainActivityEventItem[];
   networkTransactions: ExplorerTxItem[];
   backend: "supabase" | "local-file";
   fetchedAt: string;
@@ -79,10 +92,29 @@ interface UnifiedActivityRow {
   amountLabel: string;
   status: string;
   statusVariant: "success" | "warning" | "destructive" | "cyan" | "outline";
-  provenanceLabel: "On-Chain Verified" | "Encrypted Invoice" | "Legacy Record";
+  provenanceLabel:
+    | "On-Chain Verified"
+    | "Encrypted Invoice"
+    | "Encrypted Memo"
+    | "Legacy Record";
   timestamp: string | null;
   txHash: string | null;
   internalHref: string | null;
+}
+
+function getKnownContractsFromStorage(): {
+  memo: string | null;
+  strategy: string | null;
+  governance: string | null;
+} {
+  if (typeof window === "undefined") {
+    return { memo: null, strategy: null, governance: null };
+  }
+  return {
+    memo: window.localStorage.getItem(MEMO_ESCROW_CONTRACT_STORAGE_KEY),
+    strategy: window.localStorage.getItem(STRATEGY_CONTRACT_STORAGE_KEY),
+    governance: window.localStorage.getItem(GOVERNANCE_CONTRACT_STORAGE_KEY),
+  };
 }
 
 function ActivityPageInner() {
@@ -106,7 +138,17 @@ function ActivityPageInner() {
   const loadActivity = useCallback(async () => {
     setLoading(true);
     try {
-      const qs = address ? `?address=${encodeURIComponent(address)}` : "";
+      const params = new URLSearchParams();
+      if (address) {
+        params.set("address", address);
+      }
+      const contracts = getKnownContractsFromStorage();
+      if (contracts.memo) params.set("memoContract", contracts.memo);
+      if (contracts.strategy) params.set("strategyContract", contracts.strategy);
+      if (contracts.governance) {
+        params.set("governanceContract", contracts.governance);
+      }
+      const qs = params.toString() ? `?${params.toString()}` : "";
       const res = await fetch(`/api/activity${qs}`, { cache: "no-store" });
       if (res.ok) {
         setData((await res.json()) as ActivityApiResponse);
@@ -173,6 +215,24 @@ function ActivityPageInner() {
     if (!data) return [];
     const list: UnifiedActivityRow[] = [];
     const seenHashes = new Set<string>();
+    const contracts = getKnownContractsFromStorage();
+
+    // Index explorer timestamps + ERC-20 token transfer amounts by txHash for enrichment
+    const explorerTsByHash = new Map<string, string>();
+    for (const tx of data.explorerAddressTransactions ?? []) {
+      if (tx.hash && tx.timestamp) {
+        explorerTsByHash.set(tx.hash.toLowerCase(), tx.timestamp);
+      }
+    }
+    const tokenTransferByHash = new Map<string, ExplorerTokenTransferItem>();
+    for (const tt of data.explorerTokenTransfers ?? []) {
+      if (tt.txHash) {
+        tokenTransferByHash.set(tt.txHash.toLowerCase(), tt);
+        if (tt.timestamp && !explorerTsByHash.has(tt.txHash.toLowerCase())) {
+          explorerTsByHash.set(tt.txHash.toLowerCase(), tt.timestamp);
+        }
+      }
+    }
 
     for (const tx of data.verifiedTransactions) {
       seenHashes.add(tx.tx_hash.toLowerCase());
@@ -185,6 +245,14 @@ function ActivityPageInner() {
               ? "governance"
               : "payments";
 
+      const matchedToken = tokenTransferByHash.get(tx.tx_hash.toLowerCase());
+      const amountLabel =
+        tx.amount_wei !== "0"
+          ? `${formatQms(tx.amount_wei, 4)} QMS`
+          : matchedToken
+            ? `${formatTokenUnits(matchedToken.amountWei, matchedToken.decimals, 6)} ${matchedToken.tokenSymbol}`
+            : "0 QMS";
+
       list.push({
         id: `vtx-${tx.tx_hash}`,
         category,
@@ -192,7 +260,7 @@ function ActivityPageInner() {
         subtitle: `From ${truncateHex(tx.from_address)} → ${
           tx.to_address ? truncateHex(tx.to_address) : "Contract"
         }`,
-        amountLabel: `${formatQms(tx.amount_wei, 4)} QMS`,
+        amountLabel,
         status: tx.status,
         statusVariant:
           tx.status === "confirmed"
@@ -201,9 +269,43 @@ function ActivityPageInner() {
               ? "destructive"
               : "warning",
         provenanceLabel: "On-Chain Verified",
-        timestamp: tx.verified_at,
+        timestamp: tx.verified_at ?? explorerTsByHash.get(tx.tx_hash.toLowerCase()) ?? null,
         txHash: tx.tx_hash,
         internalHref: null,
+      });
+    }
+
+    for (const memo of data.encryptedMemos ?? []) {
+      const txKey = memo.tx_hash?.toLowerCase();
+      if (txKey && seenHashes.has(txKey)) continue;
+      if (txKey) seenHashes.add(txKey);
+
+      const amountLabel =
+        memo.has_payment && memo.payment_amount_wei
+          ? `${formatTokenUnits(
+              memo.payment_amount_wei,
+              memo.payment_decimals ?? 18,
+              6
+            )} ${memo.payment_symbol ?? "TOKEN"}`
+          : "Encrypted Memo";
+
+      list.push({
+        id: `memo-${memo.id}`,
+        category: "payments",
+        title: memo.has_payment
+          ? "Encrypted Memo + Escrow Payment"
+          : "Encrypted Payment Memo",
+        subtitle: `${truncateHex(memo.sender_address)} → ${truncateHex(memo.recipient_address)} · Code ${(memo.code_status ?? "unused").toUpperCase()}`,
+        amountLabel,
+        status: memo.has_payment ? memo.payment_status ?? "locked" : memo.code_status ?? "unused",
+        statusVariant:
+          memo.payment_status === "claimed" || memo.code_status === "used"
+            ? "success"
+            : "cyan",
+        provenanceLabel: memo.tx_hash ? "On-Chain Verified" : "Encrypted Memo",
+        timestamp: memo.payment_settled_at ?? memo.redeemed_at ?? memo.created_at,
+        txHash: memo.claim_tx_hash ?? memo.tx_hash,
+        internalHref: "/pay?tab=memo",
       });
     }
 
@@ -226,8 +328,9 @@ function ActivityPageInner() {
     }
 
     for (const strat of data.strategyRecords ?? []) {
-      if (!seenHashes.has(strat.deposit_tx_hash.toLowerCase())) {
-        seenHashes.add(strat.deposit_tx_hash.toLowerCase());
+      const stratHash = (strat.withdraw_tx_hash ?? strat.deposit_tx_hash).toLowerCase();
+      if (!seenHashes.has(stratHash)) {
+        seenHashes.add(stratHash);
         list.push({
           id: `strat-${strat.id}`,
           category: "strategy",
@@ -269,22 +372,88 @@ function ActivityPageInner() {
       }
     }
 
-    for (const tx of data.explorerAddressTransactions) {
+    // Live on-chain contract events (works even without local/Supabase persistence)
+    for (const ev of data.onChainEvents ?? []) {
+      const hashLower = ev.txHash.toLowerCase();
+      if (seenHashes.has(hashLower)) continue;
+      seenHashes.add(hashLower);
+      list.push({
+        id: ev.id,
+        category: ev.category,
+        title: ev.title,
+        subtitle: ev.subtitle,
+        amountLabel: ev.amountLabel,
+        status: ev.status,
+        statusVariant:
+          ev.status === "claimed" || ev.status === "withdrawn" || ev.status === "confirmed"
+            ? "success"
+            : "cyan",
+        provenanceLabel: "On-Chain Verified",
+        timestamp: ev.timestamp ?? explorerTsByHash.get(hashLower) ?? null,
+        txHash: ev.txHash,
+        internalHref:
+          ev.category === "governance"
+            ? "/governance"
+            : ev.category === "strategy"
+              ? "/strategy"
+              : "/pay?tab=memo",
+      });
+    }
+
+    // Live explorer transactions for the connected wallet — classified accurately into Payments / Strategy / Governance
+    for (const tx of data.explorerAddressTransactions ?? []) {
       if (!tx.hash || seenHashes.has(tx.hash.toLowerCase())) continue;
       seenHashes.add(tx.hash.toLowerCase());
+
+      const classified = classifyExplorerTransaction(tx, contracts);
+      const matchedToken = tokenTransferByHash.get(tx.hash.toLowerCase());
+      const amountLabel =
+        tx.valueWei !== "0"
+          ? `${formatQms(tx.valueWei, 4)} QMS`
+          : matchedToken
+            ? `${formatTokenUnits(matchedToken.amountWei, matchedToken.decimals, 6)} ${matchedToken.tokenSymbol}`
+            : classified.category === "governance"
+              ? "Governance"
+              : "0 QMS";
+
       list.push({
         id: `addr-${tx.hash}`,
-        category: "payments",
-        title: tx.method ? `Wallet Tx (${tx.method})` : "On-Chain Wallet Transfer",
+        category: classified.category,
+        title: classified.title,
         subtitle: `From ${truncateHex(tx.from)} → ${
-          tx.to ? truncateHex(tx.to) : "Contract Creation"
+          tx.to ? (tx.toName ? `${tx.toName} (${truncateHex(tx.to)})` : truncateHex(tx.to)) : "Contract Deployment"
         }`,
-        amountLabel: `${formatQms(tx.valueWei, 4)} QMS`,
+        amountLabel,
         status: tx.finality ?? tx.status ?? "confirmed",
         statusVariant: tx.status === "error" ? "destructive" : "success",
         provenanceLabel: "On-Chain Verified",
         timestamp: tx.timestamp,
         txHash: tx.hash,
+        internalHref:
+          classified.category === "governance"
+            ? "/governance"
+            : classified.category === "strategy"
+              ? "/strategy"
+              : null,
+      });
+    }
+
+    // Remaining ERC-20 token transfers not already covered by txHash
+    for (const tt of data.explorerTokenTransfers ?? []) {
+      const hashLower = tt.txHash.toLowerCase();
+      if (seenHashes.has(hashLower)) continue;
+      seenHashes.add(hashLower);
+      list.push({
+        id: `tt-${tt.txHash}-${tt.tokenAddress}`,
+        category: "payments",
+        title: `${tt.tokenSymbol} Token Transfer${tt.method ? ` (${tt.method})` : ""}`,
+        subtitle: `From ${truncateHex(tt.from)} → ${truncateHex(tt.to)}`,
+        amountLabel: `${formatTokenUnits(tt.amountWei, tt.decimals, 6)} ${tt.tokenSymbol}`,
+        status: "confirmed",
+        statusVariant: "success",
+        provenanceLabel: "On-Chain Verified",
+        timestamp: tt.timestamp,
+        txHash: tt.txHash,
         internalHref: null,
       });
     }
@@ -322,7 +491,7 @@ function ActivityPageInner() {
       });
     }
 
-    for (const netTx of data.networkTransactions) {
+    for (const netTx of data.networkTransactions ?? []) {
       list.push({
         id: `net-${netTx.hash}`,
         category: "network",
@@ -342,8 +511,29 @@ function ActivityPageInner() {
       });
     }
 
+    list.sort((a, b) => {
+      const ta = a.timestamp ? Date.parse(a.timestamp) : 0;
+      const tb = b.timestamp ? Date.parse(b.timestamp) : 0;
+      return tb - ta;
+    });
+
     return list;
   }, [data]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<ActivityFilter, number> = {
+      all: rows.length,
+      payments: 0,
+      invoices: 0,
+      strategy: 0,
+      governance: 0,
+      network: 0,
+    };
+    for (const r of rows) {
+      counts[r.category] += 1;
+    }
+    return counts;
+  }, [rows]);
 
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -362,10 +552,10 @@ function ActivityPageInner() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
+          <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5FC]">
             Activity Center
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             Unified history of QMS payments, private invoices, strategy locks,
             governance actions, and network events.
           </p>
@@ -426,7 +616,7 @@ function ActivityPageInner() {
             </Button>
           </form>
           {verifyFeedback ? (
-            <p className="mt-2 text-xs text-[#0D58F2]">{verifyFeedback}</p>
+            <p className="mt-2 text-xs text-[#0D58F2] dark:text-[#67E8F9]">{verifyFeedback}</p>
           ) : null}
         </CardContent>
       </Card>
@@ -464,8 +654,11 @@ function ActivityPageInner() {
           >
             <TabsList className="flex h-auto flex-wrap gap-1">
               {(Object.keys(FILTER_LABELS) as ActivityFilter[]).map((key) => (
-                <TabsTrigger key={key} value={key}>
-                  {FILTER_LABELS[key]}
+                <TabsTrigger key={key} value={key} className="gap-1.5">
+                  <span>{FILTER_LABELS[key]}</span>
+                  <span className="rounded-full bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:bg-[#1E2E52] dark:text-slate-300">
+                    {categoryCounts[key]}
+                  </span>
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -490,15 +683,15 @@ function ActivityPageInner() {
               }
             />
           ) : (
-            <div className="divide-y divide-slate-200/80 rounded-xl border border-slate-200 bg-[#F8FAFF]">
+            <div className="divide-y divide-slate-200/80 rounded-xl border border-slate-200 bg-[#F8FAFF] dark:divide-[#24345C] dark:border-[#283963] dark:bg-[#10182C]">
               {filteredRows.map((row) => (
                 <div
                   key={row.id}
-                  className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-white sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-white dark:hover:bg-[#15203E] sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-[#0F172A]">
+                      <span className="text-sm font-medium text-[#0F172A] dark:text-[#F1F5FC]">
                         {row.title}
                       </span>
                       <Badge variant={row.statusVariant} className="text-[10px]">
@@ -508,13 +701,13 @@ function ActivityPageInner() {
                         {row.provenanceLabel}
                       </Badge>
                     </div>
-                    <p className="truncate font-mono text-xs text-slate-500">
+                    <p className="truncate font-mono text-xs text-slate-500 dark:text-slate-400">
                       {row.subtitle} · {formatRelativeTime(row.timestamp)}
                     </p>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="font-mono text-xs font-semibold text-[#0F172A]">
+                    <span className="font-mono text-xs font-semibold text-[#0F172A] dark:text-[#F1F5FC]">
                       {row.amountLabel}
                     </span>
 
@@ -529,7 +722,7 @@ function ActivityPageInner() {
                         href={getExplorerTxUrl(row.txHash)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[#0D58F2] hover:underline"
+                        className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[#0D58F2] hover:underline dark:text-[#67E8F9]"
                       >
                         <span>{truncateHex(row.txHash, 6, 4)}</span>
                         <ExternalLink className="h-3.5 w-3.5" />
