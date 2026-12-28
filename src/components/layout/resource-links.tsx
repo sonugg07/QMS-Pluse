@@ -47,14 +47,63 @@ function ResourceIcon({
   }
 }
 
+function getHostnameLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 export function SidebarResourcesList({
   onNavigate,
+  variant = "list",
 }: {
   onNavigate?: () => void;
+  variant?: "list" | "grid";
 }) {
+  if (variant === "grid") {
+    return (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {QMS_OFFICIAL_RESOURCES.map((item) => (
+          <a
+            key={item.id}
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onNavigate}
+            title={item.description}
+            className="group flex items-start justify-between gap-3 rounded-xl border border-slate-200/90 bg-[#F8FAFF] p-3.5 text-xs transition-all hover:border-[#0D58F2]/40 hover:bg-blue-50/70 dark:border-[#24345C] dark:bg-[#10182C] dark:hover:border-[#67E8F9]/45 dark:hover:bg-[#172342]"
+          >
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-blue-200/70 bg-blue-50 text-[#0D58F2] transition-colors group-hover:border-[#0D58F2]/40 group-hover:bg-[#0D58F2] group-hover:text-white dark:border-[#2C4478] dark:bg-[#162344] dark:text-[#67E8F9] dark:group-hover:border-[#67E8F9]/50 dark:group-hover:bg-[#1F3260] dark:group-hover:text-white">
+                <ResourceIcon kind={item.icon} className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <p className="truncate font-semibold text-[#0F172A] group-hover:text-[#0D58F2] dark:text-[#F1F5FC] dark:group-hover:text-[#67E8F9]">
+                  {item.label}
+                </p>
+                <p className="line-clamp-1 text-[11px] text-slate-600 dark:text-slate-300">
+                  {item.description}
+                </p>
+                <p className="truncate font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                  {getHostnameLabel(item.url)}
+                </p>
+              </div>
+            </div>
+            <ExternalLink
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 transition-colors group-hover:text-[#0D58F2] dark:text-slate-500 dark:group-hover:text-[#67E8F9]"
+              aria-hidden="true"
+            />
+          </a>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-1">
-      <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+      <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         Official QMS Resources
       </p>
       {QMS_OFFICIAL_RESOURCES.map((item) => (
@@ -65,24 +114,24 @@ export function SidebarResourcesList({
           rel="noopener noreferrer"
           onClick={onNavigate}
           title={item.description}
-          className="group flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-[#F8FAFF] hover:text-[#0D58F2]"
+          className="group flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-blue-50/70 hover:text-[#0D58F2] dark:hover:bg-[#172342] dark:hover:text-[#67E8F9]"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <ResourceIcon
               kind={item.icon}
-              className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-colors group-hover:text-[#0D58F2]"
+              className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-colors group-hover:text-[#0D58F2] dark:text-slate-400 dark:group-hover:text-[#67E8F9]"
             />
             <div className="min-w-0">
-              <p className="truncate font-medium text-[#0F172A] group-hover:text-[#0D58F2]">
+              <p className="truncate font-medium text-[#0F172A] group-hover:text-[#0D58F2] dark:text-[#F1F5FC] dark:group-hover:text-[#67E8F9]">
                 {item.label}
               </p>
-              <p className="truncate text-[10px] text-slate-500">
+              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
                 {item.description}
               </p>
             </div>
           </div>
           <ExternalLink
-            className="h-3 w-3 shrink-0 text-slate-400 transition-colors group-hover:text-[#6D5DF6]"
+            className="h-3 w-3 shrink-0 text-slate-400 transition-colors group-hover:text-[#6D5DF6] dark:text-slate-500 dark:group-hover:text-[#67E8F9]"
             aria-hidden="true"
           />
         </a>
