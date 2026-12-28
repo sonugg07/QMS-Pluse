@@ -241,3 +241,85 @@ export async function decryptPrivateContent(input: {
     );
   }
 }
+
+export interface SharedBoxEnvelope {
+  memoId: string;
+  contract?: string;
+  sender: string;
+  recipient: string;
+  ciphertext: string;
+  iv: string;
+  salt: string;
+  /** Embedded inside the client-only URL #fragment (never sent to servers or on-chain). */
+  code?: string;
+  txHash?: string | null;
+  expiresAt?: string | null;
+}
+
+export function encodeShareBox(payload: SharedBoxEnvelope): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  return bytesToBase64(bytes)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+export function decodeShareBox(token: string): SharedBoxEnvelope | null {
+  try {
+    const b64 = token.trim().replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "===".slice((b64.length + 3) % 4);
+    const bytes = base64ToBytes(padded);
+    const parsed = JSON.parse(
+      new TextDecoder().decode(bytes)
+    ) as SharedBoxEnvelope;
+    if (!parsed?.memoId || !parsed?.ciphertext || !parsed?.iv || !parsed?.salt) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function parseMemoShareLink(rawInput: string): {
+  memoId: string | null;
+  contract: string | null;
+  box: SharedBoxEnvelope | null;
+} | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+
+  if (
+    !trimmed.includes("memoId=") &&
+    !trimmed.includes("#box=") &&
+    !trimmed.startsWith("box=")
+  ) {
+    return null;
+  }
+
+  try {
+    const normalizedUrl = trimmed.startsWith("http")
+      ? trimmed
+      : trimmed.startsWith("#")
+        ? `https://qms.local/pay${trimmed}`
+        : trimmed.startsWith("box=")
+          ? `https://qms.local/pay#${trimmed}`
+          : `https://qms.local/${trimmed.replace(/^\/+/, "")}`;
+
+    const parsedUrl = new URL(normalizedUrl);
+    const memoIdParam = parsedUrl.searchParams.get("memoId");
+    const contractParam = parsedUrl.searchParams.get("contract");
+    const boxToken = parsedUrl.hash.includes("box=")
+      ? new URLSearchParams(parsedUrl.hash.slice(1)).get("box")
+      : null;
+    const box = boxToken ? decodeShareBox(boxToken) : null;
+
+    return {
+      memoId: box?.memoId ?? memoIdParam ?? null,
+      contract: box?.contract ?? contractParam ?? null,
+      box,
+    };
+  } catch {
+    return null;
+  }
+}

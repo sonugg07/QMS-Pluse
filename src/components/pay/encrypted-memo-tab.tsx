@@ -46,11 +46,15 @@ import {
 import { formatRelativeTime } from "@/lib/format";
 import type { PublicEncryptedMemoRecord } from "@/lib/persistence";
 import {
+  decodeShareBox,
   decryptPrivateContent,
   deriveAccessCodeCommitment,
+  encodeShareBox,
   encryptPrivateContent,
   generateMemoIdHex,
   generateOneTimeAccessCode,
+  parseMemoShareLink,
+  type SharedBoxEnvelope,
 } from "@/lib/privacy-crypto";
 import { cn, truncateHex } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -142,47 +146,6 @@ function getPaymentBadgeVariant(
       return "secondary";
     default:
       return "secondary";
-  }
-}
-
-interface SharedBoxEnvelope {
-  memoId: string;
-  contract?: string;
-  sender: string;
-  recipient: string;
-  ciphertext: string;
-  iv: string;
-  salt: string;
-  txHash?: string | null;
-  expiresAt?: string | null;
-}
-
-function encodeShareBox(payload: SharedBoxEnvelope): string {
-  const json = JSON.stringify(payload);
-  const bytes = new TextEncoder().encode(json);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) {
-    bin += String.fromCharCode(bytes[i]!);
-  }
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function decodeShareBox(token: string): SharedBoxEnvelope | null {
-  try {
-    const b64 = token.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = b64 + "===".slice((b64.length + 3) % 4);
-    const bin = atob(padded);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) {
-      bytes[i] = bin.charCodeAt(i);
-    }
-    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as SharedBoxEnvelope;
-    if (!parsed?.memoId || !parsed?.ciphertext || !parsed?.iv || !parsed?.salt) {
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
   }
 }
 
@@ -307,6 +270,9 @@ export function EncryptedMemoTab({
         if (decoded) {
           setSharedBox(decoded);
           setDirectMemoQuery(decoded.memoId);
+          if (decoded.code) {
+            setDirectCodeInput(decoded.code);
+          }
           if (
             decoded.contract &&
             isAddress(decoded.contract) &&
@@ -424,16 +390,13 @@ export function EncryptedMemoTab({
     void loadPublicExplorer();
   }, [loadPublicExplorer]);
 
-  // Clear stale decrypted browser memory and stale shared link box when wallet changes
+  // Clear stale decrypted browser memory when wallet changes
   useEffect(() => {
     setDecryptedMessages({});
     setMemoActionErrors({});
     setDirectDecrypted(null);
     setDirectError(null);
-    if (sharedBox && address && sharedBox.recipient.toLowerCase() !== address.toLowerCase()) {
-      setSharedBox(null);
-    }
-  }, [address, sharedBox]);
+  }, [address]);
 
   async function handleDeployEscrowContract() {
     if (!isConnected || !address || !walletClient) {
@@ -814,6 +777,7 @@ export function EncryptedMemoTab({
         ciphertext: envelope.ciphertext,
         iv: envelope.iv,
         salt: envelope.salt,
+        code: accessCode,
         txHash: memoTxHash,
         expiresAt: expiresAtIso,
       });
@@ -1179,33 +1143,29 @@ export function EncryptedMemoTab({
   function handleDirectMemoInputChange(val: string) {
     setDirectMemoQuery(val);
     setDirectError(null);
-    const trimmed = val.trim();
-    if (trimmed.includes("memoId=") || trimmed.includes("#box=")) {
-      try {
-        const parsedUrl = new URL(
-          trimmed.startsWith("http") ? trimmed : `https://qms.local/${trimmed.replace(/^\/+/, "")}`
-        );
-        const mId = parsedUrl.searchParams.get("memoId");
-        const cAddr = parsedUrl.searchParams.get("contract");
-        if (cAddr && isAddress(cAddr) && !QMS_MEMO_ESCROW_CONTRACT_ADDRESS) {
-          setSavedContractAddress(cAddr as Address);
-          if (typeof window !== "undefined") {
-            window.localStorage.setItem(MEMO_ESCROW_CONTRACT_STORAGE_KEY, cAddr);
-          }
+    const parsed = parseMemoShareLink(val);
+    if (parsed) {
+      if (
+        parsed.contract &&
+        isAddress(parsed.contract) &&
+        !QMS_MEMO_ESCROW_CONTRACT_ADDRESS
+      ) {
+        setSavedContractAddress(parsed.contract as Address);
+        if (typeof window !== "undefined") {
+          window.localStorage.setItem(
+            MEMO_ESCROW_CONTRACT_STORAGE_KEY,
+            parsed.contract
+          );
         }
-        if (mId) setDirectMemoQuery(mId);
-        if (parsedUrl.hash.includes("box=")) {
-          const boxStr = new URLSearchParams(parsedUrl.hash.slice(1)).get("box");
-          if (boxStr) {
-            const box = decodeShareBox(boxStr);
-            if (box) {
-              setSharedBox(box);
-              setDirectMemoQuery(box.memoId);
-            }
-          }
+      }
+      if (parsed.memoId) {
+        setDirectMemoQuery(parsed.memoId);
+      }
+      if (parsed.box) {
+        setSharedBox(parsed.box);
+        if (parsed.box.code) {
+          setDirectCodeInput(parsed.box.code);
         }
-      } catch {
-        // Ignore partial URL edits
       }
     }
   }
@@ -1220,9 +1180,20 @@ export function EncryptedMemoTab({
       return;
     }
 
-    const code = directCodeInput.trim();
+    const matchingBox =
+      sharedBox &&
+      (!directMemoQuery.trim() ||
+        sharedBox.memoId.toLowerCase() === directMemoQuery.trim().toLowerCase())
+        ? sharedBox
+        : null;
+
+    const code = directCodeInput.trim() || matchingBox?.code?.trim() || "";
     if (!code) {
-      setDirectError("Enter the one-time access code.");
+      setDirectError(
+        matchingBox
+          ? "This older Share Link does not embed the access code — enter the one-time access code in the second box."
+          : "Enter the one-time access code."
+      );
       return;
     }
 
@@ -1233,32 +1204,65 @@ export function EncryptedMemoTab({
 
       // When user provides ONLY the access code (leaving Memo ID blank), automatically match across received memos
       if (!targetMemoId) {
-        const receivedWithCipher = categorizedMemos.memos_received.filter(
-          (m) => Boolean(m.ciphertext && m.iv && m.salt)
-        );
-
-        // Prefer unused memos first, then check used ones so replay gives "already been used" accurately
-        const orderedCandidates = [
-          ...receivedWithCipher.filter((m) => m.code_status !== "used"),
-          ...receivedWithCipher.filter((m) => m.code_status === "used"),
-        ];
-
-        for (const candidate of orderedCandidates) {
-          try {
-            await decryptPrivateContent({
-              ciphertext: candidate.ciphertext,
-              iv: candidate.iv,
-              salt: candidate.salt,
-              secret: code,
-              senderAddress: candidate.sender_address,
-              recipientAddress: candidate.recipient_address,
-            });
-            matchedMemoRecord = candidate;
-            targetMemoId = candidate.memo_id ?? candidate.id;
-            break;
-          } catch {
-            // Try next candidate
+        const findMatchingCandidate = async (
+          list: PublicEncryptedMemoRecord[]
+        ) => {
+          const receivedWithCipher = list.filter(
+            (m) =>
+              m.recipient_address.toLowerCase() === address.toLowerCase() &&
+              Boolean(m.ciphertext && m.iv && m.salt)
+          );
+          // Prefer unused memos first, then check used ones so replay gives "already been used" accurately
+          const ordered = [
+            ...receivedWithCipher.filter((m) => m.code_status !== "used"),
+            ...receivedWithCipher.filter((m) => m.code_status === "used"),
+          ];
+          for (const candidate of ordered) {
+            try {
+              await decryptPrivateContent({
+                ciphertext: candidate.ciphertext,
+                iv: candidate.iv,
+                salt: candidate.salt,
+                secret: code,
+                senderAddress: candidate.sender_address,
+                recipientAddress: candidate.recipient_address,
+              });
+              return candidate;
+            } catch {
+              // Try next candidate
+            }
           }
+          return undefined;
+        };
+
+        let latestReceived = categorizedMemos.memos_received;
+        matchedMemoRecord = await findMatchingCandidate(latestReceived);
+
+        // If no cached match yet (e.g. memo just arrived on-chain), fetch latest from RPC/API automatically
+        if (!matchedMemoRecord) {
+          const params = new URLSearchParams({ address });
+          if (activeContractAddress) {
+            params.set("contractAddress", activeContractAddress);
+          }
+          const freshRes = await fetch(`/api/memos?${params.toString()}`, {
+            cache: "no-store",
+          }).catch(() => null);
+          if (freshRes?.ok) {
+            const freshJson = (await freshRes.json()) as {
+              memos?: PublicEncryptedMemoRecord[];
+            };
+            if (freshJson.memos) {
+              setMemos(freshJson.memos);
+              latestReceived = freshJson.memos.filter(
+                (m) => m.recipient_address.toLowerCase() === address.toLowerCase()
+              );
+              matchedMemoRecord = await findMatchingCandidate(latestReceived);
+            }
+          }
+        }
+
+        if (matchedMemoRecord) {
+          targetMemoId = matchedMemoRecord.memo_id ?? matchedMemoRecord.id;
         }
 
         if (!targetMemoId && sharedBox && sharedBox.recipient.toLowerCase() === address.toLowerCase()) {
@@ -1279,8 +1283,8 @@ export function EncryptedMemoTab({
 
         if (!targetMemoId) {
           const fallbackReceived =
-            categorizedMemos.memos_received.find((m) => m.code_status !== "used") ??
-            categorizedMemos.memos_received[0];
+            latestReceived.find((m) => m.code_status !== "used") ??
+            latestReceived[0];
           if (
             fallbackReceived?.is_onchain_only &&
             !fallbackReceived.ciphertext &&
@@ -1324,6 +1328,10 @@ export function EncryptedMemoTab({
         }));
       }
       setDirectCodeInput("");
+      if (sharedBox && sharedBox.memoId.toLowerCase() === result.memoId.toLowerCase()) {
+        setSharedBox(null);
+        setDirectMemoQuery("");
+      }
       pushToast({
         title: "Memo decrypted",
         description: result.backendRedeemed
@@ -2085,11 +2093,22 @@ export function EncryptedMemoTab({
                 <div className="flex items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5FC]">
                   <KeyRound className="h-4 w-4 text-[#0D58F2] dark:text-[#67E8F9]" />
                   <span>Redeem Access Code (Recipient)</span>
+                  {sharedBox ? (
+                    <Badge variant="success" className="text-[10px]">
+                      Share Link Loaded
+                    </Badge>
+                  ) : null}
                 </div>
                 <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
                   Wallet: {truncateHex(address, 6, 4)}
                 </span>
               </div>
+
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                <strong>Method 1 (Code only):</strong> Enter your one-time access code
+                on the right. <strong>Method 2 (Share Link):</strong> Paste or open the
+                sender&apos;s Share Link on the left and click Redeem.
+              </p>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <Input

@@ -5,12 +5,15 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseEther } from "viem";
 import {
+  decodeShareBox,
   decryptPrivateContent,
   deriveAccessCodeCommitment,
+  encodeShareBox,
   encryptPrivateContent,
   generateMemoIdHex,
   generateOneTimeAccessCode,
   generateShareSecret,
+  parseMemoShareLink,
 } from "@/lib/privacy-crypto";
 import {
   CANONICAL_QMS_TOKENS,
@@ -400,5 +403,82 @@ describe("Persistence for memos, private invoices, strategy, governance, and pre
         "getMemoIdsSlice",
       ])
     );
+  });
+
+  it("supports both Method 1 (code-only cross-browser) and Method 2 (Share Link one-click) with single-use enforcement", async () => {
+    const memoId = generateMemoIdHex();
+    const contractAddr = "0x4444444444444444444444444444444444444444";
+    const accessCode = "everything";
+    const plaintext = "Pay 0.02 USDC to contractor";
+
+    const envelope = await encryptPrivateContent({
+      plaintext,
+      secret: accessCode,
+      senderAddress: SENDER,
+      recipientAddress: RECIPIENT,
+    });
+
+    // Method 2: Share Link round-trip encodes & parses memoId, contract, envelope, and code
+    const token = encodeShareBox({
+      memoId,
+      contract: contractAddr,
+      sender: SENDER.toLowerCase(),
+      recipient: RECIPIENT.toLowerCase(),
+      ciphertext: envelope.ciphertext,
+      iv: envelope.iv,
+      salt: envelope.salt,
+      code: accessCode,
+      expiresAt: null,
+    });
+    const shareUrl = `https://qms-pluse.vercel.app/pay?tab=memo&contract=${contractAddr}&memoId=${memoId}#box=${token}`;
+    const parsedLink = parseMemoShareLink(shareUrl);
+
+    expect(parsedLink).not.toBeNull();
+    expect(parsedLink?.memoId).toBe(memoId);
+    expect(parsedLink?.contract).toBe(contractAddr);
+    expect(parsedLink?.box?.code).toBe(accessCode);
+    expect(decodeShareBox(token)?.ciphertext).toBe(envelope.ciphertext);
+
+    // Decrypt directly from the Share Link box without re-entering the code manually
+    const boxDecrypted = await decryptPrivateContent({
+      ciphertext: parsedLink!.box!.ciphertext,
+      iv: parsedLink!.box!.iv,
+      salt: parsedLink!.box!.salt,
+      secret: parsedLink!.box!.code!,
+      senderAddress: parsedLink!.box!.sender,
+      recipientAddress: parsedLink!.box!.recipient,
+    });
+    expect(boxDecrypted).toBe(plaintext);
+
+    // Persistence single-use parity: once redeemed via Share Link, Code-only cannot reuse it (and vice versa)
+    const commitment = await deriveAccessCodeCommitment({
+      memoId,
+      recipientAddress: RECIPIENT,
+      accessCode,
+    });
+    await createEncryptedMemo({
+      memoId,
+      contractAddress: contractAddr,
+      senderAddress: SENDER,
+      recipientAddress: RECIPIENT,
+      txHash: null,
+      ...envelope,
+      expiresAt: null,
+      accessCodeCommitment: commitment,
+    });
+
+    const firstRedeem = await redeemEncryptedMemoCode({
+      idOrMemoId: memoId,
+      recipientAddress: RECIPIENT,
+      redeemCommitment: commitment,
+    });
+    expect(firstRedeem.status).toBe("redeemed");
+
+    const secondAttempt = await redeemEncryptedMemoCode({
+      idOrMemoId: memoId,
+      recipientAddress: RECIPIENT,
+      redeemCommitment: commitment,
+    });
+    expect(secondAttempt.status).toBe("already_used");
   });
 });
