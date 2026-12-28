@@ -128,7 +128,56 @@ function getPaymentBadgeVariant(
   }
 }
 
-export function EncryptedMemoTab() {
+interface SharedBoxEnvelope {
+  memoId: string;
+  contract?: string;
+  sender: string;
+  recipient: string;
+  ciphertext: string;
+  iv: string;
+  salt: string;
+  txHash?: string | null;
+  expiresAt?: string | null;
+}
+
+function encodeShareBox(payload: SharedBoxEnvelope): string {
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]!);
+  }
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeShareBox(token: string): SharedBoxEnvelope | null {
+  try {
+    const b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "===".slice((b64.length + 3) % 4);
+    const bin = atob(padded);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as SharedBoxEnvelope;
+    if (!parsed?.memoId || !parsed?.ciphertext || !parsed?.iv || !parsed?.salt) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+interface EncryptedMemoTabProps {
+  initialMemoId?: string;
+  initialContractAddress?: string;
+}
+
+export function EncryptedMemoTab({
+  initialMemoId,
+  initialContractAddress,
+}: EncryptedMemoTabProps = {}) {
   const { address, chainId, isConnected } = useAccount();
   const { authenticatedAddress } = useQmsPulse();
   const publicClient = usePublicClient({ chainId: QMS_TESTNET.chainId });
@@ -148,6 +197,7 @@ export function EncryptedMemoTab() {
   // Create form state
   const [recipient, setRecipient] = useState("");
   const [plaintext, setPlaintext] = useState("");
+  const [manualAccessCode, setManualAccessCode] = useState("");
   const [expiryLocal, setExpiryLocal] = useState("");
   const [attachPayment, setAttachPayment] = useState(false);
   const [selectedToken, setSelectedToken] = useState<SelectableToken>({
@@ -165,18 +215,30 @@ export function EncryptedMemoTab() {
   const [issuedReceipt, setIssuedReceipt] = useState<{
     memoId: string;
     accessCode: string;
+    shareUrl: string;
     recipient: string;
     txHash: string;
     expiresAt: string | null;
     paymentSummary: string | null;
   } | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
 
   // Dashboard memos + redemption + claim/refund
   const [memos, setMemos] = useState<PublicEncryptedMemoRecord[]>([]);
   const [loadingMemos, setLoadingMemos] = useState(false);
   const [roleTab, setRoleTab] = useState<MemoRoleTab>("memos_received");
   const [redeemInputs, setRedeemInputs] = useState<Record<string, string>>({});
+  const [directMemoQuery, setDirectMemoQuery] = useState(initialMemoId ?? "");
+  const [directCodeInput, setDirectCodeInput] = useState("");
+  const [sharedBox, setSharedBox] = useState<SharedBoxEnvelope | null>(null);
+  const [directError, setDirectError] = useState<string | null>(null);
+  const [directDecrypted, setDirectDecrypted] = useState<{
+    memoId: string;
+    message: string;
+    sender: string;
+  } | null>(null);
+  const [redeemingDirect, setRedeemingDirect] = useState(false);
   const [redeemingId, setRedeemingId] = useState<string | null>(null);
   const [settlingId, setSettlingId] = useState<string | null>(null);
   const [decryptedMessages, setDecryptedMessages] = useState<
@@ -196,12 +258,52 @@ export function EncryptedMemoTab() {
     useState<ExplorerStatusFilter>("ALL");
 
   useEffect(() => {
-    if (QMS_MEMO_ESCROW_CONTRACT_ADDRESS || typeof window === "undefined") return;
-    const saved = window.localStorage.getItem(MEMO_ESCROW_CONTRACT_STORAGE_KEY);
-    if (saved && isAddress(saved)) {
-      setSavedContractAddress(saved as Address);
+    if (typeof window === "undefined") return;
+
+    if (
+      initialContractAddress &&
+      isAddress(initialContractAddress) &&
+      !QMS_MEMO_ESCROW_CONTRACT_ADDRESS
+    ) {
+      window.localStorage.setItem(
+        MEMO_ESCROW_CONTRACT_STORAGE_KEY,
+        initialContractAddress
+      );
+      setSavedContractAddress(initialContractAddress as Address);
+    } else if (!QMS_MEMO_ESCROW_CONTRACT_ADDRESS) {
+      const saved = window.localStorage.getItem(MEMO_ESCROW_CONTRACT_STORAGE_KEY);
+      if (saved && isAddress(saved)) {
+        setSavedContractAddress(saved as Address);
+      }
     }
-  }, []);
+
+    if (initialMemoId) {
+      setDirectMemoQuery(initialMemoId);
+    }
+
+    const hash = window.location.hash;
+    if (hash && hash.includes("box=")) {
+      const boxParam = new URLSearchParams(hash.slice(1)).get("box");
+      if (boxParam) {
+        const decoded = decodeShareBox(boxParam);
+        if (decoded) {
+          setSharedBox(decoded);
+          setDirectMemoQuery(decoded.memoId);
+          if (
+            decoded.contract &&
+            isAddress(decoded.contract) &&
+            !QMS_MEMO_ESCROW_CONTRACT_ADDRESS
+          ) {
+            window.localStorage.setItem(
+              MEMO_ESCROW_CONTRACT_STORAGE_KEY,
+              decoded.contract
+            );
+            setSavedContractAddress(decoded.contract as Address);
+          }
+        }
+      }
+    }
+  }, [initialContractAddress, initialMemoId]);
 
   const activeContractAddress =
     QMS_MEMO_ESCROW_CONTRACT_ADDRESS ?? savedContractAddress;
@@ -213,20 +315,38 @@ export function EncryptedMemoTab() {
     }
     setLoadingMemos(true);
     try {
-      const res = await fetch(
-        `/api/memos?address=${encodeURIComponent(address)}`,
-        { cache: "no-store" }
-      );
+      const params = new URLSearchParams({ address });
+      if (activeContractAddress) {
+        params.set("contractAddress", activeContractAddress);
+      }
+      const res = await fetch(`/api/memos?${params.toString()}`, {
+        cache: "no-store",
+      });
       if (res.ok) {
         const json = (await res.json()) as {
           memos?: PublicEncryptedMemoRecord[];
+          contractAddress?: string | null;
         };
         setMemos(json.memos ?? []);
+        if (
+          json.contractAddress &&
+          isAddress(json.contractAddress) &&
+          !activeContractAddress &&
+          !QMS_MEMO_ESCROW_CONTRACT_ADDRESS
+        ) {
+          setSavedContractAddress(json.contractAddress as Address);
+          if (typeof window !== "undefined") {
+            window.localStorage.setItem(
+              MEMO_ESCROW_CONTRACT_STORAGE_KEY,
+              json.contractAddress
+            );
+          }
+        }
       }
     } finally {
       setLoadingMemos(false);
     }
-  }, [address]);
+  }, [address, activeContractAddress]);
 
   const loadPublicExplorer = useCallback(async () => {
     setLoadingExplorer(true);
@@ -242,11 +362,26 @@ export function EncryptedMemoTab() {
       const res = await fetch(`/api/memos/escrow${qs}`, { cache: "no-store" });
       if (res.ok) {
         const json = (await res.json()) as {
+          contractAddress?: string | null;
           contractDeployed?: boolean;
           records?: PublicEscrowPaymentRecord[];
         };
         setEscrowDeployed(Boolean(json.contractDeployed));
         setEscrowRecords(json.records ?? []);
+        if (
+          json.contractAddress &&
+          isAddress(json.contractAddress) &&
+          !activeContractAddress &&
+          !QMS_MEMO_ESCROW_CONTRACT_ADDRESS
+        ) {
+          setSavedContractAddress(json.contractAddress as Address);
+          if (typeof window !== "undefined") {
+            window.localStorage.setItem(
+              MEMO_ESCROW_CONTRACT_STORAGE_KEY,
+              json.contractAddress
+            );
+          }
+        }
       }
     } finally {
       setLoadingExplorer(false);
@@ -313,12 +448,20 @@ export function EncryptedMemoTab() {
         );
       }
       setSavedContractAddress(receipt.contractAddress);
+      await fetch("/api/memos/escrow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "register_contract",
+          contractAddress: receipt.contractAddress,
+        }),
+      }).catch(() => {});
       pushToast({
         title: "QmsMemoEscrow deployed",
         description: `Live at ${truncateHex(receipt.contractAddress)} on Chain ${QMS_TESTNET.chainId}.`,
         variant: "success",
       });
-      await loadPublicExplorer();
+      await Promise.all([loadMemos(), loadPublicExplorer()]);
     } catch (err) {
       pushToast({
         title: "Deployment failed",
@@ -359,12 +502,20 @@ export function EncryptedMemoTab() {
     }
     setSavedContractAddress(candidate as Address);
     setCustomContractInput("");
+    await fetch("/api/memos/escrow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "register_contract",
+        contractAddress: candidate,
+      }),
+    }).catch(() => {});
     pushToast({
       title: "Escrow contract linked",
       description: `Using ${truncateHex(candidate)} on ${QMS_TESTNET.name}.`,
       variant: "success",
     });
-    await loadPublicExplorer();
+    await Promise.all([loadMemos(), loadPublicExplorer()]);
   }
 
   async function handleCreateEncryptedMemo(e: React.FormEvent) {
@@ -403,6 +554,14 @@ export function EncryptedMemoTab() {
 
     if (!plaintext.trim()) {
       setFormError("Enter a private memo message to encrypt.");
+      return;
+    }
+
+    const trimmedManualCode = manualAccessCode.trim();
+    if (trimmedManualCode && trimmedManualCode.length < 6) {
+      setFormError(
+        "Custom manual access code must be at least 6 characters (or leave blank to auto-generate)."
+      );
       return;
     }
 
@@ -466,7 +625,7 @@ export function EncryptedMemoTab() {
       setTxProgress("Encrypting message locally and generating 125-bit access code…");
 
       const memoId = generateMemoIdHex();
-      const accessCode = generateOneTimeAccessCode();
+      const accessCode = trimmedManualCode || generateOneTimeAccessCode();
 
       const envelope = await encryptPrivateContent({
         plaintext: plaintext.trim(),
@@ -584,9 +743,25 @@ export function EncryptedMemoTab() {
         ? `${formatTokenUnits(paymentUnits, selectedToken.decimals, 6)} ${selectedToken.symbol}`
         : null;
 
+      const boxToken = encodeShareBox({
+        memoId,
+        contract: activeContractAddress,
+        sender: address.toLowerCase(),
+        recipient: trimmedRecipient.toLowerCase(),
+        ciphertext: envelope.ciphertext,
+        iv: envelope.iv,
+        salt: envelope.salt,
+        txHash: memoTxHash,
+        expiresAt: expiresAtIso,
+      });
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
+      const shareUrl = `${origin}/pay?tab=memo&contract=${activeContractAddress}&memoId=${memoId}#box=${boxToken}`;
+
       setIssuedReceipt({
         memoId,
         accessCode,
+        shareUrl,
         recipient: trimmedRecipient,
         txHash: memoTxHash,
         expiresAt: expiresAtIso,
@@ -594,6 +769,7 @@ export function EncryptedMemoTab() {
       });
 
       setPlaintext("");
+      setManualAccessCode("");
       setPaymentAmount("");
       setExpiryLocal("");
       setAttachPayment(false);
@@ -614,6 +790,231 @@ export function EncryptedMemoTab() {
     } finally {
       setSubmitting(false);
       setTxProgress(null);
+    }
+  }
+
+  async function verifyAndRedeemCode(input: {
+    memoIdentifier: string;
+    codeInput: string;
+    fallbackBox?: SharedBoxEnvelope | null;
+    recordKey?: string;
+  }) {
+    if (!address || !isConnected) {
+      throw new Error("Connect the authorized recipient wallet first.");
+    }
+
+    const code = input.codeInput.trim();
+    if (!code) {
+      throw new Error("Enter the one-time access code.");
+    }
+
+    const isSessionVerified =
+      Boolean(authenticatedAddress) &&
+      authenticatedAddress!.toLowerCase() === address.toLowerCase();
+
+    const redeemCommitment = await deriveAccessCodeCommitment({
+      memoId: input.memoIdentifier,
+      recipientAddress: address,
+      accessCode: code,
+    });
+
+    let signature: `0x${string}` | undefined;
+    let signedTimestamp: number | undefined;
+
+    if (!isSessionVerified) {
+      const ts = Date.now();
+      const signMsg = [
+        "QMS Pulse One-Time Memo Redemption",
+        `Memo ID: ${input.memoIdentifier}`,
+        `Recipient: ${address.toLowerCase()}`,
+        `Commitment: ${redeemCommitment.toLowerCase()}`,
+        `Timestamp: ${ts}`,
+      ].join("\n");
+      signature = await signMessageAsync({ message: signMsg });
+      signedTimestamp = ts;
+    }
+
+    const res = await fetch("/api/memos/redeem", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        memoId: input.memoIdentifier,
+        recipientAddress: address,
+        redeemCommitment,
+        signature,
+        signedTimestamp,
+      }),
+    });
+
+    const json = (await res.json()) as {
+      error?: string;
+      codeStatus?: "unused" | "used" | "expired";
+      memo?: PublicEncryptedMemoRecord;
+    };
+
+    if (res.status === 404 && input.fallbackBox && input.fallbackBox.memoId.toLowerCase() === input.memoIdentifier.toLowerCase()) {
+      if (input.fallbackBox.recipient.toLowerCase() !== address.toLowerCase()) {
+        throw new Error("Only the authorized recipient wallet can decrypt this memo.");
+      }
+      if (
+        input.fallbackBox.expiresAt &&
+        Date.parse(input.fallbackBox.expiresAt) <= Date.now()
+      ) {
+        throw new Error("This access code has expired.");
+      }
+      const decryptedFallback = await decryptPrivateContent({
+        ciphertext: input.fallbackBox.ciphertext,
+        iv: input.fallbackBox.iv,
+        salt: input.fallbackBox.salt,
+        secret: code,
+        senderAddress: input.fallbackBox.sender,
+        recipientAddress: input.fallbackBox.recipient,
+      });
+      return {
+        decrypted: decryptedFallback,
+        sender: input.fallbackBox.sender,
+        memoId: input.fallbackBox.memoId,
+        backendRedeemed: false,
+      };
+    }
+
+    if (!res.ok) {
+      if (json.codeStatus && input.recordKey) {
+        setMemos((prev) =>
+          prev.map((m) =>
+            m.id === input.recordKey ? { ...m, code_status: json.codeStatus } : m
+          )
+        );
+      }
+      throw new Error(json.error || "Access code verification failed.");
+    }
+
+    const targetMemo = json.memo;
+    if (!targetMemo || !targetMemo.ciphertext) {
+      if (input.fallbackBox && input.fallbackBox.recipient.toLowerCase() === address.toLowerCase()) {
+        const decryptedFromBox = await decryptPrivateContent({
+          ciphertext: input.fallbackBox.ciphertext,
+          iv: input.fallbackBox.iv,
+          salt: input.fallbackBox.salt,
+          secret: code,
+          senderAddress: input.fallbackBox.sender,
+          recipientAddress: input.fallbackBox.recipient,
+        });
+        return {
+          decrypted: decryptedFromBox,
+          sender: input.fallbackBox.sender,
+          memoId: input.fallbackBox.memoId,
+          backendRedeemed: true,
+        };
+      }
+      throw new Error("Encrypted payload unavailable on this instance.");
+    }
+
+    const decrypted = await decryptPrivateContent({
+      ciphertext: targetMemo.ciphertext,
+      iv: targetMemo.iv,
+      salt: targetMemo.salt,
+      secret: code,
+      senderAddress: targetMemo.sender_address,
+      recipientAddress: targetMemo.recipient_address,
+    });
+
+    return {
+      decrypted,
+      sender: targetMemo.sender_address,
+      memoId: targetMemo.memo_id ?? targetMemo.id,
+      backendRedeemed: true,
+    };
+  }
+
+  function handleDirectMemoInputChange(val: string) {
+    setDirectMemoQuery(val);
+    setDirectError(null);
+    const trimmed = val.trim();
+    if (trimmed.includes("memoId=") || trimmed.includes("#box=")) {
+      try {
+        const parsedUrl = new URL(
+          trimmed.startsWith("http") ? trimmed : `https://qms.local/${trimmed.replace(/^\/+/, "")}`
+        );
+        const mId = parsedUrl.searchParams.get("memoId");
+        const cAddr = parsedUrl.searchParams.get("contract");
+        if (cAddr && isAddress(cAddr) && !QMS_MEMO_ESCROW_CONTRACT_ADDRESS) {
+          setSavedContractAddress(cAddr as Address);
+          if (typeof window !== "undefined") {
+            window.localStorage.setItem(MEMO_ESCROW_CONTRACT_STORAGE_KEY, cAddr);
+          }
+        }
+        if (mId) setDirectMemoQuery(mId);
+        if (parsedUrl.hash.includes("box=")) {
+          const boxStr = new URLSearchParams(parsedUrl.hash.slice(1)).get("box");
+          if (boxStr) {
+            const box = decodeShareBox(boxStr);
+            if (box) {
+              setSharedBox(box);
+              setDirectMemoQuery(box.memoId);
+            }
+          }
+        }
+      } catch {
+        // Ignore partial URL edits
+      }
+    }
+  }
+
+  async function handleDirectRedeem(e: React.FormEvent) {
+    e.preventDefault();
+    setDirectError(null);
+    setDirectDecrypted(null);
+
+    if (!address || !isConnected) {
+      setDirectError("Connect the authorized recipient wallet first.");
+      return;
+    }
+
+    const firstReceived = categorizedMemos.memos_received.find(
+      (m) => m.code_status !== "used"
+    ) ?? categorizedMemos.memos_received[0];
+
+    const targetMemoId =
+      directMemoQuery.trim() ||
+      sharedBox?.memoId ||
+      firstReceived?.memo_id ||
+      firstReceived?.id ||
+      "";
+
+    if (!targetMemoId) {
+      setDirectError(
+        "Paste the Memo ID or Share Link from the sender (or refresh once received)."
+      );
+      return;
+    }
+
+    setRedeemingDirect(true);
+    try {
+      const result = await verifyAndRedeemCode({
+        memoIdentifier: targetMemoId,
+        codeInput: directCodeInput,
+        fallbackBox: sharedBox,
+      });
+
+      setDirectDecrypted({
+        memoId: result.memoId,
+        message: result.decrypted,
+        sender: result.sender,
+      });
+      setDirectCodeInput("");
+      pushToast({
+        title: "Memo decrypted",
+        description: result.backendRedeemed
+          ? "One-time access code verified and marked as USED."
+          : "Decrypted locally via recipient wallet verification.",
+        variant: "success",
+      });
+      await loadMemos();
+    } catch (err) {
+      setDirectError(friendlyWalletError(err));
+    } finally {
+      setRedeemingDirect(false);
     }
   }
 
@@ -640,81 +1041,20 @@ export function EncryptedMemoTab() {
     setMemoActionErrors((prev) => ({ ...prev, [memo.id]: "" }));
 
     try {
-      const isSessionVerified =
-        Boolean(authenticatedAddress) &&
-        authenticatedAddress!.toLowerCase() === address.toLowerCase();
-
-      let redeemCommitment: `0x${string}`;
-      try {
-        redeemCommitment = await deriveAccessCodeCommitment({
-          memoId: memoIdentifier,
-          recipientAddress: address,
-          accessCode: codeInput,
-        });
-      } catch {
-        throw new Error("Unable to hash access code in this browser.");
-      }
-
-      let signature: `0x${string}` | undefined;
-      let signedTimestamp: number | undefined;
-
-      if (!isSessionVerified) {
-        const ts = Date.now();
-        const signMsg = [
-          "QMS Pulse One-Time Memo Redemption",
-          `Memo ID: ${memoIdentifier}`,
-          `Recipient: ${address.toLowerCase()}`,
-          `Commitment: ${redeemCommitment.toLowerCase()}`,
-          `Timestamp: ${ts}`,
-        ].join("\n");
-        signature = await signMessageAsync({ message: signMsg });
-        signedTimestamp = ts;
-      }
-
-      const res = await fetch("/api/memos/redeem", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          memoId: memoIdentifier,
-          recipientAddress: address,
-          redeemCommitment,
-          signature,
-          signedTimestamp,
-        }),
+      const result = await verifyAndRedeemCode({
+        memoIdentifier,
+        codeInput,
+        fallbackBox: sharedBox,
+        recordKey: memo.id,
       });
 
-      const json = (await res.json()) as {
-        error?: string;
-        codeStatus?: "unused" | "used" | "expired";
-        memo?: PublicEncryptedMemoRecord;
-      };
-
-      if (!res.ok) {
-        if (json.codeStatus) {
-          setMemos((prev) =>
-            prev.map((m) =>
-              m.id === memo.id ? { ...m, code_status: json.codeStatus } : m
-            )
-          );
-        }
-        throw new Error(json.error || "Access code verification failed.");
-      }
-
-      const targetMemo = json.memo ?? memo;
-      const decrypted = await decryptPrivateContent({
-        ciphertext: targetMemo.ciphertext,
-        iv: targetMemo.iv,
-        salt: targetMemo.salt,
-        secret: codeInput,
-        senderAddress: targetMemo.sender_address,
-        recipientAddress: targetMemo.recipient_address,
-      });
-
-      setDecryptedMessages((prev) => ({ ...prev, [memo.id]: decrypted }));
+      setDecryptedMessages((prev) => ({ ...prev, [memo.id]: result.decrypted }));
       setRedeemInputs((prev) => ({ ...prev, [memo.id]: "" }));
       pushToast({
         title: "One-time access code redeemed",
-        description: "Memo decrypted locally and code permanently marked as USED.",
+        description: result.backendRedeemed
+          ? "Memo decrypted locally and code permanently marked as USED."
+          : "Decrypted locally via recipient wallet verification.",
         variant: "success",
       });
       await loadMemos();
@@ -1054,6 +1394,36 @@ export function EncryptedMemoTab() {
               </div>
             </div>
 
+            {/* Manual or Auto-Generated One-Time Access Code */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="memo-access-code"
+                  className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5FC]"
+                >
+                  One-Time Access Code (Manual or Auto-Generated)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setManualAccessCode(generateOneTimeAccessCode())}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D58F2] hover:underline dark:text-[#67E8F9]"
+                >
+                  <KeyRound className="h-3 w-3" aria-hidden="true" />
+                  <span>Generate Code</span>
+                </button>
+              </div>
+              <Input
+                id="memo-access-code"
+                value={manualAccessCode}
+                onChange={(e) => setManualAccessCode(e.target.value)}
+                placeholder="Type your own secret code (min 6 chars) or leave blank to auto-generate QMS-…"
+                className="font-mono text-xs"
+              />
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Single-use code bound to the recipient wallet. Never written plaintext on-chain or in DB.
+              </p>
+            </div>
+
             {/* Optional Attach Multi-Token Payment */}
             <div className="rounded-2xl border border-slate-200 bg-[#F8FAFF] p-4 dark:border-[#283963] dark:bg-[#10182C]">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1218,23 +1588,43 @@ export function EncryptedMemoTab() {
                 <code className="select-all font-mono text-sm font-bold text-[#0F172A] dark:text-[#67E8F9]">
                   {issuedReceipt.accessCode}
                 </code>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(issuedReceipt.accessCode);
-                    setCopiedCode(true);
-                    setTimeout(() => setCopiedCode(false), 1800);
-                  }}
-                >
-                  {copiedCode ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  <span>{copiedCode ? "Copied" : "Copy Access Code"}</span>
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(issuedReceipt.accessCode);
+                      setCopiedCode(true);
+                      setTimeout(() => setCopiedCode(false), 1800);
+                    }}
+                  >
+                    {copiedCode ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copiedCode ? "Copied" : "Copy Access Code"}</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(issuedReceipt.shareUrl);
+                      setCopiedShareLink(true);
+                      setTimeout(() => setCopiedShareLink(false), 1800);
+                    }}
+                  >
+                    {copiedShareLink ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copiedShareLink ? "Link Copied" : "Copy Share Link"}</span>
+                  </Button>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-slate-600 dark:text-slate-300">
@@ -1324,7 +1714,76 @@ export function EncryptedMemoTab() {
           </div>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="space-y-4">
+          {/* Always-Visible Recipient Code Redemption Box */}
+          {isConnected && address ? (
+            <form
+              onSubmit={handleDirectRedeem}
+              className="space-y-3 rounded-xl border border-[#BFD8FF] bg-[#F2F7FF]/90 p-4 text-xs dark:border-[#2C4478] dark:bg-[#131F3E]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5FC]">
+                  <KeyRound className="h-4 w-4 text-[#0D58F2] dark:text-[#67E8F9]" />
+                  <span>Redeem Access Code (Recipient)</span>
+                </div>
+                <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                  Wallet: {truncateHex(address, 6, 4)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <Input
+                  value={directMemoQuery}
+                  onChange={(e) => handleDirectMemoInputChange(e.target.value)}
+                  placeholder="Memo ID (0x…) or paste Share Link from sender"
+                  aria-label="Memo ID or Share Link"
+                  className="h-8 font-mono text-xs"
+                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={directCodeInput}
+                    onChange={(e) => setDirectCodeInput(e.target.value)}
+                    placeholder="Enter one-time access code (manual or QMS-…)"
+                    aria-label="One-time access code"
+                    className="h-8 flex-1 font-mono text-xs"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={redeemingDirect}
+                  >
+                    {redeemingDirect ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{redeemingDirect ? "Redeeming…" : "Redeem"}</span>
+                  </Button>
+                </div>
+              </div>
+
+              {directError ? (
+                <p
+                  role="alert"
+                  className="text-[11px] font-medium text-red-600 dark:text-red-400"
+                >
+                  {directError}
+                </p>
+              ) : null}
+
+              {directDecrypted ? (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-[#0F172A] dark:border-emerald-500/35 dark:bg-emerald-950/30 dark:text-[#F1F5FC]">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                    Decrypted Message · From {truncateHex(directDecrypted.sender)}
+                  </p>
+                  <p className="mt-1 break-words text-xs">
+                    {directDecrypted.message}
+                  </p>
+                </div>
+              ) : null}
+            </form>
+          ) : null}
+
           {!isConnected || !address ? (
             <EmptyState
               icon={<Unlock className="h-5 w-5" aria-hidden="true" />}
@@ -1463,7 +1922,24 @@ export function EncryptedMemoTab() {
                         <p className="mt-1 break-words text-xs">{decrypted}</p>
                       </div>
                     ) : isRecipient ? (
-                      memo.code_status === "used" ? (
+                      memo.is_onchain_only ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-600 dark:border-[#24345C] dark:bg-[#131C33] dark:text-slate-300">
+                          <span>
+                            On-chain memo &amp; escrow detected. Paste the sender&apos;s
+                            Share Link or Memo ID above with your access code to
+                            decrypt the message.
+                          </span>
+                          {memo.memo_id ? (
+                            <button
+                              type="button"
+                              onClick={() => setDirectMemoQuery(memo.memo_id!)}
+                              className="font-mono font-semibold text-[#0D58F2] hover:underline dark:text-[#67E8F9]"
+                            >
+                              Fill Memo ID ↑
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : memo.code_status === "used" ? (
                         <p className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-600 dark:border-[#24345C] dark:bg-[#131C33] dark:text-slate-300">
                           This one-time access code has already been redeemed
                           {memo.redeemed_at

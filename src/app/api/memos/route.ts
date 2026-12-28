@@ -1,16 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { zeroAddress, type Address } from "viem";
+import { isAddress, zeroAddress, type Address } from "viem";
 import { z } from "zod";
-import { QMS_MEMO_ESCROW_ABI } from "@/contracts/qmsMemoEscrow";
+import { ERC20_MINIMAL_ABI, findCanonicalToken } from "@/config/tokens";
+import {
+  QMS_MEMO_ESCROW_ABI,
+  QMS_MEMO_ESCROW_CONTRACT_ADDRESS,
+} from "@/contracts/qmsMemoEscrow";
 import { QMS_TESTNET } from "@/config/network";
 import { getAuthenticatedWallet } from "@/lib/auth";
 import {
   createEncryptedMemo,
   DuplicatePaymentError,
   getActivePersistenceBackend,
+  getSharedMemoEscrowContractAddress,
   listEncryptedMemosForAddress,
   recordVerifiedTransaction,
   sanitizeEncryptedMemo,
+  setSharedMemoEscrowContractAddress,
+  type MemoPaymentStatus,
+  type PublicEncryptedMemoRecord,
 } from "@/lib/persistence";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { executeWithRpcFailover, verifyTransactionOnChain } from "@/lib/rpc";
@@ -50,6 +58,9 @@ const createMemoSchema = z.object({
 
 export async function GET(request: NextRequest) {
   const rawAddress = request.nextUrl.searchParams.get("address");
+  const customContract = request.nextUrl.searchParams
+    .get("contractAddress")
+    ?.trim();
   const sessionWallet = await getAuthenticatedWallet();
 
   let targetAddress = sessionWallet;
@@ -64,26 +75,191 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  let resolvedContract: Address | null = QMS_MEMO_ESCROW_CONTRACT_ADDRESS;
+  if (customContract && isAddress(customContract)) {
+    resolvedContract = customContract as Address;
+  } else if (!resolvedContract) {
+    const shared = await getSharedMemoEscrowContractAddress();
+    if (shared && isAddress(shared)) {
+      resolvedContract = shared as Address;
+    }
+  }
+
   if (!targetAddress) {
     return NextResponse.json({
       memos: [],
+      contractAddress: resolvedContract,
       backend: getActivePersistenceBackend(),
     });
   }
 
-  if (sessionWallet && rawAddress && sessionWallet !== targetAddress) {
-    return NextResponse.json(
-      {
-        error:
-          "Forbidden: authenticated wallet does not match requested inbox.",
-      },
-      { status: 403 }
-    );
+  const persisted = await listEncryptedMemosForAddress(targetAddress);
+  const publicMemos: PublicEncryptedMemoRecord[] = persisted.map(
+    sanitizeEncryptedMemo
+  );
+
+  // Merge live on-chain QmsMemoEscrow memos/payments so recipient always sees attached escrow payments cross-browser
+  if (resolvedContract) {
+    try {
+      await executeWithRpcFailover(async (client) => {
+        const code = await client.getCode({ address: resolvedContract! });
+        if (!code || code === "0x") return;
+
+        const [senderIds, recipientIds] = await Promise.all([
+          client.readContract({
+            address: resolvedContract!,
+            abi: QMS_MEMO_ESCROW_ABI,
+            functionName: "getSenderMemoIds",
+            args: [targetAddress as Address],
+          }),
+          client.readContract({
+            address: resolvedContract!,
+            abi: QMS_MEMO_ESCROW_ABI,
+            functionName: "getRecipientMemoIds",
+            args: [targetAddress as Address],
+          }),
+        ]);
+
+        const uniqueIds = Array.from(
+          new Set([...senderIds, ...recipientIds].map((id) => id.toLowerCase()))
+        ).slice(0, 40);
+
+        const existingByMemoId = new Map(
+          publicMemos
+            .filter((m) => m.memo_id)
+            .map((m) => [m.memo_id!.toLowerCase(), m])
+        );
+
+        await Promise.all(
+          uniqueIds.map(async (memoIdHex) => {
+            try {
+              const [m, effStatus] = await Promise.all([
+                client.readContract({
+                  address: resolvedContract!,
+                  abi: QMS_MEMO_ESCROW_ABI,
+                  functionName: "getMemo",
+                  args: [memoIdHex as `0x${string}`],
+                }),
+                client.readContract({
+                  address: resolvedContract!,
+                  abi: QMS_MEMO_ESCROW_ABI,
+                  functionName: "getEffectiveStatus",
+                  args: [memoIdHex as `0x${string}`],
+                }),
+              ]);
+
+              const effNum = Number(effStatus);
+              const mappedPayStatus: MemoPaymentStatus =
+                !m.hasPayment || effNum === 0
+                  ? "none"
+                  : effNum === 2
+                    ? "claimed"
+                    : effNum === 3
+                      ? "expired"
+                      : effNum === 4
+                        ? "refunded"
+                        : "locked";
+
+              const existing = existingByMemoId.get(memoIdHex);
+              if (existing) {
+                if (existing.has_payment) {
+                  existing.payment_status = mappedPayStatus;
+                }
+                return;
+              }
+
+              const tokenLower = m.token.toLowerCase();
+              let symbol = "QMS";
+              let name = "QMS Native";
+              let decimals = 18;
+              const canonical = findCanonicalToken(tokenLower);
+              if (canonical) {
+                symbol = canonical.symbol;
+                name = canonical.name;
+                decimals = canonical.decimals;
+              } else if (tokenLower !== zeroAddress) {
+                try {
+                  const [s, n, d] = await Promise.all([
+                    client.readContract({
+                      address: m.token,
+                      abi: ERC20_MINIMAL_ABI,
+                      functionName: "symbol",
+                    }),
+                    client.readContract({
+                      address: m.token,
+                      abi: ERC20_MINIMAL_ABI,
+                      functionName: "name",
+                    }),
+                    client.readContract({
+                      address: m.token,
+                      abi: ERC20_MINIMAL_ABI,
+                      functionName: "decimals",
+                    }),
+                  ]);
+                  symbol = String(s || "ERC20");
+                  name = String(n || "Verified ERC-20");
+                  decimals = Number(d);
+                } catch {
+                  symbol = "ERC20";
+                  name = "Token Contract";
+                }
+              }
+
+              const expIso =
+                m.expiresAt > 0n
+                  ? new Date(Number(m.expiresAt) * 1000).toISOString()
+                  : null;
+              const isExpiredNow =
+                Boolean(expIso) && Date.parse(expIso!) <= Date.now();
+
+              publicMemos.push({
+                id: `onchain-${memoIdHex}`,
+                memo_id: memoIdHex,
+                contract_address: resolvedContract!.toLowerCase(),
+                sender_address: m.sender.toLowerCase(),
+                recipient_address: m.recipient.toLowerCase(),
+                tx_hash: null,
+                algorithm: "AES-GCM-256",
+                ciphertext: "",
+                iv: "",
+                salt: "",
+                key_id: "",
+                expires_at: expIso,
+                code_status: isExpiredNow ? "expired" : "unused",
+                redeemed_at: null,
+                redeemed_by: null,
+                has_payment: m.hasPayment,
+                payment_token: tokenLower,
+                payment_symbol: symbol,
+                payment_name: name,
+                payment_decimals: decimals,
+                payment_amount_wei: m.amount.toString(),
+                payment_status: mappedPayStatus,
+                claim_tx_hash: null,
+                refund_tx_hash: null,
+                payment_settled_at:
+                  m.claimedAt > 0n
+                    ? new Date(Number(m.claimedAt) * 1000).toISOString()
+                    : null,
+                is_onchain_only: true,
+                created_at: new Date(Number(m.createdAt) * 1000).toISOString(),
+              });
+            } catch {
+              // Ignore individual lookup failure
+            }
+          })
+        );
+      });
+    } catch {
+      // Keep persisted memos if RPC lookup temporarily unavailable
+    }
   }
 
-  const memos = await listEncryptedMemosForAddress(targetAddress);
+  publicMemos.sort((a, b) => b.created_at.localeCompare(a.created_at));
+
   return NextResponse.json({
-    memos: memos.map(sanitizeEncryptedMemo),
+    memos: publicMemos,
+    contractAddress: resolvedContract,
     backend: getActivePersistenceBackend(),
   });
 }
@@ -226,6 +402,10 @@ export async function POST(request: NextRequest) {
           );
         }
       }
+    }
+
+    if (contractAddress) {
+      await setSharedMemoEscrowContractAddress(contractAddress);
     }
 
     const memo = await createEncryptedMemo({

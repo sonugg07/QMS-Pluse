@@ -119,6 +119,7 @@ export interface EncryptedMemoRecord {
   claim_tx_hash?: string | null;
   refund_tx_hash?: string | null;
   payment_settled_at?: string | null;
+  is_onchain_only?: boolean;
   created_at: string;
 }
 
@@ -219,6 +220,7 @@ interface LocalStoreData {
   payment_references: PaymentReferenceRow[];
   verified_transactions: VerifiedTransactionRecord[];
   encrypted_memos?: EncryptedMemoRecord[];
+  deployed_memo_escrow_address?: string | null;
   private_invoices?: PrivateInvoiceRecord[];
   strategy_records?: StrategyRecord[];
   governance_activity?: GovernanceActivityRecord[];
@@ -1487,6 +1489,51 @@ export async function listEncryptedMemoEscrowRecords(
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, limit)
     .map(sanitizeEncryptedMemo);
+}
+
+export async function getSharedMemoEscrowContractAddress(): Promise<string | null> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    try {
+      const { data } = await supabase
+        .from("encrypted_memos")
+        .select("contract_address")
+        .not("contract_address", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const addr = (data as { contract_address?: string | null } | null)
+        ?.contract_address;
+      if (addr) return addr.toLowerCase();
+    } catch {
+      // Column may not exist if 003 migration has not been applied yet
+    }
+    return null;
+  }
+
+  const store = readLocalStore();
+  if (store.deployed_memo_escrow_address) {
+    return store.deployed_memo_escrow_address.toLowerCase();
+  }
+  const latestWithContract = (store.encrypted_memos ?? []).find(
+    (m) => m.contract_address
+  );
+  return latestWithContract?.contract_address?.toLowerCase() ?? null;
+}
+
+export async function setSharedMemoEscrowContractAddress(
+  contractAddress: string
+): Promise<void> {
+  const normalized = contractAddress.toLowerCase();
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    // Contract address is automatically shared via encrypted_memos.contract_address
+    return;
+  }
+
+  const store = readLocalStore();
+  store.deployed_memo_escrow_address = normalized;
+  writeLocalStore(store);
 }
 
 export async function createPrivateInvoice(input: {

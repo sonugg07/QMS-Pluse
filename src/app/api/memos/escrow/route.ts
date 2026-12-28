@@ -10,9 +10,11 @@ import {
 import {
   DuplicatePaymentError,
   getActivePersistenceBackend,
+  getSharedMemoEscrowContractAddress,
   listEncryptedMemoEscrowRecords,
   recordMemoEscrowSettlement,
   recordVerifiedTransaction,
+  setSharedMemoEscrowContractAddress,
 } from "@/lib/persistence";
 import {
   executeWithRpcFailover,
@@ -50,6 +52,11 @@ const settleSchema = z.object({
   walletAddress: z.string().min(42).max(42),
 });
 
+const registerContractSchema = z.object({
+  action: z.literal("register_contract"),
+  contractAddress: z.string().min(42).max(42),
+});
+
 export async function GET(request: NextRequest) {
   const customContract = request.nextUrl.searchParams.get("contractAddress")?.trim();
   const statusFilter = request.nextUrl.searchParams.get("status")?.toUpperCase();
@@ -57,6 +64,11 @@ export async function GET(request: NextRequest) {
   let contractAddress: Address | null = QMS_MEMO_ESCROW_CONTRACT_ADDRESS;
   if (customContract && isAddress(customContract)) {
     contractAddress = customContract as Address;
+  } else if (!contractAddress) {
+    const shared = await getSharedMemoEscrowContractAddress();
+    if (shared && isAddress(shared)) {
+      contractAddress = shared as Address;
+    }
   }
 
   let onChainRecords: PublicEscrowPaymentRecord[] = [];
@@ -279,6 +291,27 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+
+    const registerParsed = registerContractSchema.safeParse(body);
+    if (registerParsed.success) {
+      const addr = normalizeAddress(registerParsed.data.contractAddress);
+      const { data: hasCode } = await executeWithRpcFailover(async (client) => {
+        const code = await client.getCode({ address: addr as Address });
+        return Boolean(code && code !== "0x");
+      });
+      if (!hasCode) {
+        return NextResponse.json(
+          { error: "No contract bytecode found at that address on Chain 19480." },
+          { status: 400 }
+        );
+      }
+      await setSharedMemoEscrowContractAddress(addr);
+      return NextResponse.json({
+        contractAddress: addr,
+        contractDeployed: true,
+      });
+    }
+
     const parsed = settleSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(

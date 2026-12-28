@@ -247,6 +247,11 @@ function QmsRuntimeController({
         } else if (!isConnected) {
           setAuthenticatedAddress(sessionAddr);
         } else {
+          if (sessionAddr) {
+            void fetch("/api/auth/session", { method: "DELETE" }).catch(
+              () => {}
+            );
+          }
           setAuthenticatedAddress(null);
         }
       } catch {

@@ -18,6 +18,8 @@ function PayWorkspaceInner() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
   const invoiceParam = searchParams.get("invoice") ?? undefined;
+  const memoIdParam = searchParams.get("memoId") ?? undefined;
+  const contractParam = searchParams.get("contract") ?? undefined;
   const toParam = searchParams.get("to") ?? "";
   const amountParam = searchParams.get("amount") ?? "";
   const noteParam = searchParams.get("note") ?? "";
@@ -30,7 +32,9 @@ function PayWorkspaceInner() {
       ? tabParam
       : invoiceParam
         ? "invoices"
-        : "send";
+        : memoIdParam
+          ? "memo"
+          : "send";
 
   const [activeTab, setActiveTab] = useState<PayTabValue>(resolvedInitialTab);
 
@@ -92,7 +96,10 @@ function PayWorkspaceInner() {
         </TabsContent>
 
         <TabsContent value="memo">
-          <EncryptedMemoTab />
+          <EncryptedMemoTab
+            initialMemoId={memoIdParam}
+            initialContractAddress={contractParam}
+          />
         </TabsContent>
 
         <TabsContent value="invoices">

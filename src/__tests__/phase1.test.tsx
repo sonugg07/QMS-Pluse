@@ -306,6 +306,12 @@ describe("Navigation, Footer, Landing, Workspace, and Upgraded Modules", () => {
       screen.getByText(/Encryption & Key Management/i)
     ).toBeInTheDocument();
     expect(screen.getByText(/Create Encrypted Memo/i)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/One-Time Access Code \(Manual or Auto-Generated\)/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Generate Code/i })
+    ).toBeInTheDocument();
     expect(screen.getByText(/Memos Received/i)).toBeInTheDocument();
     expect(screen.getByText(/Memos Sent/i)).toBeInTheDocument();
     expect(screen.getByText(/Payment Received/i)).toBeInTheDocument();
